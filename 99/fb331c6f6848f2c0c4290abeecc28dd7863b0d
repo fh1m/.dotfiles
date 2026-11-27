@@ -1,0 +1,14 @@
+home/.config/quickshell/sensei/services/AppLaunch.qml
+  h_644a6eafa43d1e 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "99fb331c6f6848f2c0c4290abeecc28dd7863b0d",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
