@@ -1,0 +1,16 @@
+scripts/install-noesis.py
+  h_644a6eafa43d1e 15-67,69-71,76,86-88,92-100,102-118,122-127,129-134,138-140,143
+scripts/test-install-noesis.py
+  h_644a6eafa43d1e 2,11-23,27,29-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0cedbc1ca8a514b7b834c7cc7f19091a468b783c",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
