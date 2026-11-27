@@ -1,0 +1,16 @@
+home/.local/bin/sensei-codex-accounts
+  h_644a6eafa43d1e 22
+tests/codex_cli_provider.test.ts
+  h_644a6eafa43d1e 18,20,25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "648608ea929324d9d29297352eaba5e8aa0fa354",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
