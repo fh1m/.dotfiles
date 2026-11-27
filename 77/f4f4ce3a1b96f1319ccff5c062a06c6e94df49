@@ -1,0 +1,50 @@
+home/.config/quickshell/sensei/external/sensei-shell
+  h_644a6eafa43d1e 27-40
+home/.config/quickshell/sensei/modules/dropdowns/ClipboardDropdown.qml
+  h_644a6eafa43d1e 54,58
+home/.config/quickshell/sensei/modules/dropdowns/ComicDropdown.qml
+  h_644a6eafa43d1e 19
+home/.config/quickshell/sensei/modules/dropdowns/ControllerDropdown.qml
+  h_644a6eafa43d1e 119
+home/.config/quickshell/sensei/modules/dropdowns/DrawingControls.qml
+  h_644a6eafa43d1e 21
+home/.config/quickshell/sensei/modules/dropdowns/EthernetDropdown.qml
+  h_644a6eafa43d1e 20
+home/.config/quickshell/sensei/modules/dropdowns/NetworkWorkbench.qml
+  h_644a6eafa43d1e 33
+home/.config/quickshell/sensei/modules/dropdowns/OperatorDropdown.qml
+  h_644a6eafa43d1e 34
+home/.config/quickshell/sensei/modules/dropdowns/PhoneDropdown.qml
+  h_644a6eafa43d1e 62,96,100,116,169,188,191,202-205
+home/.config/quickshell/sensei/modules/dropdowns/SystemDropdown.qml
+  h_644a6eafa43d1e 52
+home/.config/quickshell/sensei/services/AppLaunch.qml
+  h_644a6eafa43d1e 1-18
+home/.config/quickshell/sensei/services/Wallpapers.qml
+  h_644a6eafa43d1e 505
+home/.config/systemd/user/sensei-shell.service
+  h_644a6eafa43d1e 1-14
+home/.local/bin/sensei-app
+  h_644a6eafa43d1e 45-51
+home/.local/bin/sensei-app-run
+  h_644a6eafa43d1e 1-57
+home/.local/bin/sensei-open-folder
+  h_644a6eafa43d1e 1-9
+home/.local/bin/sensei-terminal
+  h_644a6eafa43d1e 5,45-54
+tests/test_app_lifetime.py
+  h_644a6eafa43d1e 1-67
+tests/test_shell_environment.py
+  h_644a6eafa43d1e 44-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "77f4f4ce3a1b96f1319ccff5c062a06c6e94df49",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
