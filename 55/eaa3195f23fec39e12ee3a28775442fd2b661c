@@ -1,0 +1,19 @@
+docs/digital-den/AUDIT-2026-11-27.md
+  s_1d0ac4dcbf22ab::t_1e9a2d56c85a9b 999-1035
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "55eaa3195f23fec39e12ee3a28775442fd2b661c",
+  "prompts": {},
+  "sessions": {
+    "s_1d0ac4dcbf22ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bd036b6-6b31-4794-adcd-e9c42495a102",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
