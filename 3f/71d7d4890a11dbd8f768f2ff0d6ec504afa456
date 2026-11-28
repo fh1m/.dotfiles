@@ -1,0 +1,16 @@
+scripts/install.py
+  h_644a6eafa43d1e 122,124-137
+scripts/test-install.py
+  h_644a6eafa43d1e 50-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3f71d7d4890a11dbd8f768f2ff0d6ec504afa456",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
