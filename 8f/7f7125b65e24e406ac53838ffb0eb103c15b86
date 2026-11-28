@@ -1,0 +1,26 @@
+home/.config/quickshell/sensei/modules/dropdowns/SpotifyDropdown.qml
+  h_644a6eafa43d1e 65,97,99
+home/.config/quickshell/sensei/modules/dropdowns/SpotifyFullscreen.qml
+  h_644a6eafa43d1e 142,147,151-152
+home/.config/quickshell/sensei/services/SpotifyDesk.qml
+  h_644a6eafa43d1e 44,49-57,59-100,210,212-223
+home/.local/bin/sensei-spotify
+  h_644a6eafa43d1e 22
+home/.local/share/sensei/spotify_headless.py
+  h_644a6eafa43d1e 95,98,142,149-150,298-306,337-343
+tests/test_quickshell_ui_freshness.py
+  h_644a6eafa43d1e 343-383
+tests/test_spotify_headless.py
+  h_644a6eafa43d1e 112-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8f7f7125b65e24e406ac53838ffb0eb103c15b86",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
