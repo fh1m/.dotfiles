@@ -1,0 +1,22 @@
+.agent/HANDOFF.md
+  h_644a6eafa43d1e 290-304
+docs/digital-den/AUDIT-2026-11-27.md
+  h_644a6eafa43d1e 944-973
+home/.local/share/sensei/spotify_control.py
+  h_644a6eafa43d1e 121-124
+tests/test_app_lifetime.py
+  h_644a6eafa43d1e 8,92-137
+tests/test_spotify_control.py
+  h_644a6eafa43d1e 1,19,25,34,39-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bdd00471597cf50d1cd49b96d39cd8499da2a34d",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
