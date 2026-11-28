@@ -1,0 +1,20 @@
+.agent/HANDOFF.md
+  h_644a6eafa43d1e 203-208
+docs/digital-den/AUDIT-2026-11-27.md
+  h_644a6eafa43d1e 733-744
+home/.config/quickshell/sensei/external/sensei-shell
+  h_644a6eafa43d1e 65-76,91,126
+tests/test_graphical_runtime_selection.py
+  h_644a6eafa43d1e 37-43,93,142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bee83957509483c457ddb5b66d6e8a1184a277a0",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
