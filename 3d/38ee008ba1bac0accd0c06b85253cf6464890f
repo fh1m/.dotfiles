@@ -1,0 +1,28 @@
+README.md
+  h_644a6eafa43d1e 38-41
+home/.config/gtk-3.0/gtk.css
+  h_644a6eafa43d1e 1-4
+home/.config/gtk-4.0/gtk.css
+  h_644a6eafa43d1e 1-4,12-23
+home/.config/quickshell/sensei/external/sensei-profile
+  h_644a6eafa43d1e 7-8,139-140
+home/.config/quickshell/sensei/services/Wallpapers.qml
+  h_644a6eafa43d1e 6,64-69,71,74,78,80
+home/.config/tmux/sensei-theme.template.conf
+  h_644a6eafa43d1e 11
+home/.local/bin/sensei-palette
+  h_644a6eafa43d1e 5-6,17-18,27-31,52-54,65,67,116-127,131-134,152-168
+tests/test_wallpaper_palette.py
+  h_644a6eafa43d1e 3,13-14,19-21,23-27,30-37,39-41,43,46,48-49,53-58,60-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3d38ee008ba1bac0accd0c06b85253cf6464890f",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
