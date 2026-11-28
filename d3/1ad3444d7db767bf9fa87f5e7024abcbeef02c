@@ -1,0 +1,40 @@
+README.md
+  h_644a6eafa43d1e 3-6,9,11,13-16,18,20,22-26,28,30,32,34-37,39,41,43-50,52,54,56-59,61,63-64,66,68,72-73,75,77,79,81-82,84-89,91,93,98-99,104,106
+docs/digital-den/GALLERY.md
+  h_644a6eafa43d1e 3-22
+docs/digital-den/SENSEI-GUESTS.md
+  h_644a6eafa43d1e 36-47
+docs/learning-system/DESKTOP-CODE.md
+  h_644a6eafa43d1e 172
+docs/performance.md
+  h_644a6eafa43d1e 21,40-68
+home/.config/quickshell/sensei/services/Spaces.qml
+  h_644a6eafa43d1e 171-173,179,191
+home/.local/share/sensei-companion/GuestLogic.js
+  h_644a6eafa43d1e 34-35,57-59,61,64-74,76-87,89-92
+home/.local/share/sensei-companion/GuestVisit.qml
+  h_644a6eafa43d1e 52-53,60
+home/.local/share/sensei-companion/guests/catalog.json
+  h_644a6eafa43d1e 469-476,574-581,601-608,706-713,725-732,910-917,929-936,1114-1121,1133-1140,1318-1325,1337-1344,1522-1529,1541-1548,1726-1733,1745-1752,1930-1937,1949-1956,2134-2141,2153-2160,2338-2345,2357-2364,2542-2549,2561-2568,2746-2753
+home/.local/share/sensei-companion/guests/source-audit.json
+  h_644a6eafa43d1e 2-7,10-58,136-142,220-226,304-310,388-394,472-478,556-562,640-646,724-730,808-814
+home/.local/share/sensei-companion/guests/topics.tsv
+  h_644a6eafa43d1e 133-144
+profiles/pc/home/.local/bin/sensei-displays
+  h_644a6eafa43d1e 25-26,229,233,285,289,302
+tests/test_homie_profile.py
+  h_644a6eafa43d1e 35-43
+tests/test_sensei_guests.py
+  h_644a6eafa43d1e 13,15,17,23,28,55,57-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d31ad3444d7db767bf9fa87f5e7024abcbeef02c",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
