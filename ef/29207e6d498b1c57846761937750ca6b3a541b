@@ -1,0 +1,14 @@
+docs/digital-den/MEDIA-CENTER.md
+  h_644a6eafa43d1e 70-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ef29207e6d498b1c57846761937750ca6b3a541b",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
