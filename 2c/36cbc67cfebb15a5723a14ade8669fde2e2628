@@ -1,0 +1,64 @@
+README.md
+  h_644a6eafa43d1e 130-132
+home/.config/alacritty/alacritty.toml
+  h_644a6eafa43d1e 11
+home/.config/quickshell/sensei/modules/dropdowns/ControlSlider.qml
+  h_644a6eafa43d1e 21,42,47-48,50
+home/.config/quickshell/sensei/modules/dropdowns/GuestLibrary.qml
+  h_644a6eafa43d1e 35
+home/.config/quickshell/sensei/modules/navigation/NavigationOverlay.qml
+  h_644a6eafa43d1e 30,33,49,62-66,105-113,118
+home/.config/quickshell/sensei/modules/navigation/WindowPreview.qml
+  h_644a6eafa43d1e 11-13,19,25
+home/.config/quickshell/sensei/modules/navigation/WorkspacePreview.qml
+  h_644a6eafa43d1e 10-12,20,40-59,61,101
+home/.config/quickshell/sensei/modules/popups/OsdLayer.qml
+  h_644a6eafa43d1e 24-25
+home/.config/quickshell/sensei/modules/popups/OsdPanel.qml
+  h_644a6eafa43d1e 30,40,49-53,87
+home/.config/quickshell/sensei/modules/shortcuts/shortcuts.json
+  h_644a6eafa43d1e 398-415
+home/.config/quickshell/sensei/services/Ethernet.qml
+  h_644a6eafa43d1e 11,18-19
+home/.config/quickshell/sensei/services/ShellState.qml
+  h_644a6eafa43d1e 213,219
+home/.config/quickshell/sensei/services/WindowDesk.qml
+  h_644a6eafa43d1e 15-24
+home/.local/bin/sensei-den
+  h_644a6eafa43d1e 233,880-895,897,905-910
+home/.local/bin/sensei-ethernet
+  h_644a6eafa43d1e 15-24,30-32,34-38
+home/.local/bin/sensei-shortcuts
+  h_644a6eafa43d1e 112
+home/.local/share/sensei-companion/Companion.qml
+  h_644a6eafa43d1e 75,77-83,269-275
+home/.local/share/sensei-companion/GuestLogic.js
+  h_644a6eafa43d1e 2-7,40-41,64-65,68-73,77-84
+home/.local/share/sensei-companion/GuestVisit.qml
+  h_644a6eafa43d1e 48,59,84
+home/.local/share/sensei-companion/guests/artwork-provenance.json
+  h_644a6eafa43d1e 6-7
+home/.local/share/sensei-companion/guests/catalog.json
+  h_644a6eafa43d1e 6-41,453-684
+home/.local/share/sensei-companion/guests/topics.tsv
+  h_644a6eafa43d1e 1-22
+profiles/pc/home/.config/alacritty/alacritty.toml
+  h_644a6eafa43d1e 12
+scripts/check-sensei-guests.py
+  h_644a6eafa43d1e 8,15-17
+tests/test_den_peer_transport.py
+  h_644a6eafa43d1e 125-138
+tests/test_sensei_guests.py
+  h_644a6eafa43d1e 18-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2c36cbc67cfebb15a5723a14ade8669fde2e2628",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
