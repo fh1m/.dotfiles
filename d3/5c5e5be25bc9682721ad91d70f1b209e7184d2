@@ -1,0 +1,50 @@
+THIRD_PARTY.md
+  h_644a6eafa43d1e 19
+home/.config/quickshell/sensei/README.md
+  h_644a6eafa43d1e 1,3,5,7,9
+home/.config/quickshell/sensei/external/sensei-wallpaper
+  h_644a6eafa43d1e 8-9,17,103-124,126,131,136-146
+home/.config/quickshell/sensei/modules/background/Background.qml
+  h_644a6eafa43d1e 35-36
+home/.config/quickshell/sensei/modules/dropdowns/ClipboardDropdown.qml
+  h_644a6eafa43d1e 23,30,36,57
+home/.config/quickshell/sensei/modules/dropdowns/Dropdowns.qml
+  h_644a6eafa43d1e 169-180
+home/.config/quickshell/sensei/modules/dropdowns/EthernetDropdown.qml
+  h_644a6eafa43d1e 6-7
+home/.config/quickshell/sensei/modules/dropdowns/NetworkSection.qml
+  h_644a6eafa43d1e 12,15-16
+home/.config/quickshell/sensei/modules/dropdowns/NetworkWorkbench.qml
+  h_644a6eafa43d1e 7-9,11-137
+home/.config/quickshell/sensei/services/ClipboardVault.qml
+  h_644a6eafa43d1e 20,22-30,42-66
+home/.config/quickshell/sensei/services/Ipc.qml
+  h_644a6eafa43d1e 241
+home/.config/quickshell/sensei/services/Wallpapers.qml
+  h_644a6eafa43d1e 63,196,199-200,525,528,530
+home/.config/sensei/wallpapers.json
+  h_644a6eafa43d1e 4
+home/.local/bin/clipboard-vault
+  h_644a6eafa43d1e 119
+home/.local/bin/sensei-network
+  h_644a6eafa43d1e 6,9
+home/.local/share/sensei/network_audit.py
+  h_644a6eafa43d1e 25-27,32
+scripts/install.py
+  h_644a6eafa43d1e 3,100-128,133
+scripts/test-install.py
+  h_644a6eafa43d1e 26-41
+tests/test_quickshell_ui_freshness.py
+  h_644a6eafa43d1e 644-681
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d35c5e5be25bc9682721ad91d70f1b209e7184d2",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
