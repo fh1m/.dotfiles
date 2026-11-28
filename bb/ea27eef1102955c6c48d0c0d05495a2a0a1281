@@ -1,0 +1,20 @@
+README.md
+  h_644a6eafa43d1e 82-85
+home/.config/quickshell/sensei/modules/dropdowns/CodeDropdown.qml
+  h_644a6eafa43d1e 41-43,45-49,53-59,261-262,272,275,277-279,281-282,285,287,291
+home/.config/quickshell/sensei/services/CodexAccounts.qml
+  h_644a6eafa43d1e 19-46,116-121,130-136,158-159
+tests/test_codex_account_selection.py
+  h_644a6eafa43d1e 20-22,57-70,100,106-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bbea27eef1102955c6c48d0c0d05495a2a0a1281",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
