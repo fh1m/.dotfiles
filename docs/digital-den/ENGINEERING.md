@@ -66,6 +66,8 @@ sensei-lab run --project ~/Work/robotics --name static-drift \
 
 Metrics are a JSON list, for example `[{"name":"drift","value":0.02,"unit":"m/s"}]`. Use `dimensionless` explicitly. Values must be finite. Comparisons require matching name/step and units. Changed inputs, parameters, project or revision are flagged; a negative delta is not declared an improvement. A passing process is not a verified hypothesis. Nested jobs pass a parent job identity into the lab receipt.
 
+`sensei-lab brief RUN_ID` reads one finalized local experiment with measurements, units, baseline differences, and artifact checksums. `sensei-den job brief --host HOST --id JOB_ID` reads one completed Den job. Neither command runs work or includes the recorded command line or environment. Review the projected evidence before sharing it.
+
 **Capture evidence** opens area selection after confirmation. A run-linked capture checks the receipt belongs to the project, preserves its checksum and a bounded log attachment, and opens an observation note in the active vault. Cancel selection to save nothing. Screenshots/notes remain private; publication is separate.
 
 `sensei-mcap-capture --help` describes explicit topic, duration and size bounds. It never records every topic implicitly. It adapts to the installed ROS CLI. Size is sampled, so a fast recorder can exceed the threshold between samples. A real Fast DDS fixture recorded a verified topic; Cyclone loopback fixtures were empty and are not reported as passing. The machine's normal middleware was preserved.
