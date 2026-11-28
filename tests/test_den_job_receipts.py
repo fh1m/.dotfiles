@@ -2,6 +2,8 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+import os
+import subprocess
 import tempfile
 import unittest
 ROOT=Path(__file__).resolve().parents[1]
@@ -43,3 +45,23 @@ class Receipts(unittest.TestCase):
    with self.assertRaises(ValueError):m.checked_input(project,'link')
    (project/'input').write_text('measurement');row=m.checked_input(project,'input')
    self.assertEqual(row['path'],str(project/'input'));self.assertEqual(row['sha256'],m.digest(project/'input'))
+
+ def test_brief_only_projects_completed_receipt(self):
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d); jobs=root/'.local/state/sensei-den/jobs'; jobs.mkdir(parents=True)
+   row={'id':'probe','project':'/some/private/path/fixture','commit':'deadbeef','state':'failed',
+        'exitCode':3,'firstFailure':'error: expected a measurement','command':['private argument'],
+        'finished':1,'artifacts':[{'path':'sample.csv','sha256':'example'}]}
+   receipt=jobs/'probe.json';receipt.write_text(json.dumps(row))
+   call=[sys.executable,str(ROOT/'home/.local/bin/sensei-den'),'job','brief','--id','probe']
+   env=dict(os.environ,HOME=d)
+   result=subprocess.run(call,env=env,capture_output=True,text=True,check=True)
+   brief=json.loads(result.stdout)
+   self.assertEqual((brief['state'],brief['revision'],brief['failure']),('failed','deadbeef',row['firstFailure']))
+   self.assertEqual(brief['artifacts'],row['artifacts'])
+   self.assertNotIn('private',result.stdout)
+   self.assertEqual(json.loads(receipt.read_text()),row)
+   receipt.write_text(json.dumps({**row,'state':'running'}))
+   result=subprocess.run(call,env=env,capture_output=True,text=True)
+   self.assertNotEqual(result.returncode,0)
+   self.assertIn('not complete',json.loads(result.stdout)['error'])
