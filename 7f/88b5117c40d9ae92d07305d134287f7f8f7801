@@ -1,0 +1,20 @@
+home/.config/quickshell/sensei/modules/dropdowns/Dropdowns.qml
+  h_644a6eafa43d1e 30-31,87-94,245,304,306,313,321,359,364-393,397-398
+home/.config/quickshell/sensei/services/Ipc.qml
+  h_644a6eafa43d1e 298
+home/.local/bin/sensei-den
+  h_644a6eafa43d1e 632-642,949
+tests/test_den_job_receipts.py
+  h_644a6eafa43d1e 5-6,48-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7f88b5117c40d9ae92d07305d134287f7f8f7801",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
