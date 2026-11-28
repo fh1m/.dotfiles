@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'home/.local/share/sensei'))
 spec=importlib.util.spec_from_file_location('job',ROOT/'home/.local/share/sensei/den_job.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 class Receipts(unittest.TestCase):
  def test_execution_records_success_and_checksums(self):

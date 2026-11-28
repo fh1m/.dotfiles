@@ -37,8 +37,37 @@ def main():
     open_project.add_argument("--project", type=Path, required=True)
     open_project.add_argument("--name", default="robotics")
     sub.add_parser("list", help="show recent experiments")
+    brief = sub.add_parser("brief", help="read one completed experiment, excluding command and environment")
+    brief.add_argument("id")
     args = parser.parse_args()
     base = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "sensei-lab"
+    if args.action == "brief":
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", args.id):
+            parser.error("invalid experiment ID")
+        try:
+            record = (base / args.id / "run.json").resolve(strict=True)
+            if not record.is_relative_to(base.resolve()):
+                parser.error("experiment record leaves the state directory")
+            with record.open("rb") as stream:
+                raw = stream.read(262145)
+            if len(raw) > 262144:
+                parser.error("experiment record exceeds 256 KiB")
+            d = json.loads(raw)
+        except (OSError, ValueError):
+            parser.error("experiment record unavailable")
+        if (not isinstance(d, dict) or d.get("status") not in ("passed", "failed")
+                or not d.get("finished_at") or not isinstance(d.get("artifacts"), list)):
+            parser.error("experiment is not complete")
+        print(json.dumps({
+            "kind": "experiment.completed", "id": args.id,
+            "project": Path(d["project"]).name, "revision": d.get("git_commit"),
+            "state": d["status"], "exitCode": d.get("exit_code"),
+            "measurements": d.get("measurements", []), "comparison": d.get("comparison"),
+            "baselineContext": d.get("baseline_context"),
+            "measurementError": bool(d.get("measurementError")),
+            "artifacts": [{"path": row["path"], "sha256": row.get("sha256")} for row in d.get("artifacts", [])],
+        }, ensure_ascii=False))
+        return
     base.mkdir(parents=True, exist_ok=True, mode=0o700)
     if args.action == "list":
         for item in sorted(base.iterdir(), reverse=True)[:20]:
