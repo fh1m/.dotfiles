@@ -1,0 +1,148 @@
+.agent/HANDOFF.md
+  h_644a6eafa43d1e 32-36,108-122,130-202
+.github/workflows/validate.yml
+  h_644a6eafa43d1e 20-22,35-36
+docs/digital-den/AUDIT-2026-11-27.md
+  h_644a6eafa43d1e 107-111,489-732
+home/.config/gtk-3.0/settings.ini
+  h_644a6eafa43d1e 3,5
+home/.config/gtk-4.0/settings.ini
+  h_644a6eafa43d1e 3,5
+home/.config/qt5ct/qt5ct.conf
+  h_644a6eafa43d1e 6,9-10
+home/.config/qt6ct/qt6ct.conf
+  h_644a6eafa43d1e 6,9-10
+home/.config/quickshell/sensei/external/sensei-shell
+  h_644a6eafa43d1e 56-57,65-75,79,85-89,148-151,171-178
+home/.config/quickshell/sensei/modules/dropdowns/CodeDropdown.qml
+  h_644a6eafa43d1e 13,31-60,74,156,239-262,264-283,287,289-304,324,359,367-370,373-376,384,387-392,412,419,424,433,456,460
+home/.config/quickshell/sensei/modules/dropdowns/MonitorDropdown.qml
+  h_644a6eafa43d1e 81-82
+home/.config/quickshell/sensei/modules/dropdowns/SoundDropdown.qml
+  h_644a6eafa43d1e 21
+home/.config/quickshell/sensei/modules/dropdowns/SpotifyDropdown.qml
+  h_644a6eafa43d1e 122-123
+home/.config/quickshell/sensei/modules/picker/mini/MiniDiag.qml
+  h_644a6eafa43d1e 49-50,55,58-59
+home/.config/quickshell/sensei/services/CodeDesk.qml
+  h_644a6eafa43d1e 25-36,38-47,50,61,71-74,77-78,84,97,114,120,122-130,133-137,139-140,152-155,173,194-198,201,204-206,255
+home/.config/quickshell/sensei/services/CodexAccounts.qml
+  h_644a6eafa43d1e 1-135
+home/.config/quickshell/sensei/services/SpotifyDesk.qml
+  h_644a6eafa43d1e 107,126
+home/.config/quickshell/sensei/services/SysInfo.qml
+  h_644a6eafa43d1e 63-64,88-101
+home/.local/bin/den-control
+  h_644a6eafa43d1e 109-111,131,142
+home/.local/bin/den-peer-connect
+  h_644a6eafa43d1e 1-113
+home/.local/bin/sensei-app-run
+  h_644a6eafa43d1e 46-47,49
+home/.local/bin/sensei-code
+  h_644a6eafa43d1e 12-13,355,366,368,372-373,375,377-381,388-393,404,408-411,413,417,419-422,425-435,484-487,497,501-505,507-510,512-527,530,532,534-538,540-548,560,571
+home/.local/bin/sensei-codex-accounts
+  h_644a6eafa43d1e 6-17,19-21,23-106,108-206,208-486,488-640,642-649
+home/.local/bin/sensei-den
+  h_644a6eafa43d1e 45-101,105-107,109-111,119,122-138,144-145,253,255,355-359,784-788,840-841,856-857,859,861-867
+home/.local/bin/sensei-mcap-capture
+  h_644a6eafa43d1e 2-5,7-103
+home/.local/bin/sensei-palette
+  h_644a6eafa43d1e 116-123,161,196,199-212,249,255
+home/.local/share/sensei-companion/Companion.qml
+  h_644a6eafa43d1e 45-51,58-61,240-241,309-310,419-420
+home/.local/share/sensei-companion/ZondoLogic.js
+  h_644a6eafa43d1e 76-79,81
+home/.local/share/sensei/claude_quota.py
+  h_644a6eafa43d1e 1-183
+home/.local/share/sensei/codex_account_state.ts
+  h_644a6eafa43d1e 4-5,7-337
+home/.local/share/sensei/codex_app_server.ts
+  h_644a6eafa43d1e 3-169
+home/.local/share/sensei/den_input_config.py
+  h_644a6eafa43d1e 1-121
+packages/core.txt
+  h_644a6eafa43d1e 35,51,56,65-67
+packages/optional.txt
+  h_644a6eafa43d1e 17-19
+pc/den/den-input.service
+  h_644a6eafa43d1e 8
+pc/den/den-mdns-resolve.conf
+  h_644a6eafa43d1e 1-4
+pc/den/den-session.py
+  h_644a6eafa43d1e 38,46-49,58,61-64,88-93
+profiles/pc/home/.config/hypr/custom-setup.lua
+  h_644a6eafa43d1e 28
+profiles/pc/home/.local/bin/sensei-palette
+  h_644a6eafa43d1e 116-123,156,191,194-206,242,248
+scripts/install-den-peer-reconcile.py
+  h_644a6eafa43d1e 14-17,22
+scripts/reconcile-den-peer.py
+  h_644a6eafa43d1e 3,24-42,45-48,58-60,72,75-87,95-98
+scripts/setup-agent-usage.py
+  h_644a6eafa43d1e 1-95
+scripts/setup-den-discovery.py
+  h_644a6eafa43d1e 1-89
+scripts/setup-den-sync.py
+  h_644a6eafa43d1e 60-67,69-75,88,90,97-98,112,119,125-128,133-134
+system/etc/systemd/system/den-peer-firewall.service
+  h_644a6eafa43d1e 7-9
+tests/codex_account_state.test.ts
+  h_644a6eafa43d1e 5-15,17-32,34-231
+tests/codex_app_server.test.ts
+  h_644a6eafa43d1e 7-11,13-23,25-96
+tests/codex_cli_cancellation.test.ts
+  h_644a6eafa43d1e 4-11,14-17,19-23,25-37,39-108
+tests/codex_cli_discovery.test.ts
+  h_644a6eafa43d1e 7-11,13-25,27-64
+tests/codex_cli_profile.test.ts
+  h_644a6eafa43d1e 7-24,27-100
+tests/codex_cli_provider.test.ts
+  h_644a6eafa43d1e 9-13,15-97
+tests/conftest.py
+  h_644a6eafa43d1e 1-12
+tests/requirements.txt
+  h_644a6eafa43d1e 8
+tests/test_agent_account_selection.py
+  h_644a6eafa43d1e 42-43,82-90,106-110,133,138,151-153
+tests/test_app_lifetime.py
+  h_644a6eafa43d1e 19,55-90
+tests/test_claude_den_quota.py
+  h_644a6eafa43d1e 1-4,7,10,12-22,24-37
+tests/test_claude_native_quota.py
+  h_644a6eafa43d1e 1-123
+tests/test_codex_account_selection.py
+  h_644a6eafa43d1e 1-88
+tests/test_companion_policy.py
+  h_644a6eafa43d1e 15-17,19-23
+tests/test_den_companion_route.py
+  h_644a6eafa43d1e 1-66
+tests/test_den_control.py
+  h_644a6eafa43d1e 83
+tests/test_den_input_config.py
+  h_644a6eafa43d1e 1-87
+tests/test_den_peer_connect.py
+  h_644a6eafa43d1e 1-42
+tests/test_den_peer_firewall.py
+  h_644a6eafa43d1e 44-87
+tests/test_den_peer_transport.py
+  h_644a6eafa43d1e 1-124
+tests/test_den_sync_policy.py
+  h_644a6eafa43d1e 1-47
+tests/test_graphical_runtime_selection.py
+  h_644a6eafa43d1e 87-88,97-98,122-165
+tests/test_mcap_capture.py
+  h_644a6eafa43d1e 1-74
+tests/test_quickshell_ui_freshness.py
+  h_644a6eafa43d1e 375-403
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4bcf814b43f59a1ea5aae0364604db99e9cbf658",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
