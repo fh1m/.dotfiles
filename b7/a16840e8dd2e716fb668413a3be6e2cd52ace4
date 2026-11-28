@@ -1,0 +1,24 @@
+.agent/HANDOFF.md
+  h_644a6eafa43d1e 212-214,223-228,234-237,241-257
+docs/digital-den/AUDIT-2026-11-27.md
+  h_644a6eafa43d1e 816-862
+home/.config/quickshell/sensei/modules/dropdowns/SoundDropdown.qml
+  h_644a6eafa43d1e 17-25,36,74
+home/.config/quickshell/sensei/services/SoundDesk.qml
+  h_644a6eafa43d1e 13-15,17,21-22
+home/.local/bin/sensei-audio
+  h_644a6eafa43d1e 5-10,13-26
+tests/test_audio_inventory.py
+  h_644a6eafa43d1e 1-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b7a16840e8dd2e716fb668413a3be6e2cd52ace4",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
