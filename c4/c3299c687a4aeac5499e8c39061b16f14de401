@@ -1,0 +1,16 @@
+home/.local/bin/sensei-palette
+  h_644a6eafa43d1e 45-59,86-87,97,99,136
+tests/test_wallpaper_palette.py
+  h_644a6eafa43d1e 42-46,48-49,56,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c4c3299c687a4aeac5499e8c39061b16f14de401",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
