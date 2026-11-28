@@ -1,0 +1,24 @@
+docs/digital-den/HOME-NETWORK.md
+  h_644a6eafa43d1e 20-24
+home/.config/quickshell/sensei/modules/dropdowns/SystemDropdown.qml
+  h_644a6eafa43d1e 38,46,52
+home/.config/quickshell/sensei/services/Ethernet.qml
+  h_644a6eafa43d1e 18-23
+home/.config/quickshell/sensei/services/Ipc.qml
+  h_644a6eafa43d1e 87
+home/.local/bin/sensei-ethernet
+  h_644a6eafa43d1e 16-24,29-30
+tests/test_ethernet_links.py
+  h_644a6eafa43d1e 1-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "396278a627302b02533c095d969e14a8a3da2b34",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
