@@ -1,0 +1,14 @@
+pc/DESKTOP-DEPLOYMENT.md
+  h_644a6eafa43d1e 10,16,18,22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3db49fecdda96ec6f34d8f65db997fbdcde63dfe",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
