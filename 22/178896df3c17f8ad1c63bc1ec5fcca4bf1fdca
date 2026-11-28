@@ -1,0 +1,14 @@
+home/.config/quickshell/sensei/components/DeskComboBox.qml
+  h_644a6eafa43d1e 8-10,15-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "22178896df3c17f8ad1c63bc1ec5fcca4bf1fdca",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
