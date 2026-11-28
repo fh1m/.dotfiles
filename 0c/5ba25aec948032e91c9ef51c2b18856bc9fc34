@@ -1,0 +1,20 @@
+README.md
+  h_644a6eafa43d1e 127-130
+home/.config/quickshell/sensei/modules/navigation/NavigationOverlay.qml
+  h_644a6eafa43d1e 21-23,27,29-35,37-49,63-64,67,71,83,89,96
+home/.config/quickshell/sensei/modules/navigation/WorkspacePreview.qml
+  h_644a6eafa43d1e 7,17
+home/.config/quickshell/sensei/services/WindowDesk.qml
+  h_644a6eafa43d1e 18-30,71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0c5ba25aec948032e91c9ef51c2b18856bc9fc34",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
