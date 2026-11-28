@@ -1,0 +1,30 @@
+.agent/HANDOFF.md
+  h_644a6eafa43d1e 209-247
+docs/digital-den/AUDIT-2026-11-27.md
+  h_644a6eafa43d1e 745-815
+home/.config/quickshell/sensei/modules/dropdowns/ZondoPlayground.qml
+  h_644a6eafa43d1e 19-25,27-29,38,47
+home/.local/bin/sensei-den
+  h_644a6eafa43d1e 23-24,28-36,183-184
+home/.local/share/sensei/desktop_session.py
+  h_644a6eafa43d1e 1-49
+pc/den/den-session.py
+  h_644a6eafa43d1e 3,7
+tests/test_companion_atlases.py
+  h_644a6eafa43d1e 18
+tests/test_den_session_ready.py
+  h_644a6eafa43d1e 68-116
+tests/test_zondo_games.py
+  h_644a6eafa43d1e 1-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "743b22f4cc1b11dbfcb32c97be7f6b3ee9d83758",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
