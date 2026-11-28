@@ -1,0 +1,20 @@
+pc/den/README.md
+  h_644a6eafa43d1e 65-66
+pc/den/den-clipboard.py
+  h_644a6eafa43d1e 79-81
+pc/den/den-session.py
+  h_644a6eafa43d1e 11,25-27
+tests/test_den_session_ready.py
+  h_644a6eafa43d1e 64-79,82-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a3b2315cf71a039ad2cd3522db38cf7940944472",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
