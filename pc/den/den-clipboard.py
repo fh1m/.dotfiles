@@ -76,8 +76,9 @@ def worker(receive_initial=False):
 
 def hub():
     state = pathlib.Path.home() / '.local/state/homie-control'
-    # Remote worker uses the running compositor's actual Wayland socket, not an SSH shell's stale environment.
-    remote = "python3 -c 'import json,os,subprocess; i=json.loads(subprocess.check_output([\"hyprctl\",\"-i\",\"0\",\"instances\",\"-j\"]))[0]; os.environ.update(WAYLAND_DISPLAY=i[\"wl_socket\"],XDG_RUNTIME_DIR=\"/run/user/1000\"); os.execv(\"/usr/bin/python3\",[\"python3\",os.path.expanduser(\"~/.local/state/homie-control/den-clipboard.py\"),\"receiver\"])'"
+    # Use the same live-session resolution as the local hub; never guess a UID
+    # or take the first compositor when the peer has an ambiguous session.
+    remote = 'exec /usr/bin/python3 "$HOME/.local/state/homie-control/den-session.py" clipboard-receiver'
     processes = [subprocess.Popen([sys.executable, SELF, 'worker'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0),
                  subprocess.Popen(['ssh', '-F', str(state/'client.conf'), 'homie', remote], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)]
     selector = selectors.DefaultSelector()

@@ -61,10 +61,29 @@ def test_ambiguous_live_sessions_require_explicit_identity(tmp_path):
             server.close()
 
 
+def test_clipboard_receiver_will_not_start_on_an_ambiguous_desktop(tmp_path):
+    module = launcher()
+    first, first_sockets = endpoints(tmp_path, "first", True)
+    second, second_sockets = endpoints(tmp_path, "second", True)
+    try:
+        with patch.dict(os.environ, {"XDG_RUNTIME_DIR": str(tmp_path), "HYPRLAND_INSTANCE_SIGNATURE": "unknown"}), \
+                patch.object(module.subprocess, "check_output", return_value=json.dumps([first, second]).encode()), \
+                patch.object(module.os, "execv") as launch:
+            with pytest.raises(RuntimeError):
+                module.main("clipboard-receiver")
+            launch.assert_not_called()
+    finally:
+        for server in first_sockets + second_sockets:
+            server.close()
+
+
 def test_typo_cannot_start_input_capture():
     module = launcher()
-    with pytest.raises(ValueError, match="Choose reset"):
-        module.main("raedy")
+    with patch.object(module, "wait_for_session") as wait, patch.object(module.os, "execv") as launch:
+        with pytest.raises(ValueError):
+            module.main("raedy")
+        wait.assert_not_called()
+        launch.assert_not_called()
 
 
 def operator_backend(tmp_path, monkeypatch):

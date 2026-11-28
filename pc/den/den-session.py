@@ -8,7 +8,7 @@ from desktop_session import wait_for_session
 state=pathlib.Path.home()/".local/state/homie-control"
 
 def main(mode):
-    if mode not in ('reset','ready','input-ready','cursor','clipboard','input'):raise ValueError('Choose reset, ready, input-ready, cursor, clipboard or input')
+    if mode not in ('reset','ready','input-ready','cursor','clipboard','clipboard-receiver','input'):raise ValueError('Unknown Den service mode')
     if mode=="reset":
         for name in ("active","return-armed","running"):
             (state/"input"/name).write_text("0")
@@ -22,8 +22,9 @@ def main(mode):
         return
     if mode=="cursor":
         os.execv(sys.executable,[sys.executable,str(state/"den-cursor.py"),"daemon"])
-    if mode=="clipboard":
-        os.execv(sys.executable,[sys.executable,str(state/"den-clipboard.py"),"hub"])
+    if mode in ('clipboard','clipboard-receiver'):
+        role='hub' if mode=='clipboard' else 'receiver'
+        os.execv(sys.executable,[sys.executable,str(state/"den-clipboard.py"),role])
     os.environ["DEN_CURSOR_SOCKET"]=str(state/"cursor.sock")
     binary=state/"bin/lan-mouse"
     if not binary.exists():binary=pathlib.Path("/usr/bin/lan-mouse")
