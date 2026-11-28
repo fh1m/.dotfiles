@@ -1,0 +1,62 @@
+README.md
+  h_644a6eafa43d1e 37-42,113
+docs/terminal.md
+  h_644a6eafa43d1e 9-11,24-25,42-52
+home/.config/alacritty/alacritty.toml
+  h_644a6eafa43d1e 34
+home/.config/alacritty/sensei-colors.toml
+  h_644a6eafa43d1e 2
+home/.config/hypr/custom-setup.lua
+  h_644a6eafa43d1e 230
+home/.config/hypr/workspace-apps.lua
+  h_644a6eafa43d1e 3
+home/.config/quickshell/sensei/config/Theme.qml
+  h_644a6eafa43d1e 115-117
+home/.config/quickshell/sensei/modules/bar/DisplayBadge.qml
+  h_644a6eafa43d1e 18-19,25
+home/.config/quickshell/sensei/modules/navigation/NavigationOverlay.qml
+  h_644a6eafa43d1e 21-23,32,53,78
+home/.config/quickshell/sensei/services/CodeDesk.qml
+  h_644a6eafa43d1e 52,103-106
+home/.config/quickshell/sensei/services/ExternalDisplays.qml
+  h_644a6eafa43d1e 44
+home/.config/quickshell/sensei/services/Wallpapers.qml
+  h_644a6eafa43d1e 62-78
+home/.config/quickshell/sensei/services/WindowDesk.qml
+  h_644a6eafa43d1e 36,38,58-67
+home/.local/bin/sensei-app
+  h_644a6eafa43d1e 6
+home/.local/bin/sensei-dev
+  h_644a6eafa43d1e 104-107
+home/.local/bin/sensei-displays
+  h_644a6eafa43d1e 188-194
+home/.local/bin/sensei-palette
+  h_644a6eafa43d1e 143,150,153-154
+home/.local/bin/sensei-project-picker
+  h_644a6eafa43d1e 65-67,71
+home/.local/bin/sensei-terminal
+  h_644a6eafa43d1e 12,19-22,40-41,45-46,48-49
+home/.local/bin/sensei-tmux
+  h_644a6eafa43d1e 2,23-39,42-45,47-48,51
+profiles/pc/home/.config/hypr/custom-setup.lua
+  h_644a6eafa43d1e 214
+profiles/pc/home/.local/bin/sensei-displays
+  h_644a6eafa43d1e 182-186
+profiles/pc/home/.local/bin/sensei-palette
+  h_644a6eafa43d1e 143
+tests/test_quickshell_ui_freshness.py
+  h_644a6eafa43d1e 259,261
+tests/test_tmux_daily.py
+  h_644a6eafa43d1e 1-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b842272d5b347475d831d245a5761015ed6260d4",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
