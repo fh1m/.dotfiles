@@ -1,0 +1,28 @@
+.agent/HANDOFF.md
+  h_644a6eafa43d1e 212-214,235-237,241-244,258-289
+docs/digital-den/AUDIT-2026-11-27.md
+  h_644a6eafa43d1e 863-943
+home/.config/quickshell/sensei/components/Scanlines.qml
+  h_644a6eafa43d1e 73-74,130-148
+home/.config/quickshell/sensei/modules/picker/effects/EffectsPage.qml
+  h_644a6eafa43d1e 532-533,536-537
+home/.config/quickshell/sensei/services/Effects.qml
+  h_644a6eafa43d1e 272-273,275
+home/.config/quickshell/sensei/services/Ipc.qml
+  h_644a6eafa43d1e 15
+tests/fixtures/egl-recovery/shell.qml
+  h_644a6eafa43d1e 20
+tests/test_quickshell_ui_freshness.py
+  h_644a6eafa43d1e 4,7,86-101,406-552
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5437c84c93ecae45babe6fe11487e788d964407e",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
