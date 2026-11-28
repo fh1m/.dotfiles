@@ -295,6 +295,7 @@ Scope {
     IpcHandler {
         target: "dropdown"
         function openOn(name:string,output:string):void {if(root.dropdownNames.includes(name))ShellState.openDropdownOn(name,output);}
+        function toggleOn(name:string,output:string):void {if(root.dropdownNames.includes(name))ShellState.toggleDropdownOn(name,output);}
         function context():string {return JSON.stringify({origin:ShellState.dropdownOriginScreen,focused:ShellState.focusedScreenName(),name:ShellState.dropdown,anchor:ShellState.dropdownAnchorX,edge:ShellState.dropdownEdge,topInset:ShellState.barInset(ShellState.dropdownOriginScreen,"top"),bottomInset:ShellState.barInset(ShellState.dropdownOriginScreen,"bottom")});}
 
         function open(name: string): string {

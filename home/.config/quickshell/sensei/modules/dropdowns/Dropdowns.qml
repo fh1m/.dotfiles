@@ -27,6 +27,8 @@ Variants {
         IpcHandler {
             target:'popup-'+popup.modelData.name
             function state():string{return JSON.stringify({visible:popup.visible,name:popup.current,edge:popup.anchorEdge,x:popup.margins.left,y:popup.contentOriginY,width:popup.width,height:popup.height,anchor:popup.anchorX,output:popup.modelData.name});}
+            function pinned():bool { return popup.sticky; }
+            function togglePin():void { if (popup.visible && popup.requestedHere) popup.toggleSticky(); }
             // Focus diagnostics deliberately exclude text, labels and passwords.
             function focusState():string {
                 let fields=[];
@@ -82,7 +84,14 @@ Variants {
             default: return 520;
             }
         }
-        readonly property real panelHeight: content.item?.surfaceHeight ?? content.item?.implicitHeight ?? loadingHeight
+        readonly property real chromeHeight: 32
+        readonly property real panelHeight: chromeHeight + (content.item?.surfaceHeight ?? content.item?.implicitHeight ?? loadingHeight)
+        property bool sticky: false
+        readonly property bool canDismissOutside: requestedHere && !sticky && !(ShellState.instrumentPinned && current === "engineering")
+        function toggleSticky():void {
+            sticky = !sticky;
+            outsideClose.stop();
+        }
 
         // 0 hidden, 1 fully out. This only slides the panel *inside* the
         // surface; the surface's own fade is the compositor's, from the
@@ -233,6 +242,7 @@ Variants {
                 const focused=ShellState.screens.find(s=>s.name===ShellState.focusedScreenName());
                 const wantedScreen = (origin ?? focused ?? ShellState.barScreens[0])?.name;
                 const want = popup.modelData?.name === wantedScreen ? requested : "";
+                if (want !== popup.current) popup.sticky = false;
                 const wasRequested = popup.requestedHere;
                 popup.requestedHere = want !== "";
                 // Activity on a different output must not keep this hidden
@@ -291,16 +301,16 @@ Variants {
         // A click anywhere outside closes. The bar is in the list so clicking
         // another readout reaches it and switches dropdowns in one go.
         HyprlandFocusGrab {
-            active: !Den.nativeSharing && !(ShellState.instrumentPinned&&popup.current==="engineering") && popup.grabArmed && popup.reveal > 0.99 && !openAnim.running && !swapAnim.running && !presentTimer.running && ShellState.dropdown === popup.current && !ShellState.externalDialogOpen
+            active: popup.canDismissOutside && !Den.nativeSharing && popup.grabArmed && popup.reveal > 0.99 && !openAnim.running && !swapAnim.running && !presentTimer.running && ShellState.dropdown === popup.current && !ShellState.externalDialogOpen
             windows: [popup].concat(popup.current==='spotify'&&SpotifyDesk.videoWindow?[SpotifyDesk.videoWindow]:[]).concat(Object.values(ShellState.barWindows)).filter(w => w !== null)
-            onCleared: if (popup.current !== "" && ShellState.dropdown === popup.current && popup.grabArmed && !(ShellState.instrumentPinned&&popup.current==="engineering") && !ShellState.externalDialogOpen && popup.reveal > 0.99 && !openAnim.running && !swapAnim.running && !presentTimer.running && !focusReturn.running) outsideClose.restart()
+            onCleared: if (popup.canDismissOutside && ShellState.dropdown === popup.current && !ShellState.barHovered && popup.grabArmed && !ShellState.externalDialogOpen && popup.reveal > 0.99 && !openAnim.running && !swapAnim.running && !presentTimer.running && !focusReturn.running) outsideClose.restart()
         }
 
         // Modal focus grabs exclude Lan Mouse's edge surfaces. During sharing,
         // preserve cursor freedom and dismiss passively on actual app/monitor focus.
         Connections {target:Hyprland
             function onRawEvent(event){
-                if(!Den.nativeSharing||popup.current===""||!popup.grabArmed||ShellState.externalDialogOpen||popup.reveal<.99||openAnim.running||swapAnim.running||(ShellState.instrumentPinned&&popup.current==='engineering'))return;
+                if(!Den.nativeSharing||!popup.canDismissOutside||popup.current===""||!popup.grabArmed||ShellState.externalDialogOpen||popup.reveal<.99||openAnim.running||swapAnim.running)return;
                 if(event.name==='activewindow'&&String(event.data).split(',')[0])outsideClose.restart();
                 if(event.name==='focusedmon'&&String(event.data).split(',')[0]!==popup.modelData.name)outsideClose.restart();
             }
@@ -308,7 +318,7 @@ Variants {
 
         Timer { id: focusReturn; interval: 260; onTriggered: if(popup.current!==""&&!ShellState.externalDialogOpen) popup.grabArmed=true }
 
-        Timer { id: outsideClose; interval: 0; onTriggered: if (!ShellState.externalDialogOpen && popup.reveal > 0.99) ShellState.dropdown = "" }
+        Timer { id: outsideClose; interval: 0; onTriggered: if (popup.canDismissOutside && ShellState.dropdown === popup.current && !ShellState.barHovered && !ShellState.externalDialogOpen && popup.reveal > 0.99) ShellState.dropdown = "" }
 
         FocusScope {
             id: holder
@@ -346,15 +356,46 @@ Variants {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                onClicked: ShellState.dropdown = ""
+                onClicked: if (popup.canDismissOutside) ShellState.dropdown = ""
             }
 
             // Keep a cold panel unmapped until its asynchronous tree is ready.
             // A full-sized placeholder looked like a black flash before controls.
+            Rectangle {
+                width: parent.width
+                height: popup.chromeHeight
+                color: Theme.surfaceOne
+                ToolButton {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 5
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 34
+                    height: 28
+                    checkable: true
+                    checked: popup.sticky
+                    Accessible.name: checked ? "Unpin widget" : "Keep widget open"
+                    onClicked: popup.toggleSticky()
+                    contentItem: Text {
+                        text: "󰐃"
+                        color: parent.checked ? Theme.signalRed : Theme.paperMuted
+                        font.family: Appearance.font.barUi
+                        font.pixelSize: 17
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                    background: Rectangle {
+                        radius: 4
+                        color: parent.hovered || parent.visualFocus ? Theme.alpha(Theme.text, .12) : "transparent"
+                        border.width: parent.visualFocus ? 1 : 0
+                        border.color: Theme.signalRed
+                    }
+                }
+            }
             Flickable {
                 id:contentViewport
                 width:parent.width
-                height:Math.max(1,Math.min(popup.panelHeight,popup.height-2*popup.surfaceInset))
+                y: popup.chromeHeight
+                height:Math.max(1,Math.min(popup.panelHeight,popup.height-2*popup.surfaceInset)-y)
                 contentHeight:content.height
                 clip:true
                 interactive:popup.current!=='spotify'&&contentHeight>height

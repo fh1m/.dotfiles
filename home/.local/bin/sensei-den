@@ -629,6 +629,17 @@ def job(args):
     if not args.id or not re.fullmatch(r'[A-Za-z0-9-]{1,60}',args.id):raise ValueError('Invalid job ID')
     meta=read(directory/(args.id+'.json'))
     if not meta:raise ValueError('Unknown owned job')
+    if args.action=='brief':
+        if meta.get('state') not in ('succeeded','failed','cancelled','interrupted','start-failed'):
+            raise ValueError('Job is not complete; check its status before requesting a brief')
+        return {
+            'kind':'job.completed','id':args.id,'host':host(),
+            'project':Path(meta['project']).name,'revision':meta.get('commit'),
+            'dirty':meta.get('dirty'),'state':meta['state'],'finished':meta.get('finished'),
+            'exitCode':meta.get('exitCode'),'failure':meta.get('firstFailure'),
+            'evidence':{'command':'sensei-den job logs','host':host(),'id':args.id},
+            'artifacts':[{'path':row['path'],'sha256':row.get('sha256')} for row in meta.get('artifacts',[])],
+        }
     if args.action=='artifacts':return {'id':args.id,'artifacts':meta.get('artifacts',[]),'errors':meta.get('artifactErrors',[])}
     if args.action=='export-log':
         log=directory/(args.id+'.log')
@@ -935,7 +946,7 @@ def main():
     q=s.add_parser('sync');q.add_argument('action',nargs='?',default='status',choices=['status','scan','pause','resume'])
     q=s.add_parser('backup');q.add_argument('action',nargs='?',default='status',choices=['status','run','check','restore-test','retain','retain-preview','peer-copy'])
     q=s.add_parser('workbench');q.add_argument('action',nargs='?',default='open',choices=['open','start','stop','status'])
-    q=s.add_parser('job');q.add_argument('action',choices=['run','list','status','logs','cancel','artifacts','fetch','export-log']);q.add_argument('--host');q.add_argument('--project');q.add_argument('--id');q.add_argument('--input',action='append');q.add_argument('--artifact',action='append');q.add_argument('--file');q.add_argument('--output');q.add_argument('--memory-mib',type=int);q.add_argument('--cpu-percent',type=int);q.add_argument('--log-mib',type=int);q.add_argument('--timeout',type=int)
+    q=s.add_parser('job');q.add_argument('action',choices=['run','list','status','logs','cancel','artifacts','fetch','export-log','brief']);q.add_argument('--host');q.add_argument('--project');q.add_argument('--id');q.add_argument('--input',action='append');q.add_argument('--artifact',action='append');q.add_argument('--file');q.add_argument('--output');q.add_argument('--memory-mib',type=int);q.add_argument('--cpu-percent',type=int);q.add_argument('--log-mib',type=int);q.add_argument('--timeout',type=int)
     argv=sys.argv[1:];job_command=[]
     if '--' in argv:
         i=argv.index('--');job_command=argv[i+1:];argv=argv[:i]
