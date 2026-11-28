@@ -1,0 +1,44 @@
+README.md
+  h_644a6eafa43d1e 129-137
+home/.config/quickshell/sensei/components/Wallpaper.qml
+  h_644a6eafa43d1e 18,39-44,53-54,64,80,88,98,100-103
+home/.config/quickshell/sensei/modules/background/Background.qml
+  h_644a6eafa43d1e 34
+home/.config/quickshell/sensei/modules/dropdowns/Dropdowns.qml
+  h_644a6eafa43d1e 94-96,127,161,169-171,177-178,189,191,212,255,382
+home/.config/quickshell/sensei/modules/dropdowns/SoundDropdown.qml
+  h_644a6eafa43d1e 10-11
+home/.config/quickshell/sensei/modules/navigation/NavigationOverlay.qml
+  h_644a6eafa43d1e 33,36-49,61-63,70,80,85,87,103
+home/.config/quickshell/sensei/modules/navigation/WorkspacePreview.qml
+  h_644a6eafa43d1e 6-18,20-82
+home/.config/quickshell/sensei/services/Ipc.qml
+  h_644a6eafa43d1e 247-250
+home/.config/quickshell/sensei/services/SoundDesk.qml
+  h_644a6eafa43d1e 16,22-36
+home/.config/quickshell/sensei/services/WindowDesk.qml
+  h_644a6eafa43d1e 8,17-36,44-46,48,65,93,97,101,104-105
+home/.local/bin/sensei-displays
+  h_644a6eafa43d1e 253,262,269,337,346
+home/.local/bin/sensei-palette
+  h_644a6eafa43d1e 70,83-90,96,142
+home/.local/share/sensei/spotify_headless.py
+  h_644a6eafa43d1e 359,369-371
+profiles/pc/home/.local/bin/sensei-displays
+  h_644a6eafa43d1e 239,247-248,254,324,333
+tests/test_quickshell_ui_freshness.py
+  h_644a6eafa43d1e 594-643
+tests/test_wallpaper_palette.py
+  h_644a6eafa43d1e 69-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1e91bdb2f93afd7742880c8b6b8af08596e9c930",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
