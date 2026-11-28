@@ -62,6 +62,8 @@ A temporary native GTK receiver recorded the expected `d`, `e`, `n` keys, Ctrl+A
 
 Both computers' input services and the laptop clipboard service are enabled. Cold boot, physical suspend/resume and unplugging the network still require hardware acceptance; the implementation does not claim these tests happened. Reboot is not performed while user work is open.
 
+The clipboard receiver resolves Homie’s live Wayland session using its actual user runtime directory and the same resolver as the local hub. If multiple live sessions exist and none is explicitly selected, the bridge does not guess or send clipboard data to either session.
+
 ## Physical layout verified from the user’s photograph
 
 ```text
