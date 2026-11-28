@@ -1,0 +1,20 @@
+docs/digital-den/VALIDATION.md
+  h_644a6eafa43d1e 100-102
+home/.config/quickshell/sensei/services/ShellState.qml
+  h_644a6eafa43d1e 205-211,213-215,218-220,222
+tests/fixtures/bar-hover.qml
+  h_644a6eafa43d1e 25-33
+tests/test_bar_hover_native.py
+  h_644a6eafa43d1e 24-25,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "cfdeed0838c6e45bfd5fab772e9cba3e9e033077",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
