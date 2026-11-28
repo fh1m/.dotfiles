@@ -1,0 +1,20 @@
+docs/digital-den/ENGINEERING.md
+  h_644a6eafa43d1e 69-70
+home/.local/bin/sensei-lab
+  h_644a6eafa43d1e 40-41,44-70
+tests/test_den_job_receipts.py
+  h_644a6eafa43d1e 10
+tests/test_lab_measurements.py
+  h_644a6eafa43d1e 16-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "78903dfe2d15340ee1c2bf62a7d0ed965ce5efb6",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
