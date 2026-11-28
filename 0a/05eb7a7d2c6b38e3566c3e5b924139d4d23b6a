@@ -1,0 +1,18 @@
+.agent/HANDOFF.md
+  h_644a6eafa43d1e 305-316
+.github/workflows/validate.yml
+  h_644a6eafa43d1e 5-6,11-13,23-25
+docs/digital-den/AUDIT-2026-11-27.md
+  h_644a6eafa43d1e 974-998
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0a05eb7a7d2c6b38e3566c3e5b924139d4d23b6a",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
