@@ -1,0 +1,28 @@
+home/.config/quickshell/sensei/modules/dropdowns/Dropdowns.qml
+  h_644a6eafa43d1e 116,130,305,307
+home/.config/quickshell/sensei/modules/dropdowns/ZondoWorkspace.qml
+  h_644a6eafa43d1e 109,121-124,127-128,130-132,248,273-290,378,438,445,452
+home/.config/quickshell/sensei/services/Ipc.qml
+  h_644a6eafa43d1e 1,13-31,108-113
+home/.config/quickshell/sensei/services/ShellState.qml
+  h_644a6eafa43d1e 72
+home/.local/bin/sensei-package-askpass
+  h_644a6eafa43d1e 4,6
+home/.local/bin/sensei-package-job
+  h_644a6eafa43d1e 21,42
+home/.local/share/sensei/engineering.py
+  h_644a6eafa43d1e 14,162-163,175-186,215-219,237-283,354-356
+tests/test_engineering.py
+  h_644a6eafa43d1e 45-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "cafa95b6709c8a8943e71191f3996c96179b13bc",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
