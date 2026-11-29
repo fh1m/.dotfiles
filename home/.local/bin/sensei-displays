@@ -221,7 +221,7 @@ def sync(layout=True,notify=True):
     write_state(data);return data
 
 
-def set_brightness(output,percent):
+def set_brightness(output,percent,expected_id=None):
     selector(output)
     if not math.isfinite(percent) or not 0<=percent<=100:raise ValueError('Brightness must be between 0 and 100')
     data=read_state();record=next((d for d in data.get('displays',[]) if d['output']==output),None)
@@ -229,11 +229,17 @@ def set_brightness(output,percent):
     if not record or not record.get('ready') or not actual or actual['id']!=record.get('id'):
         data=sync(layout=False,notify=False);record=next((d for d in data['displays'] if d['output']==output),None)
     if not record or not record.get('ready'):raise ValueError('Monitor brightness is unavailable')
+    if expected_id and (record.get('id')!=expected_id or (connected().get(output) or {}).get('id')!=expected_id
+                        or not any(m['name']==output for m in monitors())):
+        raise ValueError('The active display changed. Select it again before setting brightness.')
     if record.get('control')=='software':
         record.update(gamma_brightness(output,percent));write_state(data);return data
     raw=round(percent*record['maximum']/100)
     run(['ddcutil','--bus',str(record['bus']),'setvcp','10',str(raw)],timeout=12)
     record.update(raw=raw,level=round(100*raw/record['maximum']))
+    if expected_id:
+        record.update(brightness(record['bus']))
+        if record['raw']!=raw:raise ValueError('The monitor did not report the requested brightness')
     write_state(data);return data
 
 
@@ -334,6 +340,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest='command',required=True)
     status=sub.add_parser('sync');status.add_argument('--no-layout',action='store_true');status.add_argument('--no-notify',action='store_true')
     control=sub.add_parser('brightness');control.add_argument('output');control.add_argument('percent',type=float)
+    control.add_argument('--expect-id')
     focus=sub.add_parser('workspace');focus.add_argument('number',type=int);focus.add_argument('output',nargs='?');focus.add_argument('--only',action='store_true')
     sub.add_parser('reconcile')
     move=sub.add_parser('move');move.add_argument('number',type=int);move.add_argument('address',nargs='?')
@@ -351,7 +358,7 @@ def main():
     with (STATE/'lock').open('w') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         if args.command=='sync':print(json.dumps(sync(not args.no_layout,not args.no_notify)))
-        elif args.command=='brightness':print(json.dumps(set_brightness(args.output,args.percent)))
+        elif args.command=='brightness':print(json.dumps(set_brightness(args.output,args.percent,args.expect_id)))
 
 if __name__=='__main__':
     try:main()

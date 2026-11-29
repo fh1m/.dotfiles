@@ -88,6 +88,8 @@ Zondo is on Arete's lower external bar and Homie's top bar. Chat defaults to Hom
 
 **Show card** displays an excerpt of the latest reply beside Zondo when that desktop owns his presence and has a safe spot. It respects quiet and Do Not Disturb, does not play sound, and does not put the reply into the cross-host rendering snapshot.
 
+**Please turn down Homie brightness** reads Homie’s active controls without invoking a model. Select a display, then confirm its exact connector and percentage. The default reduction is ten percentage points; `set Homie brightness to 70%` requests an absolute target. Confirmation binds host, display identity and level; a changed output or failed readback is not reported as success.
+
 ## Storage, recovery and undo
 
 | Owner | Durable data | Recovery |
