@@ -1,0 +1,20 @@
+docs/digital-den/ENGINEERING.md
+  h_644a6eafa43d1e 93
+home/.local/share/sensei/engineering.py
+  h_644a6eafa43d1e 192-193
+home/.local/share/sensei/zondo_queries.py
+  h_644a6eafa43d1e 34-40,62-63
+tests/test_engineering.py
+  h_644a6eafa43d1e 34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "21919a49130e23518d191582495c18002d0c9fc9",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
