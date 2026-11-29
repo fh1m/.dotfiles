@@ -90,6 +90,8 @@ Zondo is on Arete's lower external bar and Homie's top bar. Chat defaults to Hom
 
 **Please turn down Homie brightness** reads Homie’s active controls without invoking a model. Select a display, then confirm its exact connector and percentage. The default reduction is ten percentage points; `set Homie brightness to 70%` requests an absolute target. Confirmation binds host, display identity and level; a changed output or failed readback is not reported as success.
 
+**Search web** adds `/web` to the composer. Only the explicit query goes to Wikipedia, GitHub repository search and Hacker News; results show source links and dates where available. This is source discovery, not a general news feed or a model-authorized browser. **Attach image** sends one selected local PNG or JPEG (4 MiB, 8 megapixels max) and an optional question to Homie’s private vision route. It does not capture the desktop or add the image or answer to shared memory.
+
 ## Storage, recovery and undo
 
 | Owner | Durable data | Recovery |
