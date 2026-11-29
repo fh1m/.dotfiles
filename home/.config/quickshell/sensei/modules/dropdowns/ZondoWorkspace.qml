@@ -30,6 +30,8 @@ Rectangle {
             const question = prompt.text.trim();
             root.brightnessDisplays = [];
             root.pendingBrightness = null;
+            root.pendingSearch = "";
+            root.searchProposal = "";
             root.brightnessPlan = null;
             root.sent = question || "Describe the selected image";
             root.reply = "";
@@ -97,6 +99,8 @@ Rectangle {
 
     property var brightnessDisplays: []
     property var pendingBrightness: null
+    property string pendingSearch: ""
+    property string searchProposal: ""
     property var brightnessPlan: null
     property int requestedBrightness: -1
     property string displayOperation: ""
@@ -169,6 +173,8 @@ Rectangle {
         brightnessPlan = null;
         brightnessDisplays = [];
         pendingBrightness = null;
+        pendingSearch = "";
+        searchProposal = "";
         imageTurn = false;
         followLatest = true;
         sent = text;
@@ -198,6 +204,11 @@ Rectangle {
                 root.brightnessDisplays = root.pendingBrightness.displays;
                 root.status = "Select a Homie display to review the proposal";
             }
+            if (code === 0 && !root.stopping && root.receivedResult && root.pendingSearch) {
+                root.searchProposal = root.pendingSearch;
+                if (!root.brightnessDisplays.length) root.status = "Review the query before sending it to public sources.";
+            }
+            root.pendingSearch = "";
             root.pendingBrightness = null;
         }
         stdout: SplitParser {
@@ -211,13 +222,24 @@ Rectangle {
                                 (Number.isInteger(proposal.percent) && proposal.percent >= 10 && proposal.percent <= 100))) {
                             root.pendingBrightness = proposal;
                         }
+                    } else if (event.type === "tool_result" &&
+                            ["mcp__zondo_tools__search_public_sources", "mcp__zondo_tools__propose_public_search"].includes(event.name) && !event.is_error) {
+                        const proposal = JSON.parse(JSON.parse(event.output).result);
+                        if (proposal.ok && proposal.kind === "public_search_proposal" &&
+                                typeof proposal.query === "string" && proposal.query.length >= 2 &&
+                                proposal.query.length <= 200 && !/[\x00-\x1f\x7f]/.test(proposal.query)) {
+                            root.pendingSearch = proposal.query;
+                        }
                     } else if (event.type === "text" && typeof event.text === "string") {
                         root.reply = (root.reply + event.text).slice(0, 16000);
                         root.status = root.mode === "deep" ? "Homie is replying" : "Khuro is replying";
                     } else if (event.type === "result") {
                         root.receivedResult = true;
                         root.resultSession = event.session_id || "";
-                        if (event.exit_code !== 0) root.pendingBrightness = null;
+                        if (event.exit_code !== 0) {
+                            root.pendingBrightness = null;
+                            root.pendingSearch = "";
+                        }
                         if (typeof event.text === "string" && event.text) root.reply = event.text.slice(0, 16000);
                         root.status = event.exit_code === 0
                             ? root.imageTurn ? "Homie vision · not saved" : root.sent.startsWith("/web ") ? "Hermes · sourced web answer" : root.sent === "/status" ? "Live snapshot · no model used" : "Saved to this thread"
@@ -277,6 +299,9 @@ Rectangle {
                     root.mode = currentIndex === 0 ? "deep" : "fast";
                     root.reply = "";
                     root.sent = "";
+                    root.brightnessPlan = null;
+                    root.brightnessDisplays = [];
+                    root.searchProposal = "";
                     root.savedTurns = [];
                     root.loadHistory();
                 }
@@ -320,6 +345,28 @@ Rectangle {
             DeskAction {
                 glyph: "󰅖"; text: "Cancel"; enabled: !displays.running
                 onClicked: { root.brightnessPlan = null; root.brightnessDisplays = []; root.status = "Brightness unchanged."; }
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            visible: root.searchProposal !== ""
+            Label {
+                Layout.fillWidth: true
+                text: "Public query: " + root.searchProposal
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                color: Theme.text
+                font.family: Appearance.font.reading
+                font.pixelSize: Appearance.textSize.secondary
+            }
+            DeskAction {
+                glyph: "󰖟"; text: "Search this query"
+                enabled: !chat.running && !history.running && !displays.running
+                onClicked: root.submit("/web " + root.searchProposal)
+            }
+            DeskAction {
+                glyph: "󰅖"; text: "Cancel search"
+                onClicked: { root.searchProposal = ""; root.status = "Nothing sent."; }
             }
         }
         Label {

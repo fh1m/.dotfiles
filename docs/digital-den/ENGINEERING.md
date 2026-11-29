@@ -90,7 +90,7 @@ Zondo is on Arete's lower external bar and Homie's top bar. Chat defaults to Hom
 
 Ask Zondo to change Homie's brightness in **Chat · Homie**. Hermes proposes the change using the live display inventory. Select a display, then confirm its exact connector and percentage. Confirmation binds the host, display identity and level. An interrupted turn does not offer an approval, and a failed readback is not reported as success.
 
-**Search web** adds `/web` to the composer. Only the explicit query goes to Wikipedia, GitHub repository search and Hacker News; results show source links and dates where available. This is source discovery, not a general news feed or a model-authorized browser. **Attach image** sends one selected local PNG or JPEG (4 MiB, 8 megapixels max) and an optional question to Homie’s private vision route. It does not capture the desktop or add the image or answer to shared memory.
+Ask Zondo to look something up in chat. Hermes can propose a query; **Search this query** sends only the text shown on the review card. **Search web** also lets you enter the query directly. The current sources are Wikipedia, GitHub repository search and Hacker News, not the whole web. **Attach image** sends one selected local PNG or JPEG (4 MiB, 8 megapixels max) and an optional question to Homie’s private vision route. It does not capture the desktop or add the image or answer to shared memory.
 
 ## Storage, recovery and undo
 
