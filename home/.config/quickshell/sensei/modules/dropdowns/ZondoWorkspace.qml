@@ -14,7 +14,7 @@ Rectangle {
     property string reply: ""
     property string sent: ""
     property string status: "Saved local conversation"
-    property string mode: "deep"
+    property string mode: "fast"
     property string resultSession: ""
     property bool receivedResult: false
     property bool stopping: false
@@ -343,7 +343,7 @@ Rectangle {
                 id: modes
                 Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
                 Layout.preferredWidth: 160
-                model: ["Chat · Homie", "Quick thread · Khuro"]
+                model: ["Quick chat · Khuro", "Deep work · Homie"]
                 Accessible.name: "Conversation and model"
                 enabled: !chat.running && !history.running && !calendarAction.running
                 font.family: Appearance.font.reading
@@ -357,7 +357,7 @@ Rectangle {
                 palette.highlight: Theme.alpha(Theme.widgetAccent, .24)
                 palette.highlightedText: Theme.text
                 onActivated: {
-                    root.mode = currentIndex === 0 ? "deep" : "fast";
+                    root.mode = currentIndex === 0 ? "fast" : "deep";
                     root.reply = "";
                     root.sent = "";
                     root.brightnessPlan = null;
