@@ -5,6 +5,7 @@ Sound studio is shared by Arete and Homie. **Den** selects a laptop output for P
 Choose **Stereo LAN** for PC sound on laptop headphones, USB audio or an attached monitor. **Stop** releases only this route. The laptop owns the stream; Homie uses the existing restricted reverse-control gateway. No extra network listener, copied credentials or microphone capture is involved. The route starts on request, rather than automatically at login. Brief failures receive three bounded restart attempts; after a longer interruption choose Listen again.
 
 The panel shows the selected port, source applications, mute states, levels, format and whether the playback stream is linked. **Check signal** briefly samples the two playback monitors in RAM and reports measured peaks; it does not record microphones or save audio. This proves software signal delivery, not physical audibility. **Test PC sound** plays a quiet fading chord on Homie.
+The link indicator requires a running route and its own LAN or AUX playback stream on the selected output. A stray stream or a stream on a different output does not count as linked.
 
 Headphones and speakers can be different ports of one device. Choose the port as well as the output. The output selection is explicit; changing a machine’s default device is not a promise that an existing capture will migrate—restart the route after a PC default-output change.
 

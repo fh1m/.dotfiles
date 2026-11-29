@@ -52,13 +52,14 @@ def remote(args):
 def status():
  prefs=read(CONFIG);out=nodes('sinks');sources=nodes('sources');active=command(['systemctl','--user','is-active',UNIT]).stdout.strip()=='active'
  selected=next((n for n in out if n['name']==prefs.get('output')),None);streams=nodes('sink-inputs')
- linked=any(n.get('sink')==selected['index'] and n.get('properties',{}).get('node.name')=='den-homie-audio' for n in streams) if selected else False
+ stream_name='den-homie-aux' if prefs.get('mode')=='aux' else 'den-homie-audio'
+ linked=active and bool(selected) and any(n.get('sink')==selected['index'] and n.get('properties',{}).get('node.name')==stream_name for n in streams)
  data={'active':active,'linked':linked,'mode':prefs.get('mode','lan'),'output':prefs.get('output',''),'outputs':[output_record(n) for n in out],'destination':output_record(selected) if selected else {},'hubAvailable':any(n['name']==HUB for n in sources),'error':'' if active else read(STATE).get('error',''),'note':'Stereo / 48 kHz · encrypted LAN · playback only' if prefs.get('mode','lan')=='lan' else 'PowerCombi microphone input · mono · requires a cable into the input contact'}
  if active:
   try:data['source']=remote([])
   except (ValueError,OSError,subprocess.SubprocessError):data['error']='Homie cannot be reached. Check LAN/SSH; Stop and Listen to reconnect.'
   if not selected:data['error']='Selected laptop output was disconnected. Choose another output.'
-  elif prefs.get('mode','lan')=='lan' and not linked:data['error']='Route is starting or disconnected. Refresh; if it persists, select Listen again.'
+  elif not linked:data['error']='Route is starting or disconnected. Refresh; if it persists, select Listen again.'
   elif selected.get('mute'):data['error']='Laptop destination is muted. Unmute it in Outputs.'
   elif level(selected)==0:data['error']='Laptop destination volume is zero.'
   elif data.get('source',{}).get('muted'):data['error']='Homie playback output is muted.'
@@ -107,7 +108,7 @@ def worker(mode,output):
   if mode=='aux':
    source=next(n for n in nodes('sources') if n['name']==HUB);oldmute=source['mute'];oldvol=[str(v['value']) for v in source['volume'].values()]
    command(['pactl','set-source-mute',HUB,'0']);command(['pactl','set-source-volume',HUB,'8%'])
-   processes.append(subprocess.Popen(['pw-loopback','--name','Den Homie AUX','--capture',HUB,'--playback',output,'--channels','1','--latency','50'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL))
+   processes.append(subprocess.Popen(['pw-loopback','--name','Den Homie AUX','--capture',HUB,'--playback',output,'--playback-props','node.name=den-homie-aux','--channels','1','--latency','50'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL))
   else:
    # Capture the PC's playback monitor, never its microphone. No open audio port.
    remote='parec --device=@DEFAULT_MONITOR@ --format=s16le --rate=48000 --channels=2 --latency-msec=30 --raw'
