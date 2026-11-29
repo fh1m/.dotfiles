@@ -29,6 +29,7 @@ Rectangle {
             if (!url.startsWith("file:///")) { root.status = "Choose a local PNG or JPEG."; return; }
             const question = prompt.text.trim();
             root.brightnessDisplays = [];
+            root.pendingBrightness = null;
             root.brightnessPlan = null;
             root.sent = question || "Describe the selected image";
             root.reply = "";
@@ -95,6 +96,7 @@ Rectangle {
     }
 
     property var brightnessDisplays: []
+    property var pendingBrightness: null
     property var brightnessPlan: null
     property int requestedBrightness: -1
     property string displayOperation: ""
@@ -117,10 +119,9 @@ Rectangle {
             try {
                 const result = JSON.parse(displayResult.text);
                 if (code !== 0 || result.error) throw new Error(result.error || "Display request failed.");
-                if (root.displayOperation === "list") {
-                    root.brightnessDisplays = result.displays;
-                    root.status = result.displays.length ? "Which Homie display?" : "Homie has no controllable active display.";
-                } else if (root.displayOperation === "prepare") {
+                if (root.displayOperation === "prepare") {
+                    if (result.plan?.host !== "homie" || result.plan?.action !== "display.brightness" || !result.confirmation)
+                        throw new Error("Homie did not return a valid approval.");
                     root.brightnessPlan = result;
                     root.status = "Confirm " + result.plan.params.output + " on Homie at " + result.plan.params.percent + "%.";
                 } else {
@@ -165,23 +166,9 @@ Rectangle {
     function submit(command = "") {
         const text = command || prompt.text.trim();
         if (!text || chat.running || history.running || displays.running) return;
-        const request = text.match(/^(?:please\s+)?(?:turn down|lower|dim|set)\s+homie(?:'s)?\s+(?:display\s+)?brightness(?:\s+to\s+(\d{1,3})\s*%)?[.!]?$/i);
         brightnessPlan = null;
         brightnessDisplays = [];
-        if (request) {
-            requestedBrightness = request[1] ? Number(request[1]) : -1;
-            if (requestedBrightness >= 0 && (requestedBrightness < 10 || requestedBrightness > 100)) {
-                status = "Choose a brightness from 10% to 100%.";
-                return;
-            }
-            viewingMemory = false;
-            sent = text;
-            reply = "";
-            prompt.clear();
-            status = "Reading Homie displays…";
-            displayRequest("list", ["run", "display.list"]);
-            return;
-        }
+        pendingBrightness = null;
         imageTurn = false;
         followLatest = true;
         sent = text;
@@ -206,20 +193,34 @@ Rectangle {
             if (root.stopping) root.status = "Stopped. Check the saved thread before resending.";
             else if (code === 75) root.status = "A Zondo turn is already running.";
             else if (code !== 0 || !root.receivedResult) root.status = "Turn interrupted. Check the connection before resending.";
+            else if (root.pendingBrightness) {
+                root.requestedBrightness = root.pendingBrightness.percent ?? -1;
+                root.brightnessDisplays = root.pendingBrightness.displays;
+                root.status = "Select a Homie display to review the proposal";
+            }
+            root.pendingBrightness = null;
         }
         stdout: SplitParser {
             onRead: line => {
                 try {
                     const event = JSON.parse(line);
-                    if (event.type === "text" && typeof event.text === "string") {
+                    if (event.type === "tool_result" && event.name === "mcp__zondo_tools__propose_homie_brightness" && !event.is_error) {
+                        const proposal = JSON.parse(JSON.parse(event.output).result);
+                        if (proposal.ok && proposal.kind === "brightness_proposal" && proposal.host === "homie" &&
+                                Array.isArray(proposal.displays) && (proposal.percent === null ||
+                                (Number.isInteger(proposal.percent) && proposal.percent >= 10 && proposal.percent <= 100))) {
+                            root.pendingBrightness = proposal;
+                        }
+                    } else if (event.type === "text" && typeof event.text === "string") {
                         root.reply = (root.reply + event.text).slice(0, 16000);
                         root.status = root.mode === "deep" ? "Homie is replying" : "Khuro is replying";
                     } else if (event.type === "result") {
                         root.receivedResult = true;
                         root.resultSession = event.session_id || "";
+                        if (event.exit_code !== 0) root.pendingBrightness = null;
                         if (typeof event.text === "string" && event.text) root.reply = event.text.slice(0, 16000);
                         root.status = event.exit_code === 0
-                            ? root.imageTurn ? "Homie vision · not saved" : root.sent.startsWith("/web ") ? "Public sources · not saved" : root.sent === "/status" ? "Live snapshot · no model used" : "Saved to this thread"
+                            ? root.imageTurn ? "Homie vision · not saved" : root.sent.startsWith("/web ") ? "Hermes · sourced web answer" : root.sent === "/status" ? "Live snapshot · no model used" : "Saved to this thread"
                             : "The request did not finish";
                     }
                 } catch (error) {}
@@ -262,6 +263,16 @@ Rectangle {
                 model: ["Chat · Homie", "Quick thread · Khuro"]
                 Accessible.name: "Conversation and model"
                 enabled: !chat.running && !history.running
+                font.family: Appearance.font.reading
+                font.pixelSize: Appearance.textSize.secondary
+                palette.base: Theme.surfaceOne
+                palette.window: Theme.surfaceOne
+                palette.button: Theme.surfaceOne
+                palette.text: Theme.text
+                palette.buttonText: Theme.text
+                palette.windowText: Theme.text
+                palette.highlight: Theme.alpha(Theme.widgetAccent, .24)
+                palette.highlightedText: Theme.text
                 onActivated: {
                     root.mode = currentIndex === 0 ? "deep" : "fast";
                     root.reply = "";
@@ -291,14 +302,14 @@ Rectangle {
                     required property var modelData
                     glyph: "󰃠"
                     text: modelData.label + " (" + modelData.level + "%)"
-                    enabled: !displays.running
+                    enabled: !displays.running && !chat.running
                     onClicked: root.chooseDisplay(modelData)
                 }
             }
             DeskAction {
                 glyph: "󰄬"; text: "Apply brightness"
                 visible: !!root.brightnessPlan
-                enabled: !displays.running
+                enabled: !displays.running && !chat.running
                 onClicked: {
                     const approved = root.brightnessPlan;
                     root.brightnessPlan = null;
@@ -406,6 +417,20 @@ Rectangle {
                 placeholderText: "Message Zondo"
                 Accessible.name: "Message Zondo"
                 maximumLength: 4000
+                implicitHeight: 34
+                leftPadding: 10
+                rightPadding: 10
+                font.family: Appearance.font.reading
+                font.pixelSize: Appearance.textSize.body
+                color: Theme.text
+                placeholderTextColor: Theme.paperMuted
+                selectionColor: Theme.alpha(Theme.widgetAccent, .32)
+                selectedTextColor: Theme.text
+                background: Rectangle {
+                    radius: 5
+                    color: Theme.surfaceOne
+                    border.color: prompt.activeFocus ? Theme.widgetAccent : Theme.alpha(Theme.text, .22)
+                }
                 enabled: !chat.running
                 onAccepted: root.submit()
             }
