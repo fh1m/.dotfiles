@@ -189,8 +189,8 @@ def validate(action, params):
             if not isinstance(val,str) or not val.strip() or len(val)>160 or any(ord(c)<32 for c in val):
                 raise ValueError('Enter a title and a date/time with its UTC offset')
             if key=='when':
-                if not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}[+-]\d{2}:\d{2}',val):
-                    raise ValueError('Use YYYY-MM-DDTHH:MM±HH:MM for the reminder')
+                if not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?[+-]\d{2}:\d{2}',val):
+                    raise ValueError('Use an ISO timestamp with a UTC offset, e.g. 2026-12-05T10:00:00+06:00')
                 if datetime.datetime.fromisoformat(val).timestamp()<=time.time():
                     raise ValueError('Choose a future reminder time')
             continue
