@@ -132,4 +132,13 @@ def test_operator_ambiguous(tmp_path, monkeypatch):
 def test_companion_selected_session(tmp_path, monkeypatch):
     module = operator_backend(tmp_path, monkeypatch)
     monkeypatch.setenv('HYPRLAND_INSTANCE_SIGNATURE', 'second')
-    assert module.companion_available() == ['second']
+    second, sockets = endpoints(tmp_path, 'second', True)
+    monkeypatch.setenv('XDG_RUNTIME_DIR', str(tmp_path))
+    monkeypatch.setenv('TEST_INSTANCES', json.dumps([second]))
+    try:
+        assert module.companion_available() == ['second']
+        monkeypatch.setenv('HYPRLAND_INSTANCE_SIGNATURE', 'previous-login')
+        assert module.companion_available() == ['second']
+    finally:
+        for server in sockets:
+            server.close()
