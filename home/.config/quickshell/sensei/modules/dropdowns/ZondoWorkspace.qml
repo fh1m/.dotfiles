@@ -32,6 +32,9 @@ Rectangle {
             root.pendingBrightness = null;
             root.pendingSearch = "";
             root.searchProposal = "";
+            root.queuedActions = [];
+            root.reminder = null;
+            root.reminderApproval = null;
             root.brightnessPlan = null;
             root.sent = question || "Describe the selected image";
             root.reply = "";
@@ -101,9 +104,15 @@ Rectangle {
     property var pendingBrightness: null
     property string pendingSearch: ""
     property string searchProposal: ""
-    property var pendingReminder: null
+    property var pendingActions: []
+    property var queuedActions: []
     property var reminder: null
     property var reminderApproval: null
+    function nextAction() {
+        reminderApproval = null;
+        reminder = queuedActions[0] ?? null;
+        queuedActions = queuedActions.slice(1);
+    }
     function reminderRequest(apply) {
         const args = [Quickshell.env("HOME") + "/.local/bin/sensei-actions",
             apply ? "run" : "prepare", reminder.action, "--params", JSON.stringify(reminder.params)];
@@ -126,7 +135,7 @@ Rectangle {
                     root.reminderApproval = response.confirmation;
                     root.status = "Confirm this action on " + response.plan.host + ".";
                 } else if (response.saved === true && response.owner === "calendar" || response.moved === true || response.started === true) {
-                    root.reminder = null;
+                    root.nextAction();
                     root.status = response.started ? "Package job started. Review and authorize in System → Packages."
                         : response.moved ? "File moved." : "Reminder saved to Calendar.";
                 } else throw new Error("The action did not return a verified result.");
@@ -207,7 +216,8 @@ Rectangle {
         pendingBrightness = null;
         pendingSearch = "";
         searchProposal = "";
-        pendingReminder = null;
+        pendingActions = [];
+        queuedActions = [];
         reminder = null;
         reminderApproval = null;
         imageTurn = false;
@@ -243,11 +253,12 @@ Rectangle {
                 root.searchProposal = root.pendingSearch;
                 if (!root.brightnessDisplays.length) root.status = "Review the query before sending it to public sources.";
             }
-            if (code === 0 && !root.stopping && root.receivedResult && root.pendingReminder) {
-                root.reminder = root.pendingReminder;
-                root.status = "Review the proposed action.";
+            if (code === 0 && !root.stopping && root.receivedResult && root.pendingActions.length) {
+                root.queuedActions = root.pendingActions;
+                root.nextAction();
+                root.status = "Review each proposed action separately.";
             }
-            root.pendingReminder = null;
+            root.pendingActions = [];
             root.pendingSearch = "";
             root.pendingBrightness = null;
         }
@@ -286,7 +297,9 @@ Rectangle {
                             const preview = item.kind === "package_install_proposal"
                                 ? params.name + "\nFull system upgrade; package authentication is still required."
                                 : spec[2].map(key => params[key]).join(item.kind === "file_move_proposal" ? "\n→ " : "\n");
-                            root.pendingReminder = {action: spec[0], label: spec[1], preview, params};
+                            const key = JSON.stringify([spec[0], params]);
+                            if (root.pendingActions.length < 8 && !root.pendingActions.some(action => action.key === key))
+                                root.pendingActions = root.pendingActions.concat({action: spec[0], label: spec[1], preview, params, key});
                         }
                     } else if (event.type === "text" && typeof event.text === "string") {
                         root.reply = (root.reply + event.text).slice(0, 16000);
@@ -297,7 +310,7 @@ Rectangle {
                         if (event.exit_code !== 0) {
                             root.pendingBrightness = null;
                             root.pendingSearch = "";
-                            root.pendingReminder = null;
+                            root.pendingActions = [];
                         }
                         if (typeof event.text === "string" && event.text) root.reply = event.text.slice(0, 16000);
                         root.status = event.exit_code === 0
@@ -363,6 +376,7 @@ Rectangle {
                     root.brightnessPlan = null;
                     root.brightnessDisplays = [];
                     root.searchProposal = "";
+                    root.queuedActions = [];
                     root.reminder = null;
                     root.reminderApproval = null;
                     root.savedTurns = [];
@@ -437,7 +451,8 @@ Rectangle {
             visible: !!root.reminder
             Label {
                 Layout.fillWidth: true
-                text: root.reminder?.preview || ""
+                text: root.reminder ? root.reminder.preview +
+                    (root.queuedActions.length ? "\n" + root.queuedActions.length + " more to review" : "") : ""
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 color: Theme.text
@@ -449,9 +464,9 @@ Rectangle {
                 onClicked: root.reminderRequest(!!root.reminderApproval)
             }
             DeskAction {
-                glyph: "󰅖"; text: "Cancel"
+                glyph: "󰅖"; text: root.queuedActions.length ? "Skip action" : "Dismiss"
                 enabled: !calendarAction.running
-                onClicked: { root.reminder = null; root.reminderApproval = null; root.status = "No action taken."; }
+                onClicked: { root.nextAction(); root.status = "Proposal dismissed."; }
             }
         }
         Label {
