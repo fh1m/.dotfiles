@@ -20,6 +20,35 @@ Rectangle {
     property var savedTurns: []
     property var memoryCards: []
     property bool viewingMemory: false
+    property bool followLatest: true
+    component DeskAction: Button {
+        id: action
+        required property string glyph
+        leftPadding: 9
+        rightPadding: 9
+        implicitHeight: 32
+        Accessible.name: text
+        contentItem: RowLayout {
+            spacing: 6
+            Label {
+                text: action.glyph
+                color: action.checked ? Theme.widgetAccent : Theme.paperMuted
+                font.family: Appearance.font.barUi
+                font.pixelSize: 15
+            }
+            Label {
+                text: action.text
+                color: action.enabled ? Theme.text : Theme.paperMuted
+                font.family: Appearance.font.reading
+                font.pixelSize: Appearance.textSize.secondary
+            }
+        }
+        background: Rectangle {
+            radius: 5
+            color: Theme.alpha(Theme.text, action.hovered || action.checked ? .09 : .025)
+            border.color: Theme.alpha(action.visualFocus ? Theme.widgetAccent : Theme.text, action.visualFocus ? 1 : .15)
+        }
+    }
     readonly property var entries: viewingMemory ? memoryCards : savedTurns.concat(sent ? [
         {role: "user", text: sent === "/status" ? "Check the Den" : sent},
         {role: "assistant", live: true}
@@ -57,6 +86,7 @@ Rectangle {
                 if (root.viewingMemory) {
                     root.memoryCards = saved.memory.map(card => ({role: "memory", label: card.label, text: card.text || "Nothing saved yet."}));
                 } else {
+                    root.followLatest = true;
                     root.savedTurns = saved.turns;
                 }
                 root.sent = "";
@@ -69,6 +99,7 @@ Rectangle {
     function submit(command = "") {
         const text = command || prompt.text.trim();
         if (!text || chat.running || history.running) return;
+        followLatest = true;
         sent = text;
         reply = "";
         viewingMemory = false;
@@ -147,10 +178,10 @@ Rectangle {
         Flow {
             Layout.fillWidth: true
             spacing: 6
-            Button { text: "Conversation"; checkable: true; checked: !root.viewingMemory; enabled: !chat.running && !history.running; onClicked: root.loadHistory() }
-            Button { text: "Memory"; checkable: true; checked: root.viewingMemory; enabled: !chat.running && !history.running; onClicked: root.loadHistory("memory") }
-            Button { text: "Engineering"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
-            Button { text: "Check the Den"; enabled: !chat.running && !history.running; onClicked: root.submit("/status") }
+            DeskAction { glyph: "󰭹"; text: "Conversation"; checkable: true; checked: !root.viewingMemory; enabled: !chat.running && !history.running; onClicked: root.loadHistory() }
+            DeskAction { glyph: "󰠮"; text: "Memory"; checkable: true; checked: root.viewingMemory; enabled: !chat.running && !history.running; onClicked: root.loadHistory("memory") }
+            DeskAction { glyph: "󰒓"; text: "Engineering"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
+            DeskAction { glyph: "󰄬"; text: "Check Den"; enabled: !chat.running && !history.running; onClicked: root.submit("/status") }
         }
         Label {
             Layout.fillWidth: true
@@ -175,12 +206,18 @@ Rectangle {
                 boundsBehavior: Flickable.StopAtBounds
                 model: root.entries
                 ScrollBar.vertical: ScrollBar {}
-                onCountChanged: if (!root.viewingMemory) Qt.callLater(positionViewAtEnd)
-                Connections {
-                    target: root
-                    function onReplyChanged() {
-                        if (thread.atYEnd && !thread.dragging) Qt.callLater(thread.positionViewAtEnd);
-                    }
+                property bool userScrolling: false
+                onMovementStarted: userScrolling = true
+                onMovementEnded: {
+                    root.followLatest = atYEnd;
+                    userScrolling = false;
+                }
+                onContentHeightChanged: {
+                    if (!root.viewingMemory && root.followLatest && !userScrolling)
+                        Qt.callLater(() => { if (!root.viewingMemory && root.followLatest && !userScrolling) thread.positionViewAtEnd(); });
+                }
+                onModelChanged: {
+                    if (root.viewingMemory) Qt.callLater(() => thread.positionViewAtBeginning());
                 }
                 delegate: Item {
                     id: turn
@@ -244,7 +281,8 @@ Rectangle {
                 enabled: !chat.running
                 onAccepted: root.submit()
             }
-            Button {
+            DeskAction {
+                glyph: "󰍡"
                 text: "Show card"
                 enabled: !chat.running && !speechCard.running && root.reply.trim().length > 0
                 onClicked: {
@@ -256,7 +294,8 @@ Rectangle {
                     speechCard.running = true;
                 }
             }
-            Button {
+            DeskAction {
+                glyph: chat.running ? "󰓛" : "󰒊"
                 text: chat.running ? "Stop" : "Send"
                 enabled: chat.running || !!prompt.text.trim()
                 onClicked: {
