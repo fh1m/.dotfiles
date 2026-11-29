@@ -301,7 +301,9 @@ Rectangle {
                         }
                         if (typeof event.text === "string" && event.text) root.reply = event.text.slice(0, 16000);
                         root.status = event.exit_code === 0
-                            ? root.imageTurn ? "Homie vision · not saved" : root.sent.startsWith("/web ") ? "Hermes · sourced web answer" : root.sent === "/status" ? "Live snapshot · no model used" : "Saved to this thread"
+                            ? root.imageTurn ? "Homie vision · not saved" : root.sent.startsWith("/web ")
+                                ? event.source_mode === "direct" ? "Public matches · no model summary" : "Hermes · sourced web answer"
+                                : root.sent === "/status" ? "Live snapshot · no model used" : "Saved to this thread"
                             : "The request did not finish";
                     }
                 } catch (error) {}
