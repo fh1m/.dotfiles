@@ -54,8 +54,8 @@ Variants {
         Row {
             id: meters
             visible: !bar.external || (!bar.topEdge && !MachineProfile.desktop)
-            anchors.left: parent.left
-            anchors.leftMargin: 16
+            anchors.left: bar.external ? outputLabel.right : parent.left
+            anchors.leftMargin: bar.external ? 6 : 16
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             TrayGroup { visible:!bar.external;anchors.verticalCenter: parent.verticalCenter }

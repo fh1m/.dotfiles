@@ -504,7 +504,7 @@ Variants {
             Component {id:externalDisplayPanel;ExternalDisplayDropdown {width:holder.width}}
             Component {id:ethernetPanel;EthernetDropdown {width:holder.width}}
             Component {id:engineeringPanel;EngineeringDropdown {width:holder.width;outputName:popup.modelData.name}}
-            Component {id:zondoPanel;ZondoWorkspace {width:holder.width}}
+            Component {id:zondoPanel;ZondoWorkspace {width:holder.width;opened:popup.requestedHere && popup.current === "zondo"}}
             Component {id:cameraPanel;CameraDropdown {width:holder.width;outputName:popup.modelData.name}}
             Component { id: displaysPanel; DisplayWallpapers { width: holder.width } }
             Component { id: monitorPanel; MonitorDropdown { width: holder.width } }

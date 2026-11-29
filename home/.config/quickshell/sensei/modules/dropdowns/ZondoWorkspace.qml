@@ -18,6 +18,8 @@ Rectangle {
     property bool receivedResult: false
     property bool stopping: false
     property string pastTurns: ""
+    property bool opened: false
+    onOpenedChanged: if (opened) loadHistory()
 
     function loadHistory(view = mode) {
         if (history.running || chat.running) return;
@@ -110,15 +112,15 @@ Rectangle {
                     root.reply = "";
                     root.sent = "";
                     root.pastTurns = "";
-                    root.status = currentIndex === 0 ? "Saved local conversation" : "Separate saved engineering thread";
+                    root.loadHistory();
                 }
             }
         }
         RowLayout {
             Button { text: "History"; enabled: !chat.running && !history.running; onClicked: root.loadHistory() }
             Button { text: "Memory"; enabled: !chat.running && !history.running; onClicked: root.loadHistory("memory") }
-            Button { text: "Engineering tasks"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
-            Button { text: "Den resources"; enabled: !chat.running; onClicked: { ShellState.monitorPage = 0; ShellState.openDropdownOn("monitor", ShellState.dropdownOriginScreen); } }
+            Button { text: "Engineering"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
+            Button { text: "Den status"; enabled: !chat.running; onClicked: { ShellState.monitorPage = 0; ShellState.openDropdownOn("monitor", ShellState.dropdownOriginScreen); } }
         }
         Label {
             Layout.fillWidth: true
