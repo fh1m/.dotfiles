@@ -90,15 +90,18 @@ try:
    linked=learning()+planning()
   except (ImportError,OSError,ValueError):linked=[]
   print(json.dumps({'linked':linked,'clocks':clocks,'events':sorted(rows,key=lambda e:e['occurrence']),'total':c.execute('select count(*) from events where done=0').fetchone()[0],'tasks':[dict(t) for t in c.execute('select * from tasks order by archived,done,priority desc,date,id desc')],'focus':focus_state(),'upcoming':sorted(upcoming,key=lambda e:e['occurrence'])[:32]}))
- elif cmd=='save':
+ elif cmd in ('save','reminder-save'):
   d=json.loads(a[1]);start=D.datetime.fromisoformat(d['date']+'T'+d.get('time','09:00')).timestamp();values=(d['title'].strip(),start,int(d.get('duration',30)),int(d.get('lead',10)),d.get('repeat','none'),d.get('location',''),d.get('notes',''),d.get('category','Personal'),int(d.get('all_day',False)))
+  if cmd=='reminder-save' and (d.get('id') or start<=time.time()):raise ValueError('A new reminder must have a future trigger.')
   if not values[0]:raise SystemExit('Sensei, give your event a title.')
   if values[4]=='custom' and (not d.get('id') or not (c.execute('select rrule from events where id=?',(int(d['id']),)).fetchone() or (None,))[0]):raise SystemExit('Sensei, custom recurrence is retained only when editing an imported event.')
   if values[2]<1 or values[3]<0:raise SystemExit('Sensei, check event duration and reminder time.')
   if d.get('id'):c.execute('update events set title=?,start=?,duration=?,lead=?,repeat=?,location=?,notes=?,category=?,all_day=? where id=?',values+(int(d['id']),))
-  else:c.execute('insert into events(title,start,duration,lead,repeat,location,notes,category,all_day,uid) values(?,?,?,?,?,?,?,?,?,?)',values+(str(uuid.uuid4())+'@sensei.local',))
+  else:
+   row=c.execute('insert into events(title,start,duration,lead,repeat,location,notes,category,all_day,uid) values(?,?,?,?,?,?,?,?,?,?)',values+(str(uuid.uuid4())+'@sensei.local',))
   if d.get('id') and d.get('repeat')!='custom':c.execute("update events set rrule='', timezone='Asia/Dhaka' where id=?",(int(d['id']),))
   c.commit()
+  if cmd=='reminder-save':print(json.dumps({'saved':True,'owner':'calendar','id':row.lastrowid,'start':start}))
  elif cmd in ('done','delete'):
   # Delete is a soft removal, preserving local calendar records.
   c.execute('update events set done=1 where id=?',(int(a[1]),));c.commit()

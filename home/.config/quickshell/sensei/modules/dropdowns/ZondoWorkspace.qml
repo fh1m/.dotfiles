@@ -101,6 +101,37 @@ Rectangle {
     property var pendingBrightness: null
     property string pendingSearch: ""
     property string searchProposal: ""
+    property var pendingReminder: null
+    property var reminder: null
+    property var reminderApproval: null
+    function reminderRequest(apply) {
+        const args = [Quickshell.env("HOME") + "/.local/bin/sensei-actions",
+            apply ? "run" : "prepare", "calendar.remind", "--params", JSON.stringify(reminder)];
+        if (apply) args.push("--confirmation", reminderApproval);
+        reminderApproval = null;
+        calendarAction.command = args;
+        calendarAction.running = true;
+    }
+    Process {
+        id: calendarAction
+        stdout: StdioCollector { id: calendarResult }
+        onExited: code => {
+            try {
+                const response = JSON.parse(calendarResult.text);
+                if (code !== 0) throw new Error(response.error || "The calendar action failed.");
+                if (response.plan?.action === "calendar.remind" &&
+                        response.plan.params.title === root.reminder.title &&
+                        response.plan.params.when === root.reminder.when &&
+                        /^[a-f0-9]{32}$/.test(response.confirmation)) {
+                    root.reminderApproval = response.confirmation;
+                    root.status = "Confirm the reminder on " + response.plan.host + ".";
+                } else if (response.saved === true && response.owner === "calendar") {
+                    root.reminder = null;
+                    root.status = "Reminder saved to Calendar.";
+                } else throw new Error("The calendar did not verify the action.");
+            } catch (error) { root.status = String(error.message); }
+        }
+    }
     property var brightnessPlan: null
     property int requestedBrightness: -1
     property string displayOperation: ""
@@ -169,12 +200,15 @@ Rectangle {
 
     function submit(command = "") {
         const text = command || prompt.text.trim();
-        if (!text || chat.running || history.running || displays.running) return;
+        if (!text || chat.running || history.running || displays.running || calendarAction.running) return;
         brightnessPlan = null;
         brightnessDisplays = [];
         pendingBrightness = null;
         pendingSearch = "";
         searchProposal = "";
+        pendingReminder = null;
+        reminder = null;
+        reminderApproval = null;
         imageTurn = false;
         followLatest = true;
         sent = text;
@@ -208,6 +242,11 @@ Rectangle {
                 root.searchProposal = root.pendingSearch;
                 if (!root.brightnessDisplays.length) root.status = "Review the query before sending it to public sources.";
             }
+            if (code === 0 && !root.stopping && root.receivedResult && root.pendingReminder) {
+                root.reminder = root.pendingReminder;
+                root.status = "Review the calendar reminder.";
+            }
+            root.pendingReminder = null;
             root.pendingSearch = "";
             root.pendingBrightness = null;
         }
@@ -230,6 +269,11 @@ Rectangle {
                                 proposal.query.length <= 200 && !/[\x00-\x1f\x7f]/.test(proposal.query)) {
                             root.pendingSearch = proposal.query;
                         }
+                    } else if (event.type === "tool_result" && event.name === "mcp__zondo_tools__propose_reminder" && !event.is_error) {
+                        const proposal = JSON.parse(JSON.parse(event.output).result);
+                        if (proposal.ok && proposal.kind === "calendar_reminder_proposal" &&
+                                typeof proposal.params?.title === "string" && typeof proposal.params?.when === "string")
+                            root.pendingReminder = {title: proposal.params.title, when: proposal.params.when};
                     } else if (event.type === "text" && typeof event.text === "string") {
                         root.reply = (root.reply + event.text).slice(0, 16000);
                         root.status = root.mode === "deep" ? "Homie is replying" : "Khuro is replying";
@@ -239,6 +283,7 @@ Rectangle {
                         if (event.exit_code !== 0) {
                             root.pendingBrightness = null;
                             root.pendingSearch = "";
+                            root.pendingReminder = null;
                         }
                         if (typeof event.text === "string" && event.text) root.reply = event.text.slice(0, 16000);
                         root.status = event.exit_code === 0
@@ -284,7 +329,7 @@ Rectangle {
                 Layout.preferredWidth: 160
                 model: ["Chat · Homie", "Quick thread · Khuro"]
                 Accessible.name: "Conversation and model"
-                enabled: !chat.running && !history.running
+                enabled: !chat.running && !history.running && !calendarAction.running
                 font.family: Appearance.font.reading
                 font.pixelSize: Appearance.textSize.secondary
                 palette.base: Theme.surfaceOne
@@ -302,6 +347,8 @@ Rectangle {
                     root.brightnessPlan = null;
                     root.brightnessDisplays = [];
                     root.searchProposal = "";
+                    root.reminder = null;
+                    root.reminderApproval = null;
                     root.savedTurns = [];
                     root.loadHistory();
                 }
@@ -367,6 +414,28 @@ Rectangle {
             DeskAction {
                 glyph: "󰅖"; text: "Cancel search"
                 onClicked: { root.searchProposal = ""; root.status = "Nothing sent."; }
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            visible: !!root.reminder
+            Label {
+                Layout.fillWidth: true
+                text: root.reminder ? root.reminder.title + "\n" + root.reminder.when : ""
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                color: Theme.text
+                font.family: Appearance.font.reading
+            }
+            DeskAction {
+                glyph: "󰃭"; text: root.reminderApproval ? "Save reminder" : "Review reminder"
+                enabled: !chat.running && !calendarAction.running
+                onClicked: root.reminderRequest(!!root.reminderApproval)
+            }
+            DeskAction {
+                glyph: "󰅖"; text: "Cancel"
+                enabled: !calendarAction.running
+                onClicked: { root.reminder = null; root.reminderApproval = null; root.status = "Reminder not saved."; }
             }
         }
         Label {

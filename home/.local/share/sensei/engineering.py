@@ -157,6 +157,7 @@ ACTIONS={
  'job.cancel':dict(title='Cancel owned job',effect='execution',required=['id']),
  'job.launch':dict(title='Run reviewed project task',effect='execution',required=['project','task']),
  'planner.task':dict(title='Add a dated project task',effect='write',required=['project','title','date']),
+ 'calendar.remind':dict(title='Add a calendar reminder',effect='write',required=['title','when']),
  'hardware.register':dict(title='Register a hardware passport',effect='write',required=['id','node','label'],optional=['project','baud','firmware','test_task']),
  'hardware.list':dict(title='Inspect registered hardware',effect='read',required=[]),
 }
@@ -168,6 +169,16 @@ def validate(action, params):
     spec=ACTIONS[action]
     if not set(spec['required']).issubset(params) or set(params)-set(spec['required']+spec.get('optional',[])):raise ValueError('Missing or unexpected action parameters')
     for key in params:
+        if action=='calendar.remind':
+            val=params[key]
+            if not isinstance(val,str) or not val.strip() or len(val)>160 or any(ord(c)<32 for c in val):
+                raise ValueError('Enter a title and a date/time with its UTC offset')
+            if key=='when':
+                if not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}[+-]\d{2}:\d{2}',val):
+                    raise ValueError('Use YYYY-MM-DDTHH:MM±HH:MM for the reminder')
+                if datetime.datetime.fromisoformat(val).timestamp()<=time.time():
+                    raise ValueError('Choose a future reminder time')
+            continue
         if action=='display.brightness':
             val=params[key]
             valid=(type(val) is int and 10<=val<=100 if key=='percent' else
@@ -268,6 +279,11 @@ def invoke(action, params, confirmation=None):
     if action=='ros.health':return ros_health(project(params['project']),params['environment'])
     if action=='planner.task':
         return command([str(binary/'sensei-calendar'),'task-save',json.dumps({'title':params['title'],'date':params['date'],'project':params['project']})])
+    if action=='calendar.remind':
+        date,clock=params['when'].split('T',1)
+        return command([str(binary/'sensei-calendar'),'reminder-save',json.dumps({
+            'title':params['title'],'date':date,'time':clock,'duration':1,'lead':0,'category':'Personal'
+        })])
     if action=='project.preflight':return preflight(project(params['project']))
     if action=='hardware.list':return hardware_inventory()
     if action=='hardware.register':
