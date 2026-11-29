@@ -1,0 +1,18 @@
+docs/digital-den/AUDIO-AND-MEDIA.md
+  h_644a6eafa43d1e 8
+home/.local/share/sensei/den_audio.py
+  h_644a6eafa43d1e 55-56,62,111
+tests/test_den_audio.py
+  h_644a6eafa43d1e 17-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f1975bdcfdef30f362a20a4fcf6b8e5b29c8fe5c",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
