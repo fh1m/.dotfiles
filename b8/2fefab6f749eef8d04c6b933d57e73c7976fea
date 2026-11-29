@@ -1,0 +1,16 @@
+home/.local/bin/sensei-den
+  h_644a6eafa43d1e 24,29-32
+tests/test_den_session_ready.py
+  h_644a6eafa43d1e 135-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b82fefab6f749eef8d04c6b933d57e73c7976fea",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
