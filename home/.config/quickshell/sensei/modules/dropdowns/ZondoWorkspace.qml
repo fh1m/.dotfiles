@@ -106,7 +106,7 @@ Rectangle {
     property var reminderApproval: null
     function reminderRequest(apply) {
         const args = [Quickshell.env("HOME") + "/.local/bin/sensei-actions",
-            apply ? "run" : "prepare", "calendar.remind", "--params", JSON.stringify(reminder)];
+            apply ? "run" : "prepare", reminder.action, "--params", JSON.stringify(reminder.params)];
         if (apply) args.push("--confirmation", reminderApproval);
         reminderApproval = null;
         calendarAction.command = args;
@@ -118,17 +118,18 @@ Rectangle {
         onExited: code => {
             try {
                 const response = JSON.parse(calendarResult.text);
-                if (code !== 0) throw new Error(response.error || "The calendar action failed.");
-                if (response.plan?.action === "calendar.remind" &&
-                        response.plan.params.title === root.reminder.title &&
-                        response.plan.params.when === root.reminder.when &&
+                if (code !== 0 || response.error) throw new Error(response.error || "The action failed.");
+                const proposed = root.reminder;
+                if (response.plan?.action === proposed.action &&
+                        Object.keys(proposed.params).every(key => response.plan.params[key] === proposed.params[key]) &&
                         /^[a-f0-9]{32}$/.test(response.confirmation)) {
                     root.reminderApproval = response.confirmation;
-                    root.status = "Confirm the reminder on " + response.plan.host + ".";
-                } else if (response.saved === true && response.owner === "calendar") {
+                    root.status = "Confirm this action on " + response.plan.host + ".";
+                } else if (response.saved === true && response.owner === "calendar" || response.moved === true || response.started === true) {
                     root.reminder = null;
-                    root.status = "Reminder saved to Calendar.";
-                } else throw new Error("The calendar did not verify the action.");
+                    root.status = response.started ? "Package job started. Review and authorize in System → Packages."
+                        : response.moved ? "File moved." : "Reminder saved to Calendar.";
+                } else throw new Error("The action did not return a verified result.");
             } catch (error) { root.status = String(error.message); }
         }
     }
@@ -244,7 +245,7 @@ Rectangle {
             }
             if (code === 0 && !root.stopping && root.receivedResult && root.pendingReminder) {
                 root.reminder = root.pendingReminder;
-                root.status = "Review the calendar reminder.";
+                root.status = "Review the proposed action.";
             }
             root.pendingReminder = null;
             root.pendingSearch = "";
@@ -269,11 +270,24 @@ Rectangle {
                                 proposal.query.length <= 200 && !/[\x00-\x1f\x7f]/.test(proposal.query)) {
                             root.pendingSearch = proposal.query;
                         }
-                    } else if (event.type === "tool_result" && event.name === "mcp__zondo_tools__propose_reminder" && !event.is_error) {
-                        const proposal = JSON.parse(JSON.parse(event.output).result);
-                        if (proposal.ok && proposal.kind === "calendar_reminder_proposal" &&
-                                typeof proposal.params?.title === "string" && typeof proposal.params?.when === "string")
-                            root.pendingReminder = {title: proposal.params.title, when: proposal.params.when};
+                    } else if (event.type === "tool_result" &&
+                            ["mcp__zondo_tools__propose_reminder", "mcp__zondo_tools__propose_file_move",
+                                "mcp__zondo_tools__propose_package_install"].includes(event.name) && !event.is_error) {
+                        const item = JSON.parse(JSON.parse(event.output).result);
+                        const actions = {
+                            calendar_reminder_proposal: ["calendar.remind", "Save reminder", ["title", "when"]],
+                            file_move_proposal: ["files.move", "Move file", ["source", "destination"]],
+                            package_install_proposal: ["package.install", "Start package job", ["name"]]
+                        };
+                        const spec = actions[item.kind];
+                        if (item.ok && Array.isArray(spec) && spec[2].every(key => typeof item.params?.[key] === "string")) {
+                            const params = {};
+                            for (const key of spec[2]) params[key] = item.params[key];
+                            const preview = item.kind === "package_install_proposal"
+                                ? params.name + "\nFull system upgrade; package authentication is still required."
+                                : spec[2].map(key => params[key]).join(item.kind === "file_move_proposal" ? "\n→ " : "\n");
+                            root.pendingReminder = {action: spec[0], label: spec[1], preview, params};
+                        }
                     } else if (event.type === "text" && typeof event.text === "string") {
                         root.reply = (root.reply + event.text).slice(0, 16000);
                         root.status = root.mode === "deep" ? "Homie is replying" : "Khuro is replying";
@@ -361,7 +375,7 @@ Rectangle {
             DeskAction { glyph: "󰠮"; text: "Memory"; checkable: true; checked: root.viewingMemory; enabled: !chat.running && !history.running; onClicked: root.loadHistory("memory") }
             DeskAction { glyph: "󰒓"; text: "Engineering"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
             DeskAction { glyph: "󰄬"; text: "Check Den"; enabled: !chat.running && !history.running; onClicked: root.submit("/status") }
-            DeskAction { glyph: "󰋩"; text: "Attach image"; enabled: !chat.running && !history.running && !displays.running; onClicked: imagePicker.open() }
+            DeskAction { glyph: "󰋩"; text: "Attach image"; enabled: !chat.running && !history.running && !displays.running && !calendarAction.running; onClicked: imagePicker.open() }
             DeskAction { glyph: "󰖟"; text: "Search web"; enabled: !chat.running && !displays.running; onClicked: { prompt.text = "/web "; prompt.forceActiveFocus(); prompt.cursorPosition = prompt.length; } }
         }
         Flow {
@@ -421,21 +435,21 @@ Rectangle {
             visible: !!root.reminder
             Label {
                 Layout.fillWidth: true
-                text: root.reminder ? root.reminder.title + "\n" + root.reminder.when : ""
+                text: root.reminder?.preview || ""
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 color: Theme.text
                 font.family: Appearance.font.reading
             }
             DeskAction {
-                glyph: "󰃭"; text: root.reminderApproval ? "Save reminder" : "Review reminder"
+                glyph: "󰄬"; text: root.reminderApproval ? (root.reminder?.label || "Confirm") : "Review action"
                 enabled: !chat.running && !calendarAction.running
                 onClicked: root.reminderRequest(!!root.reminderApproval)
             }
             DeskAction {
                 glyph: "󰅖"; text: "Cancel"
                 enabled: !calendarAction.running
-                onClicked: { root.reminder = null; root.reminderApproval = null; root.status = "Reminder not saved."; }
+                onClicked: { root.reminder = null; root.reminderApproval = null; root.status = "No action taken."; }
             }
         }
         Label {

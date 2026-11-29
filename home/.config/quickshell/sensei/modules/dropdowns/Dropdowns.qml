@@ -113,6 +113,7 @@ Variants {
         // How far above its resting place the panel starts, i.e. how much of it
         // is still behind the bar at the start of the slide.
         readonly property real slide: Theme.reducedMotion ? 0 : 6
+        readonly property bool blockedByPackagePrompt: current === "system" && ShellState.packagePromptPid > 0
 
         IpcHandler {target:"popupmotion-"+popup.modelData?.name;function contentState():string {let texts=[];function walk(n,a){if(!n)return;let opacity=a*(n.opacity===undefined?1:n.opacity);if(n.visible===false||opacity<0.8)return;if(typeof n.text==='string'&&n.text.trim())texts.push(n.text.slice(0,160));for(let c of (n.children||[]))walk(c,opacity);}walk(content.item,1);return JSON.stringify({current:popup.current,texts:texts});}function state():string {return JSON.stringify({current:popup.current,reveal:popup.reveal,loaderReady:content.status===Loader.Ready,ready:popup.surfaceReady,width:popup.width,height:popup.height,panelHeight:popup.panelHeight,requestedHeight:popup.implicitHeight,measuredHeight:popup.measuredHeight,stableFrames:popup.stableFrames,open:openAnim.running,close:closeAnim.running,swap:swapAnim.running});}}
         function reserveCompanion():void {
@@ -126,7 +127,7 @@ Variants {
         screen: modelData
         color: "transparent"
         mask: Region { width: ShellState.dropdown === popup.current ? popup.width : 0; height: popup.height }
-        visible: current !== "" && surfaceReady && !ShellState.externalDialogOpen
+        visible: current !== "" && surfaceReady && !ShellState.externalDialogOpen && !blockedByPackagePrompt
 
         implicitWidth: Math.min((modelData?.width ?? 1920) - 2 * edge, 2 * surfaceInset + (current === "zondo" ? 640 : (current === "monitor" || current === "clipboard" || current === "usb" || current === "phone" || current === "oasis") ? 1040 : current === "external-display" ? 440 : current === "code" ? 1100 : current === "spotify" ? (SpotifyDesk.page>=7?1840:1080) : current === "docker" ? 1080 : current === "sound" ? 920 : current === "bluetooth" ? 620 : (current === "calendar" || current === "weather") ? 1080 : current === "comic" ? 740 : (current === "displays" || current === "camera" || current === "engineering") ? 740 : current === "controllers" ? 740 : current === "radio" ? 740 : current === "ethernet" ? 596 : current === "power" ? 500 : current === "notifications" ? 510 : current === "system" || current === "ident" ? 596 : 380))
         // Fixed to the panel. Animating this instead would reconfigure the layer
@@ -301,9 +302,9 @@ Variants {
         // A click anywhere outside closes. The bar is in the list so clicking
         // another readout reaches it and switches dropdowns in one go.
         HyprlandFocusGrab {
-            active: popup.canDismissOutside && !Den.nativeSharing && popup.grabArmed && popup.reveal > 0.99 && !openAnim.running && !swapAnim.running && !presentTimer.running && ShellState.dropdown === popup.current && !ShellState.externalDialogOpen
+            active: popup.visible && popup.canDismissOutside && !Den.nativeSharing && popup.grabArmed && popup.reveal > 0.99 && !openAnim.running && !swapAnim.running && !presentTimer.running && ShellState.dropdown === popup.current && !ShellState.externalDialogOpen
             windows: [popup].concat(popup.current==='spotify'&&SpotifyDesk.videoWindow?[SpotifyDesk.videoWindow]:[]).concat(Object.values(ShellState.barWindows)).filter(w => w !== null)
-            onCleared: if (popup.canDismissOutside && ShellState.dropdown === popup.current && !ShellState.barHovered && popup.grabArmed && !ShellState.externalDialogOpen && popup.reveal > 0.99 && !openAnim.running && !swapAnim.running && !presentTimer.running && !focusReturn.running) outsideClose.restart()
+            onCleared: if (popup.visible && popup.canDismissOutside && ShellState.dropdown === popup.current && !ShellState.barHovered && popup.grabArmed && !ShellState.externalDialogOpen && popup.reveal > 0.99 && !openAnim.running && !swapAnim.running && !presentTimer.running && !focusReturn.running) outsideClose.restart()
         }
 
         // Modal focus grabs exclude Lan Mouse's edge surfaces. During sharing,

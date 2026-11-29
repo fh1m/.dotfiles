@@ -42,6 +42,26 @@ class Engineering(unittest.TestCase):
    with self.assertRaises(ValueError):e.invoke('calendar.remind',params,token)
   with sqlite3.connect(self.h/'calendar/calendar.sqlite') as db:
    self.assertEqual(db.execute('select id,title,start,lead from events').fetchall(),[(result['id'],params['title'],clock.timestamp(),0)])
+ def test_file_move_refuses_replacement_and_preserves_existing_destination(self):
+  (self.h/'Downloads').mkdir();(self.h/'Documents').mkdir()
+  source=self.h/'Downloads/sample.txt';target=self.h/'Documents/sample.txt'
+  source.write_text('original');params={'source':'Downloads/sample.txt','destination':'Documents/sample.txt'}
+  token=e.prepare('files.move',params)['confirmation']
+  source.write_text('changed')
+  with self.assertRaises(ValueError):e.invoke('files.move',params,token)
+  token=e.prepare('files.move',params)['confirmation']
+  target.write_text('keep me')
+  with self.assertRaises(ValueError):e.invoke('files.move',params,token)
+  self.assertEqual(target.read_text(),'keep me');self.assertEqual(source.read_text(),'changed')
+  target.rename(target.with_suffix('.retained'))
+  token=e.prepare('files.move',params)['confirmation']
+  self.assertTrue(e.invoke('files.move',params,token)['moved'])
+  self.assertFalse(source.exists());self.assertEqual(target.read_text(),'changed')
+ def test_file_move_rejects_symlink_directory(self):
+  (self.h/'Documents').mkdir();(self.h/'other').mkdir()
+  (self.h/'Downloads').symlink_to(self.h/'other',target_is_directory=True)
+  (self.h/'other/sample').write_text('outside allowed tree')
+  with self.assertRaises(OSError):e.prepare('files.move',{'source':'Downloads/sample','destination':'Documents/sample'})
  def test_receipt_dedup_and_bound(self):
   first=e.receipt('job.done',{'outcome':'failed'});e.receipt('job.done',{},event_id=first['id'])
   self.assertEqual(len(e.read(e.state()/'receipts.json')['events']),1)

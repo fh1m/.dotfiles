@@ -1,3 +1,4 @@
+import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
@@ -9,6 +10,25 @@ import qs.services
 // them here and need no change when an overlay's internals move.
 Scope {
     id: root
+    Process {
+        id: packagePromptProbe
+        property int checkedPid: 0
+        onExited: code => {
+            if (code !== 0 && ShellState.packagePromptPid === checkedPid)
+                ShellState.packagePromptPid = 0;
+        }
+    }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: ShellState.packagePromptPid > 0
+        onTriggered: {
+            if (packagePromptProbe.running) return;
+            packagePromptProbe.checkedPid = ShellState.packagePromptPid;
+            packagePromptProbe.command = ["/usr/bin/kill", "-0", String(packagePromptProbe.checkedPid)];
+            packagePromptProbe.running = true;
+        }
+    }
 
     IpcHandler {
         target: "performance"
@@ -85,7 +105,12 @@ Scope {
     IpcHandler {
         target: "system"
         function network(index:string):void {if(!Ethernet.connected)return;DesktopExtras.networkPage=Math.max(0,Math.min(2,Number(index)||0));ShellState.systemPage=3;ShellState.dropdownAnchorX=ShellState.anchorFor("system");ShellState.openDropdown("system");}
-        function authentication(active:string):void {ShellState.externalDialogOpen=active==="on";}
+        function authentication(active:string, owner:string):void {
+            if (!/^[1-9][0-9]{0,7}$/.test(owner)) return;
+            const pid = Number(owner);
+            if (active === "on") ShellState.packagePromptPid = pid;
+            else if (active === "off" && ShellState.packagePromptPid === pid) ShellState.packagePromptPid = 0;
+        }
         function packages():void {ShellState.systemPage=4;ShellState.dropdownAnchorX=ShellState.anchorFor("system");ShellState.openDropdown("system");}
         function state():string {return JSON.stringify({page:ShellState.systemPage,networkPage:DesktopExtras.networkPage,packages:DesktopExtras.packages.total||0,updates:(DesktopExtras.packages.updates||[]).length,checked:DesktopExtras.packages.checked||0,loading:DesktopExtras.packagesLoading,error:DesktopExtras.packagesError});}
         function page(index: string): string {

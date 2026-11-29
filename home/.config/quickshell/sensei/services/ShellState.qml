@@ -69,6 +69,7 @@ Singleton {
     }
 
     property bool externalDialogOpen: false
+    property int packagePromptPid: 0
     property bool launcherOpen: false
     property bool powerOpen: false
     property bool pickerOpen: false

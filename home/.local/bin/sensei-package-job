@@ -18,7 +18,7 @@ from pathlib import Path
 
 STATE=Path(os.environ.get('XDG_STATE_HOME',Path.home()/'.local/state'))/'sensei-packages'
 SCRIPT=Path(__file__).resolve()
-NAMES={'selected','install','remove','info'}
+NAMES={'selected','install','install-repo','remove','info'}
 
 def directory():
     STATE.mkdir(parents=True,exist_ok=True,mode=0o700);STATE.chmod(0o700)
@@ -39,6 +39,7 @@ def command(action,name=''):
         native=subprocess.run(['pacman','-Qn',name],capture_output=True).returncode==0
         return paru+(['-Syu','--repo',name] if native else ['-S',name])
     actions={'all':paru+['-Syu'], 'repo':paru+['-Syu','--repo'], 'aur':paru+['-Sua'],
+             'install-repo':paru+['-Syu','--repo','--needed','--',name],
              'install':paru+['-Syu',name], 'remove':paru+['-Rns',name],
              'info':['paru','-Si',name], 'orphans':['pacman','-Qtd'],
              'clean':paru+['-Sc'], 'log':['tail','-n','160','/var/log/pacman.log'],
