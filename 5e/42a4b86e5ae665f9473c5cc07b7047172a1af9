@@ -1,0 +1,16 @@
+home/.local/bin/sensei-den
+  h_644a6eafa43d1e 96-97
+tests/test_den_peer_transport.py
+  h_644a6eafa43d1e 75-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5e42a4b86e5ae665f9473c5cc07b7047172a1af9",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
