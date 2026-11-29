@@ -28,6 +28,20 @@ class Engineering(unittest.TestCase):
  def test_expired_confirmation_rejected(self):
   params={'project':'test','task':'check'};token=e.prepare('job.launch',params)['confirmation'];p=e.state()/'confirmations'/f'{token}.json';row=e.read(p);row['expires']=0;e.save(p,row)
   with self.assertRaises(ValueError):e.invoke('job.launch',params,token)
+ def test_calendar_reminder_requires_exact_one_use_confirmation(self):
+  import datetime,shutil,sqlite3
+  clock=(datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=6)))+datetime.timedelta(days=1)).replace(second=0,microsecond=0)
+  params={'title':'Fixture reminder','when':clock.isoformat(timespec='minutes')}
+  binary=self.h/'.local/bin';binary.mkdir(parents=True)
+  shutil.copy2(ROOT/'home/.local/bin/sensei-calendar',binary/'sensei-calendar')
+  with patch.dict(os.environ,{'SENSEI_CALENDAR_DIR':str(self.h/'calendar')}):
+   token=e.prepare('calendar.remind',params)['confirmation']
+   with self.assertRaises(ValueError):e.invoke('calendar.remind',dict(params,title='Changed'),token)
+   self.assertFalse((self.h/'calendar/calendar.sqlite').exists())
+   result=e.invoke('calendar.remind',params,token)
+   with self.assertRaises(ValueError):e.invoke('calendar.remind',params,token)
+  with sqlite3.connect(self.h/'calendar/calendar.sqlite') as db:
+   self.assertEqual(db.execute('select id,title,start,lead from events').fetchall(),[(result['id'],params['title'],clock.timestamp(),0)])
  def test_receipt_dedup_and_bound(self):
   first=e.receipt('job.done',{'outcome':'failed'});e.receipt('job.done',{},event_id=first['id'])
   self.assertEqual(len(e.read(e.state()/'receipts.json')['events']),1)
