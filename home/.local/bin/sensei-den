@@ -21,12 +21,15 @@ STATE=HOME/'.local/state/sensei-den'
 CONFIG=HOME/'.config/sensei-den'
 PRIVATE=HOME/'.local/state/homie-control'
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'share/sensei'))
-from desktop_session import wait_for_session
+from desktop_session import live_socket, wait_for_session
 
 
 def run(args,timeout=10,**kw):
     environment=kw.get('env',os.environ)
-    if args[0]=='hyprctl' and not environment.get('HYPRLAND_INSTANCE_SIGNATURE') and not any(a in ('-i','--instance') for a in args[1:]):
+    signature=environment.get('HYPRLAND_INSTANCE_SIGNATURE')
+    runtime=Path(environment.get('XDG_RUNTIME_DIR',f'/run/user/{os.getuid()}'))
+    if args[0]=='hyprctl' and not any(a in ('-i','--instance') for a in args[1:]) and (
+            not signature or not live_socket(runtime/'hypr'/signature/'.socket.sock', .2)):
         began=time.monotonic()
         try:instance,runtime=wait_for_session(timeout=min(3,timeout),environ=environment)
         except (OSError,TimeoutError,RuntimeError) as error:
