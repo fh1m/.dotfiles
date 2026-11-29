@@ -2,7 +2,7 @@
 set -euo pipefail
 operation=zondo-chat
 if [[ ${1:-} == history ]]; then operation=zondo-history; shift; fi
-[[ $# == 1 && ($1 == fast || $1 == deep) ]] || exit 2
+[[ $# == 1 && ($1 == fast || $1 == deep || ($operation == zondo-history && $1 == memory)) ]] || exit 2
 case $(hostname -s) in
     arete)
         if [[ $operation == zondo-history ]]; then exec /usr/bin/python3 "$HOME/.local/share/sensei/zondo_history.py" "$1"; fi

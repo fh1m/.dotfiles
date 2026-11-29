@@ -19,9 +19,9 @@ Rectangle {
     property bool stopping: false
     property string pastTurns: ""
 
-    function loadHistory() {
+    function loadHistory(view = mode) {
         if (history.running || chat.running) return;
-        history.command = [Quickshell.env("HOME") + "/.local/bin/sensei-zondo", "history", mode];
+        history.command = [Quickshell.env("HOME") + "/.local/bin/sensei-zondo", "history", view];
         history.running = true;
     }
 
@@ -34,11 +34,13 @@ Rectangle {
                 return;
             }
             try {
-                const turns = JSON.parse(historyData.text).turns;
-                root.pastTurns = turns.map(turn => (turn.role === "user" ? "You" : "Zondo") + "\n" + turn.text).join("\n\n");
+                const saved = JSON.parse(historyData.text);
+                root.pastTurns = saved.memory
+                    ? saved.memory.map(card => card.label + "\n" + (card.text || "Nothing saved yet.")).join("\n\n")
+                    : saved.turns.map(turn => (turn.role === "user" ? "You" : "Zondo") + "\n" + turn.text).join("\n\n");
                 root.sent = "";
                 root.reply = "";
-                root.status = turns.length ? "Recent saved turns" : "No saved turns yet";
+                root.status = saved.memory ? "Saved memory · shared across the Den" : (saved.turns.length ? "Recent saved turns" : "No saved turns yet");
             } catch (error) { root.status = "Could not read the saved thread."; }
         }
     }
@@ -114,6 +116,7 @@ Rectangle {
         }
         RowLayout {
             Button { text: "History"; enabled: !chat.running && !history.running; onClicked: root.loadHistory() }
+            Button { text: "Memory"; enabled: !chat.running && !history.running; onClicked: root.loadHistory("memory") }
             Button { text: "Engineering tasks"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
             Button { text: "Den resources"; enabled: !chat.running; onClicked: { ShellState.monitorPage = 0; ShellState.openDropdownOn("monitor", ShellState.dropdownOriginScreen); } }
         }
