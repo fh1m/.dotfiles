@@ -11,6 +11,7 @@ import socket
 import subprocess
 import time
 import uuid
+import stat
 
 VERSION = 1
 ID = re.compile(r'^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}$')
@@ -158,6 +159,8 @@ ACTIONS={
  'job.launch':dict(title='Run reviewed project task',effect='execution',required=['project','task']),
  'planner.task':dict(title='Add a dated project task',effect='write',required=['project','title','date']),
  'calendar.remind':dict(title='Add a calendar reminder',effect='write',required=['title','when']),
+ 'files.move':dict(title='Move one file without overwriting',effect='write',required=['source','destination']),
+ 'package.install':dict(title='Install a repository package with a full system upgrade',effect='execution',required=['name']),
  'hardware.register':dict(title='Register a hardware passport',effect='write',required=['id','node','label'],optional=['project','baud','firmware','test_task']),
  'hardware.list':dict(title='Inspect registered hardware',effect='read',required=[]),
 }
@@ -169,6 +172,18 @@ def validate(action, params):
     spec=ACTIONS[action]
     if not set(spec['required']).issubset(params) or set(params)-set(spec['required']+spec.get('optional',[])):raise ValueError('Missing or unexpected action parameters')
     for key in params:
+        if action=='files.move':
+            parts=params[key].split('/') if isinstance(params[key],str) else []
+            if len(parts)<2 or parts[0] not in ('Documents','Downloads') or any(
+                not p or p.startswith('.') or len(os.fsencode(p))>255 or any(ord(c)<32 or ord(c)==127 for c in p)
+                for p in parts
+            ):
+                raise ValueError('Use a visible path under Documents or Downloads')
+            continue
+        if action=='package.install':
+            if not isinstance(params[key],str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9@+_.-]{0,79}',params[key]):
+                raise ValueError('Choose one exact repository package name')
+            continue
         if action=='calendar.remind':
             val=params[key]
             if not isinstance(val,str) or not val.strip() or len(val)>160 or any(ord(c)<32 for c in val):
@@ -197,6 +212,11 @@ def validate(action, params):
     t=task(p,params['task']) if 'task' in params else None
     result=dict(action=action,params=params,host=machine(),effect=spec['effect'],
                 checkout=str(root) if root else None,task=t)
+    if action=='files.move':result['file_identity']=file_move_identity(params)
+    if action=='package.install':
+        r=subprocess.run(['/usr/bin/pacman','-Si','--',params['name']],capture_output=True,check=False,timeout=8)
+        if r.returncode:raise ValueError('Package not found in configured repositories')
+        result['operation']='Full system upgrade and repository package installation'
     if action.startswith('network.') and action!='network.inspect':
         from network_audit import scope,target
         result['private_scope']=scope(params['interface'])
@@ -212,6 +232,53 @@ def validate(action, params):
             result['receipt']=str(path)
             result['receipt_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
     return result
+
+
+@contextlib.contextmanager
+def file_move_dirs(params):
+    with contextlib.ExitStack() as stack:
+        ends=[]
+        flags=os.O_DIRECTORY|os.O_NOFOLLOW|os.O_RDONLY
+        for key in ('source','destination'):
+            parts=params[key].split('/')
+            fd=os.open(home(),flags)
+            stack.callback(os.close,fd)
+            for part in parts[:-1]:
+                fd=os.open(part,flags,dir_fd=fd)
+                stack.callback(os.close,fd)
+            ends.append((fd,parts[-1]))
+        yield ends
+
+
+def file_identity(ends):
+    (source_fd,source),(destination_fd,destination)=ends
+    item=os.stat(source,dir_fd=source_fd,follow_symlinks=False)
+    target=os.fstat(destination_fd)
+    if not stat.S_ISREG(item.st_mode) or item.st_dev!=target.st_dev:
+        raise ValueError('Only regular files on the same filesystem can be moved')
+    try:os.stat(destination,dir_fd=destination_fd,follow_symlinks=False)
+    except FileNotFoundError:pass
+    else:raise ValueError('The destination already exists')
+    return [item.st_dev,item.st_ino,item.st_ctime_ns,target.st_dev,target.st_ino]
+
+
+def file_move_identity(params):
+    with file_move_dirs(params) as ends:return file_identity(ends)
+
+
+def move_file(params, identity):
+    import ctypes
+    with file_move_dirs(params) as ends:
+        if file_identity(ends)!=identity:raise ValueError('Source or destination identity changed')
+        (source_fd,source),(destination_fd,destination)=ends
+        rename=ctypes.CDLL(None,use_errno=True).renameat2
+        rename.argtypes=(ctypes.c_int,ctypes.c_char_p,ctypes.c_int,ctypes.c_char_p,ctypes.c_uint)
+        if rename(source_fd,os.fsencode(source),destination_fd,os.fsencode(destination),1):
+            number=ctypes.get_errno()
+            raise OSError(number,os.strerror(number))
+        actual=os.stat(destination,dir_fd=destination_fd,follow_symlinks=False)
+        if [actual.st_dev,actual.st_ino]!=identity[:2]:raise ValueError('Move could not be verified')
+    return {'moved':True,'destination':params['destination']}
 
 
 def prepare(action, params):
@@ -284,6 +351,9 @@ def invoke(action, params, confirmation=None):
         return command([str(binary/'sensei-calendar'),'reminder-save',json.dumps({
             'title':params['title'],'date':date,'time':clock,'duration':1,'lead':0,'category':'Personal'
         })])
+    if action=='files.move':return move_file(params,plan['file_identity'])
+    if action=='package.install':
+        return command([str(binary/'sensei-package-job'),'start','install-repo',params['name']])
     if action=='project.preflight':return preflight(project(params['project']))
     if action=='hardware.list':return hardware_inventory()
     if action=='hardware.register':
