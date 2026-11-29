@@ -164,6 +164,9 @@ def main():
     args = parser.parse_args()
     if args.serve:
         words = shlex.split(os.environ.get('SSH_ORIGINAL_COMMAND', ''))
+        if words == ['zondo-vision']:
+            executable = Path.home()/'.local/state/den-local-llm/hermes-local'
+            os.execv(executable, [str(executable), 'zondo-vision'])
         if len(words) == 2 and ((words[0] == 'zondo-chat' and words[1] in {'fast','deep'}) or
                                 (words[0] == 'zondo-history' and words[1] in {'fast','deep','memory'})):
             root = Path.home()/'.local/state/den-local-llm'

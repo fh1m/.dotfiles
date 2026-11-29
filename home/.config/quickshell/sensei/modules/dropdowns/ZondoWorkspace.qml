@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -17,6 +18,33 @@ Rectangle {
     property string resultSession: ""
     property bool receivedResult: false
     property bool stopping: false
+    property bool imageTurn: false
+    FileDialog {
+        id: imagePicker
+        title: "Choose an image for Zondo"
+        nameFilters: ["Images (*.png *.jpg *.jpeg)"]
+        onVisibleChanged: ShellState.externalDialogOpen = visible
+        onAccepted: {
+            const url = selectedFile.toString();
+            if (!url.startsWith("file:///")) { root.status = "Choose a local PNG or JPEG."; return; }
+            const question = prompt.text.trim();
+            root.brightnessDisplays = [];
+            root.brightnessPlan = null;
+            root.sent = question || "Describe the selected image";
+            root.reply = "";
+            root.viewingMemory = false;
+            root.followLatest = true;
+            root.imageTurn = true;
+            root.receivedResult = false;
+            root.stopping = false;
+            root.status = "Homie is inspecting the selected image…";
+            prompt.clear();
+            chat.stdinEnabled = false;
+            chat.command = ["/usr/bin/python3", Quickshell.env("HOME") + "/.local/share/sensei/zondo_queries.py",
+                "attach", decodeURIComponent(url.slice(7)), question];
+            chat.running = true;
+        }
+    }
     property var savedTurns: []
     property var memoryCards: []
     property bool viewingMemory: false
@@ -154,13 +182,14 @@ Rectangle {
             displayRequest("list", ["run", "display.list"]);
             return;
         }
+        imageTurn = false;
         followLatest = true;
         sent = text;
         reply = "";
         viewingMemory = false;
         receivedResult = false;
         stopping = false;
-        status = text === "/status" ? "Checking the Den…" : (mode === "deep" ? "Waiting for Homie…" : "Waiting for Khuro…");
+        status = text === "/status" ? "Checking the Den…" : text.startsWith("/web ") ? "Searching public sources…" : (mode === "deep" ? "Waiting for Homie…" : "Waiting for Khuro…");
         if (!command) prompt.clear();
         chat.stdinEnabled = true;
         chat.command = [Quickshell.env("HOME") + "/.local/bin/sensei-zondo", mode];
@@ -169,6 +198,7 @@ Rectangle {
     Process {
         id: chat
         onStarted: {
+            if (root.imageTurn) return;
             write(root.sent + "\n");
             stdinEnabled = false;
         }
@@ -188,7 +218,9 @@ Rectangle {
                         root.receivedResult = true;
                         root.resultSession = event.session_id || "";
                         if (typeof event.text === "string" && event.text) root.reply = event.text.slice(0, 16000);
-                        root.status = event.exit_code === 0 ? (root.sent === "/status" ? "Live snapshot · no model used" : "Saved to this thread") : "The request did not finish";
+                        root.status = event.exit_code === 0
+                            ? root.imageTurn ? "Homie vision · not saved" : root.sent.startsWith("/web ") ? "Public sources · not saved" : root.sent === "/status" ? "Live snapshot · no model used" : "Saved to this thread"
+                            : "The request did not finish";
                     }
                 } catch (error) {}
             }
@@ -200,6 +232,13 @@ Rectangle {
         spacing: 12
         RowLayout {
             Layout.fillWidth: true
+            Image {
+                Layout.preferredWidth: 58
+                Layout.preferredHeight: 64
+                source: "file://" + Quickshell.env("HOME") + "/.local/share/sensei-companion/zondo-chat-portrait.png"
+                asynchronous: true
+                fillMode: Image.PreserveAspectFit
+            }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 3
@@ -237,6 +276,8 @@ Rectangle {
             DeskAction { glyph: "󰠮"; text: "Memory"; checkable: true; checked: root.viewingMemory; enabled: !chat.running && !history.running; onClicked: root.loadHistory("memory") }
             DeskAction { glyph: "󰒓"; text: "Engineering"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
             DeskAction { glyph: "󰄬"; text: "Check Den"; enabled: !chat.running && !history.running; onClicked: root.submit("/status") }
+            DeskAction { glyph: "󰋩"; text: "Attach image"; enabled: !chat.running && !history.running && !displays.running; onClicked: imagePicker.open() }
+            DeskAction { glyph: "󰖟"; text: "Search web"; enabled: !chat.running && !displays.running; onClicked: { prompt.text = "/web "; prompt.forceActiveFocus(); prompt.cursorPosition = prompt.length; } }
         }
         Flow {
             Layout.fillWidth: true

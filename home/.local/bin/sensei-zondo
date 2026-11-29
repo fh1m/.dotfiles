@@ -2,11 +2,14 @@
 set -euo pipefail
 operation=zondo-chat
 if [[ ${1:-} == history ]]; then operation=zondo-history; shift; fi
-[[ $# == 1 && ($1 == fast || $1 == deep || ($operation == zondo-history && $1 == memory)) ]] || exit 2
+if [[ $# == 1 && $1 == vision ]]; then operation=zondo-vision; shift; fi
+if [[ $operation != zondo-vision ]]; then
+    [[ $# == 1 && ($1 == fast || $1 == deep || ($operation == zondo-history && $1 == memory)) ]] || exit 2
+fi
 case $(hostname -s) in
     arete)
         if [[ $operation == zondo-history ]]; then exec /usr/bin/python3 "$HOME/.local/share/sensei/zondo_history.py" "$1"; fi
-        exec "$HOME/.local/state/den-local-llm/hermes-local" "$operation" "$1" ;;
-    homie) exec ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 -F "$HOME/.local/state/homie-control/master-client.conf" arete-den-control "$operation" "$1" ;;
+        exec "$HOME/.local/state/den-local-llm/hermes-local" "$operation" "$@" ;;
+    homie) exec ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 -F "$HOME/.local/state/homie-control/master-client.conf" arete-den-control "$operation" "$@" ;;
     *) printf 'No Zondo chat route is configured for this host.\n' >&2; exit 2 ;;
 esac
