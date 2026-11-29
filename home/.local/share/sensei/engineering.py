@@ -142,6 +142,8 @@ ACTIONS={
  'drawing.quick':dict(title='Open native scratchpad',effect='session',required=[]),
  'drawing.learn':dict(title='Draw about current learning',effect='session',required=[]),
  'drawing.typed':dict(title='Capture a typed note',effect='session',required=[]),
+ 'display.list':dict(title='Read brightness controls',effect='read',required=[]),
+ 'display.brightness':dict(title='Set verified display brightness',effect='write',required=['output','display_id','percent']),
  'network.inspect':dict(title='Inspect routes, clients and sockets',effect='read',required=[]),
  'network.discover':dict(title='Discover this private LAN segment',effect='execution',required=['interface']),
  'network.ports':dict(title='Inspect 50 TCP ports on a LAN host',effect='execution',required=['interface','target']),
@@ -166,6 +168,12 @@ def validate(action, params):
     spec=ACTIONS[action]
     if not set(spec['required']).issubset(params) or set(params)-set(spec['required']+spec.get('optional',[])):raise ValueError('Missing or unexpected action parameters')
     for key in params:
+        if action=='display.brightness':
+            val=params[key]
+            valid=(type(val) is int and 10<=val<=100 if key=='percent' else
+                   isinstance(val,str) and re.fullmatch(r'[a-f0-9]{64}' if key=='display_id' else r'(?:DP|HDMI|DVI)-[A-Za-z0-9_-]{1,32}',val))
+            if not valid:raise ValueError('Select a display and brightness from 10% to 100%')
+            continue
         if key=='baud':
             if type(params[key]) is not int or not 1<=params[key]<=12000000:raise ValueError('Invalid expected baud rate')
             continue
@@ -228,6 +236,19 @@ def invoke(action, params, confirmation=None):
                 raise ValueError('Confirmation expired or operation changed')
             path.unlink()
     binary=home()/'.local/bin'
+    if action in ('display.list','display.brightness'):
+        argv=[str(binary/'sensei-displays')]
+        if action=='display.list':argv+=['sync','--no-layout','--no-notify']
+        else:argv+=['brightness',params['output'],str(params['percent']),'--expect-id',params['display_id']]
+        result=subprocess.run(argv,env=session_environment(),capture_output=True,text=True,timeout=23)
+        data=json.loads(result.stdout)
+        if result.returncode or data.get('error'):raise ValueError(data.get('error','Display controls unavailable'))
+        displays=[{k:d.get(k) for k in ('id','output','label','level','control')} for d in data['displays'] if d.get('ready') and d.get('active')]
+        if action=='display.brightness':
+            actual=next((d for d in displays if d['output']==params['output'] and d['id']==params['display_id']),None)
+            if actual is None or abs(actual['level']-params['percent'])>1:raise ValueError('Requested brightness was not verified')
+            return {'host':machine(),'display':actual,'verified':True}
+        return {'host':machine(),'displays':displays}
     if action.startswith('drawing.'):
         return command([str(binary/'sensei-draw'),action.split('.')[1]])
     if action.startswith('network.'):

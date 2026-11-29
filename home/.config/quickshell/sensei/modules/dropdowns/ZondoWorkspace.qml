@@ -66,6 +66,44 @@ Rectangle {
         }
     }
 
+    property var brightnessDisplays: []
+    property var brightnessPlan: null
+    property int requestedBrightness: -1
+    property string displayOperation: ""
+    function displayRequest(operation, args) {
+        displayOperation = operation;
+        displays.command = [Quickshell.env("HOME") + "/.local/bin/sensei-actions", "--host", "homie", ...args];
+        displays.running = true;
+    }
+    function chooseDisplay(display) {
+        const percent = requestedBrightness < 0 ? Math.max(10, display.level - 10) : requestedBrightness;
+        if (percent === display.level) { status = "That display is already at " + percent + "%."; return; }
+        displayRequest("prepare", ["prepare", "display.brightness", "--params", JSON.stringify({
+            output: display.output, display_id: display.id, percent: percent
+        })]);
+    }
+    Process {
+        id: displays
+        stdout: StdioCollector { id: displayResult }
+        onExited: code => {
+            try {
+                const result = JSON.parse(displayResult.text);
+                if (code !== 0 || result.error) throw new Error(result.error || "Display request failed.");
+                if (root.displayOperation === "list") {
+                    root.brightnessDisplays = result.displays;
+                    root.status = result.displays.length ? "Which Homie display?" : "Homie has no controllable active display.";
+                } else if (root.displayOperation === "prepare") {
+                    root.brightnessPlan = result;
+                    root.status = "Confirm " + result.plan.params.output + " on Homie at " + result.plan.params.percent + "%.";
+                } else {
+                    root.brightnessDisplays = [];
+                    root.reply = "Homie’s " + result.display.label + " reports " + result.display.level + "% brightness.";
+                    root.status = "Brightness verified on Homie";
+                }
+            } catch (error) { root.status = String(error.message || "Homie display controls unavailable."); }
+        }
+    }
+
     function loadHistory(view = mode) {
         if (history.running || chat.running) return;
         history.command = [Quickshell.env("HOME") + "/.local/bin/sensei-zondo", "history", view];
@@ -98,7 +136,24 @@ Rectangle {
 
     function submit(command = "") {
         const text = command || prompt.text.trim();
-        if (!text || chat.running || history.running) return;
+        if (!text || chat.running || history.running || displays.running) return;
+        const request = text.match(/^(?:please\s+)?(?:turn down|lower|dim|set)\s+homie(?:'s)?\s+(?:display\s+)?brightness(?:\s+to\s+(\d{1,3})\s*%)?[.!]?$/i);
+        brightnessPlan = null;
+        brightnessDisplays = [];
+        if (request) {
+            requestedBrightness = request[1] ? Number(request[1]) : -1;
+            if (requestedBrightness >= 0 && (requestedBrightness < 10 || requestedBrightness > 100)) {
+                status = "Choose a brightness from 10% to 100%.";
+                return;
+            }
+            viewingMemory = false;
+            sent = text;
+            reply = "";
+            prompt.clear();
+            status = "Reading Homie displays…";
+            displayRequest("list", ["run", "display.list"]);
+            return;
+        }
         followLatest = true;
         sent = text;
         reply = "";
@@ -183,6 +238,36 @@ Rectangle {
             DeskAction { glyph: "󰒓"; text: "Engineering"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
             DeskAction { glyph: "󰄬"; text: "Check Den"; enabled: !chat.running && !history.running; onClicked: root.submit("/status") }
         }
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+            visible: root.brightnessDisplays.length > 0
+            Repeater {
+                model: root.brightnessPlan ? [] : root.brightnessDisplays
+                DeskAction {
+                    required property var modelData
+                    glyph: "󰃠"
+                    text: modelData.label + " (" + modelData.level + "%)"
+                    enabled: !displays.running
+                    onClicked: root.chooseDisplay(modelData)
+                }
+            }
+            DeskAction {
+                glyph: "󰄬"; text: "Apply brightness"
+                visible: !!root.brightnessPlan
+                enabled: !displays.running
+                onClicked: {
+                    const approved = root.brightnessPlan;
+                    root.brightnessPlan = null;
+                    root.displayRequest("run", ["run", "display.brightness", "--params",
+                        JSON.stringify(approved.plan.params), "--confirmation", approved.confirmation]);
+                }
+            }
+            DeskAction {
+                glyph: "󰅖"; text: "Cancel"; enabled: !displays.running
+                onClicked: { root.brightnessPlan = null; root.brightnessDisplays = []; root.status = "Brightness unchanged."; }
+            }
+        }
         Label {
             Layout.fillWidth: true
             text: root.status
@@ -246,7 +331,7 @@ Rectangle {
                             }
                             TextEdit {
                                 Layout.fillWidth: true
-                                text: turn.modelData.live ? (root.reply || (chat.running ? "Thinking…" : "No reply received.")) : turn.modelData.text
+                                text: turn.modelData.live ? (root.reply || (chat.running ? "Thinking…" : root.status)) : turn.modelData.text
                                 textFormat: TextEdit.PlainText
                                 readOnly: true
                                 selectByMouse: true
