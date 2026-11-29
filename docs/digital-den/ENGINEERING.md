@@ -88,7 +88,7 @@ Zondo is on Arete's lower external bar and Homie's top bar. Chat defaults to Hom
 
 **Show card** displays an excerpt of the latest reply beside Zondo when that desktop owns his presence and has a safe spot. It respects quiet and Do Not Disturb, does not play sound, and does not put the reply into the cross-host rendering snapshot.
 
-Ask Zondo to change Homie's brightness in **Chat · Homie**. Hermes proposes the change using the live display inventory. Select a display, then confirm its exact connector and percentage. Confirmation binds the host, display identity and level. An interrupted turn does not offer an approval, and a failed readback is not reported as success.
+**Quick chat · Khuro** is the default for conversation and everyday requests. **Deep work · Homie** keeps its own saved thread. For brightness, select the display from the proposal and confirm the connector and percentage. Confirmation binds the host, display identity and level. Interrupted turns cannot offer an approval, and a failed readback is not reported as success.
 
 Ask Zondo to look something up in chat. Hermes can propose a query; **Search this query** sends only the text shown on the review card. **Search web** also lets you enter the query directly. The sources are Crossref, Wikipedia, GitHub repository search and Hacker News, not the whole web. **Attach image** sends one selected local PNG or JPEG (4 MiB, 8 megapixels max) and an optional question to Homie’s private vision route. It does not capture the desktop or add the image or answer to shared memory.
 
