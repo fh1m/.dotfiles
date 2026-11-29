@@ -27,6 +27,16 @@ Rectangle {
     property bool opened: false
     onOpenedChanged: if (opened) loadHistory()
 
+    Process {
+        id: speechCard
+        stdout: StdioCollector { id: speechResult }
+        onExited: code => {
+            root.status = code === 0 && speechResult.text.trim() === "true"
+                ? "Shown as a text card"
+                : "Zondo has no free spot for a card on this desktop.";
+        }
+    }
+
     function loadHistory(view = mode) {
         if (history.running || chat.running) return;
         history.command = [Quickshell.env("HOME") + "/.local/bin/sensei-zondo", "history", view];
@@ -233,6 +243,18 @@ Rectangle {
                 maximumLength: 4000
                 enabled: !chat.running
                 onAccepted: root.submit()
+            }
+            Button {
+                text: "Show card"
+                enabled: !chat.running && !speechCard.running && root.reply.trim().length > 0
+                onClicked: {
+                    const line = root.reply.trim();
+                    const excerpt = line.length > 320 ? line.slice(0, 316).replace(/\s+\S*$/, "") + "…" : line;
+                    speechCard.command = ["qs", "ipc", "--any-display", "-p",
+                        Quickshell.env("HOME") + "/.local/state/homie-control/cursor-ui/shell.qml",
+                        "call", "companion-chat", "present", "text:" + excerpt];
+                    speechCard.running = true;
+                }
             }
             Button {
                 text: chat.running ? "Stop" : "Send"

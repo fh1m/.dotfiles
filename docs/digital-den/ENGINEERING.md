@@ -86,6 +86,8 @@ Zondo is on Arete's lower external bar and Homie's top bar. Chat defaults to Hom
 
 **Memory** shows the canonical profile's saved preferences and Den facts, separately from chat history. Opening either view does not run a model or change saved state.
 
+**Show card** displays an excerpt of the latest reply beside Zondo when that desktop owns his presence and has a safe spot. It respects quiet and Do Not Disturb, does not play sound, and does not put the reply into the cross-host rendering snapshot.
+
 ## Storage, recovery and undo
 
 | Owner | Durable data | Recovery |

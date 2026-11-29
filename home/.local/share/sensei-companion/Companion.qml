@@ -127,9 +127,23 @@ Item {
     readonly property int extraPose:Logic.extendedPose(activity,frame)
     readonly property int pose: activity==="walk" ? (walkingRight?8:4)+frame%4 : activity==="wave" ? 13 : activity==="celebrate" ? 14 : activity==="think" ? 12 : activity==="sleep" ? 15 : frame%4
     IpcHandler {target:"companion";function guest(id:string):bool{return senseiGuests.start(id,true);}function guestNext():void{senseiGuests.next();}function guestPause():void{senseiGuests.paused=!senseiGuests.paused;}function guestClose():void{senseiGuests.finish();}function state():string{return JSON.stringify({name:"Zondo",musicPlaying:root.denMusic,guest:{active:senseiGuests.active,visible:senseiGuests.sceneVisible,id:senseiGuests.guest.id||"",page:senseiGuests.pageIndex,pages:senseiGuests.cards.length,kind:senseiGuests.card.kind||"",paused:senseiGuests.paused,revealed:senseiGuests.visibleCharacters,textLength:senseiGuests.textLength},allowed:root.allowed,speaking:root.speaking,speechVisible:speechWindow.visible,frame:root.frame,unread:root.pendingUnread,phonePending:root.phonePending,noticeAcks:root.noticeSeen.length,dnd:root.denDnd,output:root.target,fullscreen:root.fullscreen,pose:root.pose,size:root.preferences.size??96,reducedMotion:root.reduced,travel:root.deliberateTravel,placement:root.placement,obstacles:root.occupied,bubble:{x:speechWindow.margins.left,y:speechWindow.margins.top,width:speechWindow.width,height:speechWindow.height},activity:root.activity,extraPose:root.extraPose,welcome:root.welcoming,message:root.message,kind:root.messageKind,sprite:{status:character.status,sourceWidth:character.sourceSize.width,clip:character.sourceClipRect,viewport:{width:frameViewport.width,height:frameViewport.height,clipped:frameViewport.clip},scale:character.renderScale},panel:{x:pet.margins.left,y:pet.margins.top,width:pet.width,height:pet.height}});}}
+    IpcHandler {
+        target: "companion-chat"
+        function present(text: string): bool { return root.presentChatCard(text); }
+    }
+    function presentChatCard(text):bool {
+        if (!text.startsWith("text:")) return false;
+        const line = text.slice(5).trim();
+        if (!line || line.length > 320 || !allowed || denDnd ||
+                speaking || senseiGuests.active || !speechWindow.bubblePlace.available)
+            return false;
+        messageKind = "chat";
+        say(line, "chat");
+        return speechWindow.visible;
+    }
     property string lastPublished:""
     function publish():void {
-        const data=JSON.stringify({output:target,allowed:allowed,eligible:eligible,guestActive:senseiGuests.active,speaking:speaking||senseiGuests.active,speechVisible:speechWindow.visible||senseiGuests.active,message:message,kind:messageKind,name:"Zondo",reducedMotion:reduced,activity:activity,extraPose:extraPose,pose:pose,lastNote:lastNote,noteKind:noteKind});
+        const data=JSON.stringify({output:target,allowed:allowed,eligible:eligible,guestActive:senseiGuests.active,speaking:speaking||senseiGuests.active,speechVisible:speechWindow.visible||senseiGuests.active,message:messageKind==="chat"?"":message,kind:messageKind,name:"Zondo",reducedMotion:reduced,activity:activity,extraPose:extraPose,pose:pose,lastNote:lastNote,noteKind:noteKind});
         if(data!==lastPublished && renderFile){lastPublished=data;renderFile.setText(data);}
     }
     FileView {id:renderFile;path:Quickshell.env("HOME")+"/.local/state/sensei-den/companion-render.json";printErrors:false}
@@ -340,7 +354,7 @@ Item {
         WlrLayershell.keyboardFocus:WlrKeyboardFocus.None;mask:Region {item:speechBubble}
         Rectangle {
             id:speechBubble
-            TapHandler {onTapped:{if(root.eventJob)Quickshell.execDetached(["qs","-c","sensei","ipc","call","engineering-receipts","open",root.eventHost,root.eventJob]);else Quickshell.execDetached(["qs","-c","sensei","ipc","call","dropdown","open",["phone post","den post","pending post"].includes(root.messageKind)?"notifications":"engineering"]);}}
+            TapHandler {onTapped:{if(root.messageKind==="chat"){root.speaking=false;return;}if(root.eventJob)Quickshell.execDetached(["qs","-c","sensei","ipc","call","engineering-receipts","open",root.eventHost,root.eventJob]);else Quickshell.execDetached(["qs","-c","sensei","ipc","call","dropdown","open",["phone post","den post","pending post"].includes(root.messageKind)?"notifications":"engineering"]);}}
             anchors.fill:parent
 
             visible:true
