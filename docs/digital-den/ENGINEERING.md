@@ -80,6 +80,8 @@ The display editor supports dragging, advertised modes, scale, rotation, mirrori
 
 Zondo has 24 additional original activities and a 160-line curated pool. High-five, boat, tea and short puzzles are local interactions. Event messages come from bounded project/job/experiment/hardware receipts, not unrestricted application contents. Logs and arbitrary commands never enter his cross-host event projection. Receipt links keep the source host; repeated failures suggest inspecting evidence. Quiet, DND, fullscreen and reduced motion take priority. No online conversation model runs. He may travel through the existing Den lease system; “local” describes conversation privacy, not confinement to one computer.
 
+Zondo Chat is on Arete's lower external bar and Homie's top bar. Chat uses Khuro; Deep review uses Homie and a separate saved thread. Both desktops send turns to Arete's canonical local Hermes profile through the existing pinned Den SSH connection. The panel does not grant terminal, filesystem, or privileged execution to the model. Engineering tasks and Den resources open the existing operator views.
+
 ## Storage, recovery and undo
 
 | Owner | Durable data | Recovery |
