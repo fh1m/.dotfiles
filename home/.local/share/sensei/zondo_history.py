@@ -14,6 +14,7 @@ def recent_turns(profile, mode):
             WHERE session_id = (SELECT id FROM sessions WHERE title = ? AND cwd = ?
               ORDER BY started_at DESC LIMIT 1)
             AND role IN ('user', 'assistant') AND active = 1
+            AND (role != 'user' OR platform_message_id IS NOT NULL)
             AND coalesce(_compressed_summary, 0) = 0
             AND typeof(content) = 'text' AND content != ''
             ORDER BY id DESC LIMIT 12''', (THREADS[mode], str(profile))).fetchall()

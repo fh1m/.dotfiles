@@ -21,7 +21,7 @@ Rectangle {
     property var memoryCards: []
     property bool viewingMemory: false
     readonly property var entries: viewingMemory ? memoryCards : savedTurns.concat(sent ? [
-        {role: "user", text: sent},
+        {role: "user", text: sent === "/status" ? "Check the Den" : sent},
         {role: "assistant", live: true}
     ] : [])
     property bool opened: false
@@ -56,16 +56,16 @@ Rectangle {
         }
     }
 
-    function submit() {
-        const text = prompt.text.trim();
+    function submit(command = "") {
+        const text = command || prompt.text.trim();
         if (!text || chat.running || history.running) return;
         sent = text;
         reply = "";
         viewingMemory = false;
         receivedResult = false;
         stopping = false;
-        status = mode === "deep" ? "Waiting for Homie’s review model…" : "Waiting for Khuro…";
-        prompt.clear();
+        status = text === "/status" ? "Checking the Den…" : (mode === "deep" ? "Waiting for Homie…" : "Waiting for Khuro…");
+        if (!command) prompt.clear();
         chat.stdinEnabled = true;
         chat.command = [Quickshell.env("HOME") + "/.local/bin/sensei-zondo", mode];
         chat.running = true;
@@ -92,7 +92,7 @@ Rectangle {
                         root.receivedResult = true;
                         root.resultSession = event.session_id || "";
                         if (typeof event.text === "string" && event.text) root.reply = event.text.slice(0, 16000);
-                        root.status = event.exit_code === 0 ? "Saved to this thread" : "The turn did not finish";
+                        root.status = event.exit_code === 0 ? (root.sent === "/status" ? "Live snapshot · no model used" : "Saved to this thread") : "The request did not finish";
                     }
                 } catch (error) {}
             }
@@ -140,7 +140,7 @@ Rectangle {
             Button { text: "Conversation"; checkable: true; checked: !root.viewingMemory; enabled: !chat.running && !history.running; onClicked: root.loadHistory() }
             Button { text: "Memory"; checkable: true; checked: root.viewingMemory; enabled: !chat.running && !history.running; onClicked: root.loadHistory("memory") }
             Button { text: "Engineering"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
-            Button { text: "Den status"; enabled: !chat.running; onClicked: { ShellState.monitorPage = 0; ShellState.openDropdownOn("monitor", ShellState.dropdownOriginScreen); } }
+            Button { text: "Check the Den"; enabled: !chat.running && !history.running; onClicked: root.submit("/status") }
         }
         Label {
             Layout.fillWidth: true
