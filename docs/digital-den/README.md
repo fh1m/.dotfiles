@@ -75,8 +75,9 @@ what is filtered and how to remove it. System libraries remain untouched.
 `den mode auto` follows LAN presence. `den mode away` leaves Arete independent;
 `den mode homie` is the explicit desktop-only context. Returning to `auto` restores
 the normal desk policy. Input sharing stays LAN-only; remote administration and
-jobs may use the pinned private Tailscale route. Triple Ctrl's manual pause must
-survive automatic presence refreshes.
+jobs may use the pinned private Tailscale route. Automatic discovery checks the
+direct LAN again after a private fallback; the fallback does not enable input
+sharing. Triple Ctrl's manual pause survives automatic presence refreshes.
 
 `den sync status` reports the personal mirror; `scan`, `pause` and `resume` are
 explicit controls. Paths and selected vaults are private configuration. Git
