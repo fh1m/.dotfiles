@@ -1,0 +1,20 @@
+docs/digital-den/ENGINEERING.md
+  h_644a6eafa43d1e 91-92
+home/.config/quickshell/sensei/modules/dropdowns/ZondoWorkspace.qml
+  h_644a6eafa43d1e 69-106,139-156,241-270,334
+home/.local/bin/sensei-displays
+  h_644a6eafa43d1e 224,232-234,240-242,343,361
+home/.local/share/sensei/engineering.py
+  h_644a6eafa43d1e 145-146,171-176,239-251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "87286803065cfaeb2af8401448a605e87a11eb39",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
