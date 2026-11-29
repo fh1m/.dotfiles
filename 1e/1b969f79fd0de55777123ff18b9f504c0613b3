@@ -1,0 +1,18 @@
+home/.config/quickshell/sensei/modules/bar/BottomBar.qml
+  h_644a6eafa43d1e 57-58
+home/.config/quickshell/sensei/modules/dropdowns/Dropdowns.qml
+  h_644a6eafa43d1e 507
+home/.config/quickshell/sensei/modules/dropdowns/ZondoWorkspace.qml
+  h_644a6eafa43d1e 21-22,115,122-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1e1b969f79fd0de55777123ff18b9f504c0613b3",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
