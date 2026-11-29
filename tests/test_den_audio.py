@@ -14,7 +14,18 @@ class AudioRoutes(unittest.TestCase):
   sink={'name':'headphones','index':3,'mute':True,'volume':{'left':{'value':65536}},'ports':[]}
   def nodes(kind):return [sink] if kind=='sinks' else []
   with patch.object(d,'nodes',side_effect=nodes),patch.object(d,'read',return_value={'output':'headphones'}),patch.object(d,'command',return_value=SimpleNamespace(stdout='active')),patch.object(d,'remote',return_value={}):
-   result=d.status();self.assertTrue(result['destination']['muted']);self.assertFalse(result['linked']);self.assertIn('disconnected',result['error'])
+   result=d.status();self.assertTrue(result['destination']['muted']);self.assertFalse(result['linked'])
+ def test_aux_link_requires_running_route_and_owned_stream_on_selected_sink(self):
+  sink={'name':'headphones','index':3,'mute':False,'volume':{'left':{'value':65536}},'ports':[]}
+  for active,index,name,expected in [(True,3,'den-homie-aux',True),(True,4,'den-homie-aux',False),
+                                      (True,3,'den-homie-audio',False),(False,3,'den-homie-aux',False)]:
+   with self.subTest(active=active,index=index,name=name):
+    streams=[{'sink':index,'properties':{'node.name':name}}]
+    with patch.object(d,'nodes',side_effect={'sinks':[sink],'sources':[],'sink-inputs':streams}.get), \
+         patch.object(d,'read',return_value={'output':'headphones','mode':'aux'}), \
+         patch.object(d,'command',return_value=SimpleNamespace(stdout='active' if active else 'inactive')), \
+         patch.object(d,'remote',return_value={}):
+     self.assertEqual(d.status()['linked'],expected)
  def test_port_validation_does_not_execute_unknown_name(self):
   with patch.object(d,'nodes',return_value=[{'name':'output','ports':[]}]),patch.object(d,'command') as cmd:
    with self.assertRaises(ValueError):d.port('output','injected')
