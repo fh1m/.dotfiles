@@ -82,6 +82,8 @@ Zondo has 24 additional original activities and a 160-line curated pool. High-fi
 
 Zondo Chat is on Arete's lower external bar and Homie's top bar. Chat uses Khuro; Deep review uses Homie and a separate saved thread. Both desktops send turns to Arete's canonical local Hermes profile through the existing pinned Den SSH connection. The panel does not grant terminal, filesystem, or privileged execution to the model. Engineering tasks and Den resources open the existing operator views.
 
+**History** shows up to twelve recent visible turns from the selected thread, including after reopening the panel on either machine. The reader is scoped to Zondo's two named threads and does not expose other Hermes sessions or internal tool records.
+
 ## Storage, recovery and undo
 
 | Owner | Durable data | Recovery |
