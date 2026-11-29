@@ -1,0 +1,19 @@
+docs/digital-den/README.md
+  s_1d0ac4dcbf22ab::t_8e894c538533ab 78-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c4814bc4902a329976e7e6e0de494bc631eefdb3",
+  "prompts": {},
+  "sessions": {
+    "s_1d0ac4dcbf22ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bd036b6-6b31-4794-adcd-e9c42495a102",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
