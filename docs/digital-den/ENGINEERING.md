@@ -84,6 +84,8 @@ Zondo Chat is on Arete's lower external bar and Homie's top bar. Chat uses Khuro
 
 **History** shows up to twelve recent visible turns from the selected thread, including after reopening the panel on either machine. The reader is scoped to Zondo's two named threads and does not expose other Hermes sessions or internal tool records.
 
+**Memory** shows the canonical profile's saved preferences and Den facts, separately from chat history. Opening either view does not run a model or change saved state.
+
 ## Storage, recovery and undo
 
 | Owner | Durable data | Recovery |

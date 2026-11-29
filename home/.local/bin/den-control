@@ -164,7 +164,8 @@ def main():
     args = parser.parse_args()
     if args.serve:
         words = shlex.split(os.environ.get('SSH_ORIGINAL_COMMAND', ''))
-        if len(words) == 2 and words[0] in {'zondo-chat','zondo-history'} and words[1] in {'fast','deep'}:
+        if len(words) == 2 and ((words[0] == 'zondo-chat' and words[1] in {'fast','deep'}) or
+                                (words[0] == 'zondo-history' and words[1] in {'fast','deep','memory'})):
             root = Path.home()/'.local/state/den-local-llm'
             command = [str(root/'hermes-local'), 'zondo-chat', words[1]] if words[0]=='zondo-chat' else ['/usr/bin/python3', str(Path(__file__).resolve().parents[1]/'share/sensei/zondo_history.py'), words[1]]
             os.execv(command[0], command)

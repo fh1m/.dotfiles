@@ -20,11 +20,28 @@ def recent_turns(profile, mode):
     return [{'role': role, 'text': text} for role, text in reversed(rows)]
 
 
+def memory_cards(profile):
+    cards = []
+    for filename, label in [('USER.md', 'Your preferences'), ('MEMORY.md', 'Den facts')]:
+        path = profile / 'state/memories' / filename
+        try:
+            with path.open('rb') as stream:
+                data = stream.read(8193)
+        except FileNotFoundError:
+            data = b''
+        if len(data) > 8192:
+            raise ValueError('Memory exceeds the display limit')
+        cards.append({'label': label, 'text': data.decode('utf-8-sig').strip()})
+    return cards
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=THREADS)
+    parser.add_argument('mode', choices=[*THREADS, 'memory'])
     profile = Path.home() / '.local/state/den-local-llm/hermes-arete'
     try:
-        print(json.dumps({'turns': recent_turns(profile, parser.parse_args().mode)}))
-    except sqlite3.Error:
-        parser.exit(1, 'Zondo history is unavailable.\n')
+        mode = parser.parse_args().mode
+        print(json.dumps({'memory': memory_cards(profile)} if mode == 'memory'
+                         else {'turns': recent_turns(profile, mode)}))
+    except (sqlite3.Error, ValueError, OSError):
+        parser.exit(1, 'Zondo saved state is unavailable.\n')
