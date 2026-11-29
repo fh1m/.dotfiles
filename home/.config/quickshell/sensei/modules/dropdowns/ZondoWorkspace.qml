@@ -240,7 +240,6 @@ Rectangle {
                 fillMode: Image.PreserveAspectFit
             }
             ColumnLayout {
-                Layout.fillWidth: true
                 spacing: 3
                 Label {
                     text: "Zondo"
@@ -255,8 +254,11 @@ Rectangle {
                     font.pixelSize: Appearance.textSize.secondary
                 }
             }
+            Item { Layout.fillWidth: true }
             ComboBox {
                 id: modes
+                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                Layout.preferredWidth: 160
                 model: ["Chat · Homie", "Quick thread · Khuro"]
                 Accessible.name: "Conversation and model"
                 enabled: !chat.running && !history.running

@@ -46,20 +46,8 @@ Variants {
             id: clock
             anchors.centerIn: parent
         }
-        ArchiveButton {
-            id: zondoButton
-            visible: MachineProfile.desktop
-            anchors.left: identity.right
-            anchors.leftMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
-            condensed: true
-            target: "zondo"
-            label: "Zondo"
-            detail: "Local conversation"
-            glyph: "󰚩"
-        }
         SpotifyButton {
-            anchors.left: zondoButton.visible ? zondoButton.right : identity.right
+            anchors.left: identity.right
             anchors.leftMargin: 8
             height: bar.height
             width: Math.max(0, Math.min(implicitWidth, clock.x - x - 16))
@@ -76,6 +64,15 @@ Variants {
             RadioButton {anchors.verticalCenter:parent.verticalCenter}
             ControllerButton {anchors.verticalCenter:parent.verticalCenter}
             EthernetButton {condensed:!bar.readoutsOpen;anchors.verticalCenter:parent.verticalCenter}
+            ArchiveButton {
+                visible: MachineProfile.desktop
+                anchors.verticalCenter: parent.verticalCenter
+                condensed: true
+                target: "zondo"
+                label: "Zondo"
+                detail: "Local conversation"
+                glyph: "󰚩"
+            }
             BtReadout { condensed: !bar.readoutsOpen; anchors.verticalCenter: parent.verticalCenter }
             DisplayBadge { output: bar.modelData.name===MachineProfile.primaryOutput?"main":bar.modelData.name; condensed: !bar.readoutsOpen; anchors.verticalCenter: parent.verticalCenter }
             SoundButton { id:soundButton; condensed: !bar.readoutsOpen; anchors.verticalCenter: parent.verticalCenter }
