@@ -72,6 +72,16 @@ def test_failed_command_is_not_replayed_after_its_effect(peer):
     assert (root / 'effects').read_text().splitlines() == ["record 'one effect only'"]
 
 
+def test_fresh_discovery_returns_to_lan_after_private_fallback(peer, monkeypatch):
+    _, behavior, _ = peer
+    assert den.connectivity()
+    assert den.current_mode(True)['effective'] == 'away'
+    behavior.write_text(json.dumps({'homie': True, 'homie-remote': True, 'serverAddress': '192.168.9.12'}))
+    monkeypatch.setattr(den, '_direct_peer_address', lambda address: address)
+    assert den.connectivity()
+    assert den.current_mode(True)['effective'] == 'together'
+
+
 def test_fresh_health_does_not_accept_a_cached_connection(peer):
     _, behavior, receipts = peer
     assert den.connectivity()

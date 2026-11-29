@@ -93,9 +93,8 @@ def _peer_alias(fresh=False,prefer_private=False):
     age=time.time()-measured if isinstance(measured,(int,float)) else -1
     current=(cached.get('peer')==expected and cached.get('privateAlias')==private
              and cached.get('available') is True and cached.get('alias') in aliases and 0<=age<=30)
-    if current:
-        if not fresh:return cached['alias']
-        aliases=[cached['alias']]+[a for a in aliases if a!=cached['alias']]
+    if current and not fresh and (not prefer_private or cached['alias'] == aliases[0]):
+        return cached['alias']
     for alias in aliases:
         try:
             probe=run(['ssh','-4','-S','none','-n','-F',str(config),alias,shlex.join(query)],timeout=5)
