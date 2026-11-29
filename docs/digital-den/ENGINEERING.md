@@ -92,6 +92,8 @@ Ask Zondo to change Homie's brightness in **Chat · Homie**. Hermes proposes the
 
 Ask Zondo to look something up in chat. Hermes can propose a query; **Search this query** sends only the text shown on the review card. **Search web** also lets you enter the query directly. The current sources are Wikipedia, GitHub repository search and Hacker News, not the whole web. **Attach image** sends one selected local PNG or JPEG (4 MiB, 8 megapixels max) and an optional question to Homie’s private vision route. It does not capture the desktop or add the image or answer to shared memory.
 
+For a calendar reminder, a file move, or a repository package, review the proposed details and confirm from the desktop that will execute the action. Reminders use an explicit UTC offset. File moves are limited to regular files under `Documents` and `Downloads` on the same filesystem and never overwrite a destination. Package installs start a full repository upgrade in **System → Packages**; they do not bypass the package manager or its authentication.
+
 ## Storage, recovery and undo
 
 | Owner | Durable data | Recovery |
