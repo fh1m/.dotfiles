@@ -17,12 +17,38 @@ Rectangle {
     property string resultSession: ""
     property bool receivedResult: false
     property bool stopping: false
+    property string pastTurns: ""
+
+    function loadHistory() {
+        if (history.running || chat.running) return;
+        history.command = [Quickshell.env("HOME") + "/.local/bin/sensei-zondo", "history", mode];
+        history.running = true;
+    }
+
+    Process {
+        id: history
+        stdout: StdioCollector { id: historyData }
+        onExited: code => {
+            if (code !== 0) {
+                root.status = "Could not read the saved thread.";
+                return;
+            }
+            try {
+                const turns = JSON.parse(historyData.text).turns;
+                root.pastTurns = turns.map(turn => (turn.role === "user" ? "You" : "Zondo") + "\n" + turn.text).join("\n\n");
+                root.sent = "";
+                root.reply = "";
+                root.status = turns.length ? "Recent saved turns" : "No saved turns yet";
+            } catch (error) { root.status = "Could not read the saved thread."; }
+        }
+    }
 
     function submit() {
         const text = prompt.text.trim();
-        if (!text || chat.running) return;
+        if (!text || chat.running || history.running) return;
         sent = text;
         reply = "";
+        pastTurns = "";
         receivedResult = false;
         stopping = false;
         status = mode === "deep" ? "Waiting for Homie’s review model…" : "Waiting for Khuro…";
@@ -76,16 +102,18 @@ Rectangle {
                 id: modes
                 model: ["Chat · Khuro", "Deep review · Homie"]
                 Accessible.name: "Conversation and model"
-                enabled: !chat.running
+                enabled: !chat.running && !history.running
                 onActivated: {
                     root.mode = currentIndex === 0 ? "fast" : "deep";
                     root.reply = "";
                     root.sent = "";
+                    root.pastTurns = "";
                     root.status = currentIndex === 0 ? "Saved local conversation" : "Separate saved engineering thread";
                 }
             }
         }
         RowLayout {
+            Button { text: "History"; enabled: !chat.running && !history.running; onClicked: root.loadHistory() }
             Button { text: "Engineering tasks"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
             Button { text: "Den resources"; enabled: !chat.running; onClicked: { ShellState.monitorPage = 0; ShellState.openDropdownOn("monitor", ShellState.dropdownOriginScreen); } }
         }
@@ -113,7 +141,7 @@ Rectangle {
                     selectByMouse: true
                     wrapMode: Text.Wrap
                     textFormat: TextEdit.PlainText
-                    text: root.sent ? "You\n" + root.sent + (root.reply ? "\n\nZondo\n" + root.reply : "") : "Pick up a thought, talk through a problem, or ask what to try next."
+                    text: root.pastTurns || (root.sent ? "You\n" + root.sent + (root.reply ? "\n\nZondo\n" + root.reply : "") : "Pick up a thought, talk through a problem, or ask what to try next.")
                     font.family: Appearance.font.reading
                     font.pixelSize: Appearance.textSize.body
                     color: Theme.text
