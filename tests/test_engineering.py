@@ -31,7 +31,7 @@ class Engineering(unittest.TestCase):
  def test_calendar_reminder_requires_exact_one_use_confirmation(self):
   import datetime,shutil,sqlite3
   clock=(datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=6)))+datetime.timedelta(days=1)).replace(second=0,microsecond=0)
-  params={'title':'Fixture reminder','when':clock.isoformat(timespec='minutes')}
+  params={'title':'Fixture reminder','when':clock.isoformat(timespec='seconds')}
   binary=self.h/'.local/bin';binary.mkdir(parents=True)
   shutil.copy2(ROOT/'home/.local/bin/sensei-calendar',binary/'sensei-calendar')
   with patch.dict(os.environ,{'SENSEI_CALENDAR_DIR':str(self.h/'calendar')}):

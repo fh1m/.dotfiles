@@ -31,6 +31,13 @@ def fetch(url, body=None, headers=None, timeout=8):
 
 
 def public_results(source, query):
+    if source == 'Crossref':
+        rows = fetch('https://api.crossref.org/works?' + urlencode({
+            'query.bibliographic': query, 'rows': 10, 'select': 'DOI,title,published'
+        }))['message']['items']
+        return [(r['title'][0], 'https://doi.org/' + quote(r['DOI'], safe='/'),
+                 str(r['published']['date-parts'][0][0]) if r.get('published') else '')
+                for r in rows if r.get('title') and r.get('DOI', '').startswith('10.')]
     if source == 'Wikipedia':
         rows = fetch('https://en.wikipedia.org/w/rest.php/v1/search/page?' + urlencode({'q': query, 'limit': 2}))['pages']
         return [(r['title'], 'https://en.wikipedia.org/wiki/' + quote(r['key']), '') for r in rows]
@@ -52,8 +59,8 @@ def research(query):
         if not rows:
             return source + ': no matches'
         return source + '\n' + '\n'.join(f'{" ".join(title.split())[:150]}{f" ({date})" if date else ""}\n{url}' for title, url, date in rows)
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        results = list(pool.map(section, ('Wikipedia', 'GitHub', 'Hacker News')))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(section, ('Crossref', 'Wikipedia', 'GitHub', 'Hacker News')))
     return 'Public source matches · ' + datetime.date.today().isoformat() + '\n\n' + '\n\n'.join(results)
 
 
