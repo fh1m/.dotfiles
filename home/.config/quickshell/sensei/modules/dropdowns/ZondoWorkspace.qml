@@ -13,7 +13,7 @@ Rectangle {
     property string reply: ""
     property string sent: ""
     property string status: "Saved local conversation"
-    property string mode: "fast"
+    property string mode: "deep"
     property string resultSession: ""
     property bool receivedResult: false
     property bool stopping: false
@@ -95,20 +95,29 @@ Rectangle {
         spacing: 12
         RowLayout {
             Layout.fillWidth: true
-            Label {
-                text: "Zondo"
-                color: Theme.text
-                font.family: Appearance.font.reading
-                font.pixelSize: 26
+            ColumnLayout {
                 Layout.fillWidth: true
+                spacing: 3
+                Label {
+                    text: "Zondo"
+                    color: Theme.text
+                    font.family: Appearance.font.reading
+                    font.pixelSize: 26
+                }
+                Label {
+                    text: "Your local deskbuddy"
+                    color: Theme.paperMuted
+                    font.family: Appearance.font.reading
+                    font.pixelSize: Appearance.textSize.secondary
+                }
             }
             ComboBox {
                 id: modes
-                model: ["Chat · Khuro", "Deep review · Homie"]
+                model: ["Chat · Homie", "Quick thread · Khuro"]
                 Accessible.name: "Conversation and model"
                 enabled: !chat.running && !history.running
                 onActivated: {
-                    root.mode = currentIndex === 0 ? "fast" : "deep";
+                    root.mode = currentIndex === 0 ? "deep" : "fast";
                     root.reply = "";
                     root.sent = "";
                     root.pastTurns = "";
@@ -116,8 +125,10 @@ Rectangle {
                 }
             }
         }
-        RowLayout {
-            Button { text: "History"; enabled: !chat.running && !history.running; onClicked: root.loadHistory() }
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+            Button { text: "Conversation"; enabled: !chat.running && !history.running; onClicked: root.loadHistory() }
             Button { text: "Memory"; enabled: !chat.running && !history.running; onClicked: root.loadHistory("memory") }
             Button { text: "Engineering"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
             Button { text: "Den status"; enabled: !chat.running; onClicked: { ShellState.monitorPage = 0; ShellState.openDropdownOn("monitor", ShellState.dropdownOriginScreen); } }
