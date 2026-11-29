@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 1 && ($1 == fast || $1 == deep) ]] || exit 2
+case $(hostname -s) in
+    arete) exec "$HOME/.local/state/den-local-llm/hermes-local" zondo-chat "$1" ;;
+    homie) exec ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 -F "$HOME/.local/state/homie-control/master-client.conf" arete-den-control zondo-chat "$1" ;;
+    *) printf 'No Zondo chat route is configured for this host.\n' >&2; exit 2 ;;
+esac

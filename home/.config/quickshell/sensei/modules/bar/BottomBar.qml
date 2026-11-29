@@ -53,16 +53,17 @@ Variants {
         }
         Row {
             id: meters
-            visible: !bar.external
+            visible: !bar.external || (!bar.topEdge && !MachineProfile.desktop)
             anchors.left: parent.left
             anchors.leftMargin: 16
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             TrayGroup { visible:!bar.external;anchors.verticalCenter: parent.verticalCenter }
-            ArchiveButton { condensed: !bar.archiveOpen; anchors.verticalCenter: parent.verticalCenter }
-            ArchiveButton { condensed: !bar.archiveOpen; target: "clipboard"; label: "Clipboard"; detail:"History"; glyph: "\uf0ea"; anchors.verticalCenter: parent.verticalCenter }
-            ArchiveButton { condensed: !bar.archiveOpen; target: "phone"; label: "Phone"; detail:PhoneBridge.phoneNearby?"Nearby":PhoneBridge.ready?"Online":"Offline"; glyph: "\uf10b"; anchors.verticalCenter: parent.verticalCenter }
-            RailFold { expanded: bar.archiveOpen; onToggled: bar.archiveOpen = !bar.archiveOpen; anchors.verticalCenter: parent.verticalCenter }
+            ArchiveButton { visible:!bar.external; condensed: !bar.archiveOpen; anchors.verticalCenter: parent.verticalCenter }
+            ArchiveButton { visible:!bar.external; condensed: !bar.archiveOpen; target: "clipboard"; label: "Clipboard"; detail:"History"; glyph: "\uf0ea"; anchors.verticalCenter: parent.verticalCenter }
+            ArchiveButton { visible:!bar.external; condensed: !bar.archiveOpen; target: "phone"; label: "Phone"; detail:PhoneBridge.phoneNearby?"Nearby":PhoneBridge.ready?"Online":"Offline"; glyph: "\uf10b"; anchors.verticalCenter: parent.verticalCenter }
+            RailFold { visible:!bar.external; expanded: bar.archiveOpen; onToggled: bar.archiveOpen = !bar.archiveOpen; anchors.verticalCenter: parent.verticalCenter }
+            ArchiveButton { visible: bar.external && !bar.topEdge && !MachineProfile.desktop; condensed: true; target: "zondo"; label: "Zondo"; detail: "Local conversation"; glyph: "󰚩"; anchors.verticalCenter: parent.verticalCenter }
         }
         Row {
             id: navigation
