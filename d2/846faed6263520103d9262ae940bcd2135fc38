@@ -1,0 +1,14 @@
+docs/digital-den/ENGINEERING.md
+  h_644a6eafa43d1e 95-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d2846faed6263520103d9262ae940bcd2135fc38",
+  "prompts": {},
+  "humans": {
+    "h_644a6eafa43d1e": {
+      "author": "Fahim Faisal <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
