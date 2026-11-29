@@ -17,7 +17,13 @@ Rectangle {
     property string resultSession: ""
     property bool receivedResult: false
     property bool stopping: false
-    property string pastTurns: ""
+    property var savedTurns: []
+    property var memoryCards: []
+    property bool viewingMemory: false
+    readonly property var entries: viewingMemory ? memoryCards : savedTurns.concat(sent ? [
+        {role: "user", text: sent},
+        {role: "assistant", live: true}
+    ] : [])
     property bool opened: false
     onOpenedChanged: if (opened) loadHistory()
 
@@ -37,9 +43,12 @@ Rectangle {
             }
             try {
                 const saved = JSON.parse(historyData.text);
-                root.pastTurns = saved.memory
-                    ? saved.memory.map(card => card.label + "\n" + (card.text || "Nothing saved yet.")).join("\n\n")
-                    : saved.turns.map(turn => (turn.role === "user" ? "You" : "Zondo") + "\n" + turn.text).join("\n\n");
+                root.viewingMemory = !!saved.memory;
+                if (root.viewingMemory) {
+                    root.memoryCards = saved.memory.map(card => ({role: "memory", label: card.label, text: card.text || "Nothing saved yet."}));
+                } else {
+                    root.savedTurns = saved.turns;
+                }
                 root.sent = "";
                 root.reply = "";
                 root.status = saved.memory ? "Saved memory · shared across the Den" : (saved.turns.length ? "Recent saved turns" : "No saved turns yet");
@@ -52,7 +61,7 @@ Rectangle {
         if (!text || chat.running || history.running) return;
         sent = text;
         reply = "";
-        pastTurns = "";
+        viewingMemory = false;
         receivedResult = false;
         stopping = false;
         status = mode === "deep" ? "Waiting for Homie’s review model…" : "Waiting for Khuro…";
@@ -120,7 +129,7 @@ Rectangle {
                     root.mode = currentIndex === 0 ? "deep" : "fast";
                     root.reply = "";
                     root.sent = "";
-                    root.pastTurns = "";
+                    root.savedTurns = [];
                     root.loadHistory();
                 }
             }
@@ -128,8 +137,8 @@ Rectangle {
         Flow {
             Layout.fillWidth: true
             spacing: 6
-            Button { text: "Conversation"; enabled: !chat.running && !history.running; onClicked: root.loadHistory() }
-            Button { text: "Memory"; enabled: !chat.running && !history.running; onClicked: root.loadHistory("memory") }
+            Button { text: "Conversation"; checkable: true; checked: !root.viewingMemory; enabled: !chat.running && !history.running; onClicked: root.loadHistory() }
+            Button { text: "Memory"; checkable: true; checked: root.viewingMemory; enabled: !chat.running && !history.running; onClicked: root.loadHistory("memory") }
             Button { text: "Engineering"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
             Button { text: "Den status"; enabled: !chat.running; onClicked: { ShellState.monitorPage = 0; ShellState.openDropdownOn("monitor", ShellState.dropdownOriginScreen); } }
         }
@@ -147,21 +156,70 @@ Rectangle {
             color: Theme.alpha(Theme.text, .045)
             border.color: Theme.alpha(Theme.text, .12)
             radius: 5
-            ScrollView {
+            ListView {
+                id: thread
                 anchors.fill: parent
                 anchors.margins: 10
                 clip: true
-                TextArea {
-                    id: transcript
-                    readOnly: true
-                    selectByMouse: true
+                spacing: 9
+                boundsBehavior: Flickable.StopAtBounds
+                model: root.entries
+                ScrollBar.vertical: ScrollBar {}
+                onCountChanged: if (!root.viewingMemory) Qt.callLater(positionViewAtEnd)
+                Connections {
+                    target: root
+                    function onReplyChanged() {
+                        if (thread.atYEnd && !thread.dragging) Qt.callLater(thread.positionViewAtEnd);
+                    }
+                }
+                delegate: Item {
+                    id: turn
+                    required property var modelData
+                    readonly property bool fromUser: modelData.role === "user"
+                    width: thread.width - 8
+                    height: card.height
+                    Rectangle {
+                        id: card
+                        x: turn.fromUser ? turn.width - width : 0
+                        width: turn.modelData.role === "memory" ? turn.width : turn.width * .86
+                        height: body.implicitHeight + 20
+                        radius: 7
+                        color: turn.fromUser ? Theme.alpha(Theme.widgetAccent, .10) : Theme.surfaceOne
+                        border.color: Theme.alpha(turn.fromUser ? Theme.widgetAccent : Theme.text, .16)
+                        ColumnLayout {
+                            id: body
+                            x: 11; y: 10
+                            width: parent.width - 22
+                            spacing: 4
+                            Label {
+                                text: turn.modelData.label || (turn.fromUser ? "You" : "Zondo")
+                                color: turn.fromUser ? Theme.widgetAccent : Theme.paperMuted
+                                font.family: Appearance.font.reading
+                                font.pixelSize: Appearance.textSize.secondary
+                            }
+                            TextEdit {
+                                Layout.fillWidth: true
+                                text: turn.modelData.live ? (root.reply || (chat.running ? "Thinking…" : "No reply received.")) : turn.modelData.text
+                                textFormat: TextEdit.PlainText
+                                readOnly: true
+                                selectByMouse: true
+                                wrapMode: TextEdit.Wrap
+                                color: Theme.text
+                                font.family: Appearance.font.reading
+                                font.pixelSize: Appearance.textSize.body
+                            }
+                        }
+                    }
+                }
+                Label {
+                    visible: !thread.count
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width - 16, 330)
+                    horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    textFormat: TextEdit.PlainText
-                    text: root.pastTurns || (root.sent ? "You\n" + root.sent + (root.reply ? "\n\nZondo\n" + root.reply : "") : "Pick up a thought, talk through a problem, or ask what to try next.")
+                    text: "Tell me what you’re working on, or pick up a thought."
+                    color: Theme.paperMuted
                     font.family: Appearance.font.reading
-                    font.pixelSize: Appearance.textSize.body
-                    color: Theme.text
-                    background: null
                 }
             }
         }
