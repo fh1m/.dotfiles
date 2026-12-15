@@ -1,0 +1,23 @@
+scripts/build-qt-wayland-backport.sh
+  s_b58559bd828aab::t_b5e096c5a915e2 26-40,63,68-72,99
+scripts/build-quickshell-local.sh
+  s_b58559bd828aab::t_2f4bd38b95d979 11-13,50-59
+scripts/qt-wayland-backport/CMakeLists.txt
+  s_b58559bd828aab::t_fbe42f9e7e3972 2-3,8,10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "07cd68095fa6822d5fdcd0ebdb97df49a5a00bad",
+  "prompts": {},
+  "sessions": {
+    "s_b58559bd828aab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27bf0-7869-7a32-9096-fe7b29b1212d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "fh1m <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
