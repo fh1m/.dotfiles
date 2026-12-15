@@ -1,12 +1,13 @@
 cmake_minimum_required(VERSION 3.22)
-project(SenseiWaylandBackport VERSION 6.12.0 LANGUAGES C CXX)
+set(SENSEI_QT_VERSION "6.12.0" CACHE STRING "Exact Qt version for the reviewed source")
+project(SenseiWaylandBackport VERSION ${SENSEI_QT_VERSION} LANGUAGES C CXX)
 if(NOT DEFINED SENSEI_QT_SOURCE_DIR)
     message(FATAL_ERROR "Pass the pinned Qt source directory explicitly")
 endif()
 set(CMAKE_SKIP_RPATH ON)
-set(QT_REPO_MODULE_VERSION "6.12.0")
+set(QT_REPO_MODULE_VERSION "${SENSEI_QT_VERSION}")
 set(QT_SKIP_AUTO_PLUGIN_INCLUSION ON)
-find_package(Qt6 6.12.0 EXACT REQUIRED COMPONENTS BuildInternals Core Gui CorePrivate GuiPrivate OpenGL WaylandScannerTools)
+find_package(Qt6 ${SENSEI_QT_VERSION} EXACT REQUIRED COMPONENTS BuildInternals Core Gui CorePrivate GuiPrivate OpenGL WaylandScannerTools)
 qt_build_repo_begin()
 list(PREPEND CMAKE_MODULE_PATH
     "${SENSEI_QT_SOURCE_DIR}/cmake/3rdparty/extra-cmake-modules/find-modules"

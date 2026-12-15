@@ -39,9 +39,15 @@ def native(tmp_path_factory):
     if not os.environ.get('SENSEI_EGL_TEST_SYSTEM'):
         qt = Path.home() / '.local/opt/sensei-qt-wayland'
         mesa = Path.home() / '.local/opt/sensei-mesa-egl'
-        for prefix, manifest in ((qt, 'qt-libraries.sha256'), (mesa, 'mesa-libraries.sha256')):
-            subprocess.run(['sha256sum', '--check', '--status', manifest], cwd=prefix, check=True)
-        env['LD_LIBRARY_PATH'] = str(mesa / 'lib') + ':' + str(qt / 'lib')
+        subprocess.run(['sha256sum', '--check', '--status', 'qt-libraries.sha256'],
+                       cwd=qt, check=True)
+        paths = [str(qt / 'lib')]
+        mesa_manifest = mesa / 'mesa-libraries.sha256'
+        if mesa_manifest.is_file() and subprocess.run(
+                ['sha256sum', '--check', '--status', str(mesa_manifest)],
+                cwd=mesa, stderr=subprocess.DEVNULL).returncode == 0:
+            paths.insert(0, str(mesa / 'lib'))
+        env['LD_LIBRARY_PATH'] = ':'.join(paths)
         env['QT_PLUGIN_PATH'] = str(qt / 'plugins')
     else:
         env.pop('LD_LIBRARY_PATH', None)

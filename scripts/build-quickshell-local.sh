@@ -8,6 +8,9 @@ source_dir="${XDG_CACHE_HOME:-$HOME/.cache}/sensei-noctalia-qs/source"
 build_dir="${XDG_CACHE_HOME:-$HOME/.cache}/sensei-noctalia-qs/build"
 prefix="$HOME/.local/opt/sensei-quickshell"
 stage="$prefix.staging"
+qtpaths=/usr/lib/qt6/bin/qtpaths
+qt_version="$("$qtpaths" --query QT_VERSION)"
+test -n "$qt_version"
 if [ -e "$stage" ]; then
     printf 'Staging directory exists: %s. Inspect it before retrying.\n' "$stage" >&2
     exit 1
@@ -44,7 +47,16 @@ test -x "$stage/bin/qs"
 # Upstream installs qs as an absolute symlink into the staging prefix. Make it
 # relative before moving the tree, otherwise the installed command breaks.
 ln -sfn quickshell "$stage/bin/qs"
-/usr/lib/qt6/bin/qtpaths --query QT_VERSION > "$stage/qt-version"
+if [ "$("$qtpaths" --query QT_VERSION)" != "$qt_version" ]; then
+    printf 'System Qt changed during the build; leaving the current runtime in place.\n' >&2
+    exit 1
+fi
+version_info="$(env -u LD_LIBRARY_PATH -u LD_PRELOAD LC_ALL=C timeout 10 "$stage/bin/qs" --version -v 2>&1)"
+if ! grep -Fq "Qt: $qt_version (built against $qt_version)" <<< "$version_info"; then
+    printf 'Staged Quickshell does not report matching build and runtime Qt %s.\n%s\n' "$qt_version" "$version_info" >&2
+    exit 1
+fi
+printf '%s\n' "$qt_version" > "$stage/qt-version"
 
 if [ -e "$prefix" ]; then
     mv "$prefix" "$prefix.previous.$(date +%Y%m%d-%H%M%S)"

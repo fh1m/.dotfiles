@@ -23,10 +23,21 @@ build_dir="${XDG_CACHE_HOME:-$HOME/.cache}/sensei-qt-wayland-backport/build-clie
 prefix="$HOME/.local/opt/sensei-qt-wayland"
 stage="$prefix.staging"
 qt_version="$(/usr/lib/qt6/bin/qtpaths --query QT_VERSION)"
-if [ "$qt_version" != 6.12.0 ]; then
-    printf 'This reviewed backport targets Qt 6.12.0 only; installed Qt is %s. Do not reuse its private ABI.\n' "$qt_version" >&2
-    exit 1
-fi
+case "$qt_version" in
+    6.12.0) ;;
+    6.12.1)
+        revision=5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+        source_dir="$source_dir-$qt_version"
+        build_dir="$build_dir-$qt_version"
+        # The release already disables the previously enabled input surface.
+        caller_sha=
+        frame_hashes[2]=ad03ad354e2f38be14cabd3527f8a9d354a226dc06df182b4a0839a9218546eb
+        ;;
+    *)
+        printf 'No reviewed Wayland backport for Qt %s.\n' "$qt_version" >&2
+        exit 1
+        ;;
+esac
 if [ -e "$stage" ]; then
     printf 'Staging directory exists: %s. Inspect it before retrying.\n' "$stage" >&2
     exit 1
@@ -49,12 +60,16 @@ fi
 git -C "$source_dir" diff --cached --quiet
 git -C "$source_dir" diff --quiet -- . ":(exclude)$caller" \
     ":(exclude)${frame_sources[0]}" ":(exclude)${frame_sources[1]}" ":(exclude)${frame_sources[2]}"
-if [ "$(sha256sum "$source_dir/$caller" | cut -d' ' -f1)" != "$caller_sha" ]; then
+if [ -n "$caller_sha" ] && [ "$(sha256sum "$source_dir/$caller" | cut -d' ' -f1)" != "$caller_sha" ]; then
     git -C "$source_dir" diff --quiet -- "$caller"
     git -C "$source_dir" apply --check "$scripts/patches/qtbase-textinput-focus.patch"
     git -C "$source_dir" apply "$scripts/patches/qtbase-textinput-focus.patch"
 fi
-printf '%s  %s\n' "$caller_sha" "$source_dir/$caller" | sha256sum --check --status
+if [ -n "$caller_sha" ]; then
+    printf '%s  %s\n' "$caller_sha" "$source_dir/$caller" | sha256sum --check --status
+else
+    git -C "$source_dir" diff --quiet -- "$caller"
+fi
 frame_sources_match() {
     for i in "${!frame_sources[@]}"; do
         printf '%s  %s\n' "${frame_hashes[$i]}" "$source_dir/${frame_sources[$i]}"
@@ -81,6 +96,7 @@ cmake -U 'Qt6*_DIR' -U QT_MKSPECS_DIR \
     -S "$module_dir" -B "$build_dir" -G Ninja \
     -DCMAKE_PREFIX_PATH=/usr -DQt6_DIR=/usr/lib/cmake/Qt6 \
     -DCMAKE_BUILD_TYPE=Release -DSENSEI_QT_SOURCE_DIR="$source_dir" \
+    -DSENSEI_QT_VERSION="$qt_version" \
     -DCMAKE_INSTALL_PREFIX="$stage"
 nice -n 15 ionice -c 3 cmake --build "$build_dir" --target WaylandClient QWaylandEglClientBufferPlugin -j 2
 library="$build_dir/lib/libQt6WaylandClient.so.$qt_version"
