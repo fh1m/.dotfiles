@@ -1,0 +1,22 @@
+home/.config/quickshell/sensei/modules/dropdowns/Dropdowns.qml
+  h_1ca8e7af6ccb12 21-37,42-50,52-53,55,75-77,116,118-120,122-123,134,148,151,157,159,162,173,241,255,264,266-267,269-274,306-307,314-315,320-325,342,352,363,372,383,412,537,544,546
+home/.config/quickshell/sensei/modules/dropdowns/WifiDropdown.qml
+  h_1ca8e7af6ccb12 150-151
+home/.config/quickshell/sensei/services/ShellState.qml
+  h_1ca8e7af6ccb12 111-115
+home/.config/quickshell/sensei/services/Wifi.qml
+  h_1ca8e7af6ccb12 22
+tests/test_quickshell_ui_freshness.py
+  h_1ca8e7af6ccb12 21-22,406-410
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "34a5a8d255f91ce74807461c382bee2b51a74e8c",
+  "prompts": {},
+  "humans": {
+    "h_1ca8e7af6ccb12": {
+      "author": "fh1m <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
