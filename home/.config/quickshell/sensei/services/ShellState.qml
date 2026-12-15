@@ -108,6 +108,11 @@ Singleton {
     // Which bar dropdown is open, by name, or "" for none. The names are the ones
     // Ipc's dropdownNames lists.
     property string dropdown: ""
+    property var pinnedDropdowns: []
+
+    function dropdownOpen(name: string): bool {
+        return dropdown === name || pinnedDropdowns.includes(name);
+    }
     // The x of the bar readout that opened it, in bar-window coordinates. The
     // dropdown overlay shares that origin, so it can use the value directly.
     property real dropdownAnchorX: 0

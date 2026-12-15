@@ -18,17 +18,41 @@ import qs.services
 // under the bar in QML — Hyprland's own layer animation is off for this
 // namespace, see external/hypr-sensei.lua.
 Variants {
-    model: ShellState.screens
+    id: dropdowns
+    property var pins: ({})
+    model: {
+        const slots = [];
+        for (const screen of ShellState.screens) {
+            if (screen) slots.push(screen.name + ":0", screen.name + ":1");
+        }
+        return slots;
+    }
+
+    function recordPin(output, pin) {
+        const next = Object.assign({}, pins);
+        if (pin) next[output] = pin;
+        else delete next[output];
+        pins = next;
+        ShellState.pinnedDropdowns = Object.values(next).map(pin => pin.name);
+    }
 
     PanelWindow {
         id: popup
 
-        required property ShellScreen modelData
+        required property string modelData
+        readonly property string outputName: modelData.slice(0, -2)
+        readonly property int slot: Number(modelData.slice(-1))
+        readonly property var outputScreen: ShellState.screens.find(screen => screen.name === outputName)
+        readonly property string slotSuffix: slot === 0 ? "" : "-secondary"
+        Component.onDestruction: {
+            if (sticky && dropdowns.pins[outputName]?.slot === slot)
+                dropdowns.recordPin(outputName, null);
+        }
         IpcHandler {
-            target:'popup-'+popup.modelData.name
-            function state():string{return JSON.stringify({visible:popup.visible,name:popup.current,edge:popup.anchorEdge,x:popup.margins.left,y:popup.contentOriginY,width:popup.width,height:popup.height,anchor:popup.anchorX,output:popup.modelData.name});}
+            target:'popup-'+popup.outputName+popup.slotSuffix
+            function state():string{return JSON.stringify({visible:popup.visible,name:popup.current,edge:popup.anchorEdge,x:popup.margins.left,y:popup.contentOriginY,width:popup.width,height:popup.height,anchor:popup.anchorX,output:popup.outputScreen.name});}
             function pinned():bool { return popup.sticky; }
-            function togglePin():void { if (popup.visible && popup.requestedHere) popup.toggleSticky(); }
+            function togglePin():void { if (popup.visible) popup.toggleSticky(); }
             // Focus diagnostics deliberately exclude text, labels and passwords.
             function focusState():string {
                 let fields=[];
@@ -48,9 +72,9 @@ Variants {
         readonly property real gap: 8
         property string anchorEdge: "top"
         readonly property bool bottomPanel: anchorEdge === "bottom"
-        readonly property real topInset: ShellState.barInset(modelData?.name??"",'top')
-        readonly property real bottomInset: ShellState.barInset(modelData?.name??"",'bottom')
-        readonly property real contentOriginY: bottomPanel?(modelData?.height??1080)-bottomInset-height-margins.bottom:((current==='calendar'||current==='weather')?0:topInset)+margins.top
+        readonly property real topInset: ShellState.barInset(outputScreen?.name??"",'top')
+        readonly property real bottomInset: ShellState.barInset(outputScreen?.name??"",'bottom')
+        readonly property real contentOriginY: bottomPanel?(outputScreen?.height??1080)-bottomInset-height-margins.bottom:((current==='calendar'||current==='weather')?0:topInset)+margins.top
         readonly property real surfaceInset: bottomPanel ? 0 : 6
 
         // Which panel the loader holds, and where the surface sits. Both lag
@@ -89,8 +113,14 @@ Variants {
         property bool sticky: false
         readonly property bool canDismissOutside: requestedHere && !sticky && !(ShellState.instrumentPinned && current === "engineering")
         function toggleSticky():void {
+            if (!sticky && dropdowns.pins[outputName]) return;
             sticky = !sticky;
+            dropdowns.recordPin(outputName, sticky ? {
+                slot: slot, name: current, center: margins.left + width / 2, window: popup
+            } : null);
             outsideClose.stop();
+            if (sticky) ShellState.dropdown = "";
+            else routeTimer.restart();
         }
 
         // 0 hidden, 1 fully out. This only slides the panel *inside* the
@@ -101,7 +131,7 @@ Variants {
         property int stableFrames: 0
         property bool surfaceReady: false
         property real firstHeight: 0
-        readonly property real desiredHeight: Math.max(1, Math.min((modelData?.height ?? 1080) - topInset - bottomInset - 2 * gap, Math.round(panelHeight + 2 * surfaceInset)))
+        readonly property real desiredHeight: Math.max(1, Math.min((outputScreen?.height ?? 1080) - topInset - bottomInset - 2 * gap, Math.round(panelHeight + 2 * surfaceInset)))
 
         // Hyprland refocuses the pointer the moment a focus grab starts. When
         // that lands with the pointer still on the bar, the bar loses its hover
@@ -115,21 +145,21 @@ Variants {
         readonly property real slide: Theme.reducedMotion ? 0 : 6
         readonly property bool blockedByPackagePrompt: current === "system" && ShellState.packagePromptPid > 0
 
-        IpcHandler {target:"popupmotion-"+popup.modelData?.name;function contentState():string {let texts=[];function walk(n,a){if(!n)return;let opacity=a*(n.opacity===undefined?1:n.opacity);if(n.visible===false||opacity<0.8)return;if(typeof n.text==='string'&&n.text.trim())texts.push(n.text.slice(0,160));for(let c of (n.children||[]))walk(c,opacity);}walk(content.item,1);return JSON.stringify({current:popup.current,texts:texts});}function state():string {return JSON.stringify({current:popup.current,reveal:popup.reveal,loaderReady:content.status===Loader.Ready,ready:popup.surfaceReady,width:popup.width,height:popup.height,panelHeight:popup.panelHeight,requestedHeight:popup.implicitHeight,measuredHeight:popup.measuredHeight,stableFrames:popup.stableFrames,open:openAnim.running,close:closeAnim.running,swap:swapAnim.running});}}
+        IpcHandler {target:"popupmotion-"+popup.outputName+popup.slotSuffix;function contentState():string {let texts=[];function walk(n,a){if(!n)return;let opacity=a*(n.opacity===undefined?1:n.opacity);if(n.visible===false||opacity<0.8)return;if(typeof n.text==='string'&&n.text.trim())texts.push(n.text.slice(0,160));for(let c of (n.children||[]))walk(c,opacity);}walk(content.item,1);return JSON.stringify({current:popup.current,texts:texts});}function state():string {return JSON.stringify({current:popup.current,reveal:popup.reveal,loaderReady:content.status===Loader.Ready,ready:popup.surfaceReady,width:popup.width,height:popup.height,panelHeight:popup.panelHeight,requestedHeight:popup.implicitHeight,measuredHeight:popup.measuredHeight,stableFrames:popup.stableFrames,open:openAnim.running,close:closeAnim.running,swap:swapAnim.running});}}
         function reserveCompanion():void {
             const y=popup.contentOriginY;
-            ShellState.reserveCompanion('dropdown-'+modelData?.name,modelData?.name||'',popup.margins.left,y,popup.width,popup.height,popup.visible);
+            ShellState.reserveCompanion('dropdown-'+popup.modelData,outputScreen?.name||'',popup.margins.left,y,popup.width,popup.height,popup.visible);
         }
         onVisibleChanged:reserveCompanion()
         onWidthChanged:reserveCompanion()
         onHeightChanged:reserveCompanion()
         onMarginsChanged:reserveCompanion()
-        screen: modelData
+        screen: outputScreen
         color: "transparent"
-        mask: Region { width: ShellState.dropdown === popup.current ? popup.width : 0; height: popup.height }
+        mask: Region { width: (popup.sticky || popup.requestedHere) ? popup.width : 0; height: popup.height }
         visible: current !== "" && surfaceReady && !ShellState.externalDialogOpen && !blockedByPackagePrompt
 
-        implicitWidth: Math.min((modelData?.width ?? 1920) - 2 * edge, 2 * surfaceInset + (current === "zondo" ? 640 : (current === "monitor" || current === "clipboard" || current === "usb" || current === "phone" || current === "oasis") ? 1040 : current === "external-display" ? 440 : current === "code" ? 1100 : current === "spotify" ? (SpotifyDesk.page>=7?1840:1080) : current === "docker" ? 1080 : current === "sound" ? 920 : current === "bluetooth" ? 620 : (current === "calendar" || current === "weather") ? 1080 : current === "comic" ? 740 : (current === "displays" || current === "camera" || current === "engineering") ? 740 : current === "controllers" ? 740 : current === "radio" ? 740 : current === "ethernet" ? 596 : current === "power" ? 500 : current === "notifications" ? 510 : current === "system" || current === "ident" ? 596 : 380))
+        implicitWidth: Math.min((outputScreen?.width ?? 1920) - 2 * edge, 2 * surfaceInset + (current === "zondo" ? 640 : (current === "monitor" || current === "clipboard" || current === "usb" || current === "phone" || current === "oasis") ? 1040 : current === "external-display" ? 440 : current === "code" ? 1100 : current === "spotify" ? (SpotifyDesk.page>=7?1840:1080) : current === "docker" ? 1080 : current === "sound" ? 920 : current === "bluetooth" ? 620 : (current === "calendar" || current === "weather") ? 1080 : current === "comic" ? 740 : (current === "displays" || current === "camera" || current === "engineering") ? 740 : current === "controllers" ? 740 : current === "radio" ? 740 : current === "ethernet" ? 596 : current === "power" ? 500 : current === "notifications" ? 510 : current === "system" || current === "ident" ? 596 : 380))
         // Fixed to the panel. Animating this instead would reconfigure the layer
         // surface on every frame, which Hyprland cannot keep up with — that is
         // what made the slide stutter.
@@ -140,7 +170,7 @@ Variants {
         // OnDemand plus the focus grab below: the grab hands the surface the
         // keyboard while it is up, so Escape and the passphrase field get keys
         // without the surface stealing them from everything else.
-        WlrLayershell.keyboardFocus: popup.visible && popup.requestedHere && ShellState.dropdown !== "" && ShellState.dropdown === popup.current ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: popup.visible && (popup.sticky || (popup.requestedHere && ShellState.dropdown === popup.current)) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         exclusionMode: (current === "calendar" || current === "weather") ? ExclusionMode.Ignore : ExclusionMode.Normal
         exclusiveZone: 0
@@ -208,6 +238,7 @@ Variants {
 
             property string next: ""
             property real nextX: 0
+            property string nextEdge: "top"
 
             NumberAnimation {
                 target: popup
@@ -221,6 +252,7 @@ Variants {
             ScriptAction {
                 script: {
                     popup.anchorX = swapAnim.nextX;
+                    popup.anchorEdge = swapAnim.nextEdge;
                     popup.surfaceReady=false;
                     popup.firstHeight=0;
                     popup.current = swapAnim.next;
@@ -229,21 +261,17 @@ Variants {
             ScriptAction { script: presentTimer.restart() }
         }
 
-        Connections {
-            target: ShellState
+        Timer { id: routeTimer; interval: 0; onTriggered: popup.routeDropdown() }
 
-            function onDropdownChanged():void {routeDropdown();}
-            function onDropdownOriginScreenChanged():void {routeDropdown();}
-            function onDropdownEdgeChanged():void {routeDropdown();}
-            function routeDropdown(): void {
+        function routeDropdown(): void {
+                if (popup.sticky) return;
                 const requested = ShellState.dropdown;
-                popup.anchorEdge=ShellState.dropdownEdge;
-                const bottom = requested === "monitor" || requested === "clipboard" || requested === "usb" || requested === "phone" || requested === "oasis";
-                const origin=ShellState.screens.find(s=>s.name===ShellState.dropdownOriginScreen);
-                const focused=ShellState.screens.find(s=>s.name===ShellState.focusedScreenName());
-                const wantedScreen = (origin ?? focused ?? ShellState.barScreens[0])?.name;
-                const want = popup.modelData?.name === wantedScreen ? requested : "";
-                if (want !== popup.current) popup.sticky = false;
+                const wantedScreen = ShellState.dropdownOutput(ShellState.dropdownOriginScreen);
+                const pin = dropdowns.pins[popup.outputName];
+                const selectedSlot = pin?.slot === 0 ? 1 : 0;
+                const want = popup.outputName === wantedScreen && popup.slot === selectedSlot && requested !== pin?.name ? requested : "";
+                const nextEdge = ShellState.dropdownEdge;
+                const nextAnchor = pin ? (pin.center < (popup.outputScreen?.width ?? 0) / 2 ? popup.outputScreen?.width ?? 0 : popup.edge) : ShellState.dropdownAnchorX;
                 const wasRequested = popup.requestedHere;
                 popup.requestedHere = want !== "";
                 // Activity on a different output must not keep this hidden
@@ -275,18 +303,26 @@ Variants {
                     if (popup.current !== "") closeAnim.start();
                 } else if (popup.current === "" || popup.current === want || !popup.surfaceReady) {
                     // Nothing showing, or the same panel caught mid-close.
-                    popup.anchorX = ShellState.dropdownAnchorX;
+                    popup.anchorX = nextAnchor;
+                    popup.anchorEdge = nextEdge;
                     if (popup.current === "" || !popup.surfaceReady) {popup.reveal = 0; popup.surfaceReady=false;}
                     popup.current = want;
                     // Let the new surface and loader acquire their final size first.
                     presentTimer.restart();
                 } else {
                     swapAnim.next = want;
-                    swapAnim.nextX = ShellState.dropdownAnchorX;
+                    swapAnim.nextX = nextAnchor;
+                    swapAnim.nextEdge = nextEdge;
                     swapAnim.start();
                 }
             }
 
+        Connections {
+            target: ShellState
+            function onDropdownChanged(): void { routeTimer.restart(); }
+            function onDropdownStampChanged(): void { routeTimer.restart(); }
+            function onDropdownOriginScreenChanged(): void { routeTimer.restart(); }
+            function onDropdownEdgeChanged(): void { routeTimer.restart(); }
             function onExternalDialogOpenChanged(): void {
                 popup.grabArmed = false;
                 if(ShellState.externalDialogOpen) focusReturn.stop();
@@ -303,7 +339,7 @@ Variants {
         // another readout reaches it and switches dropdowns in one go.
         HyprlandFocusGrab {
             active: popup.visible && popup.canDismissOutside && !Den.nativeSharing && popup.grabArmed && popup.reveal > 0.99 && !openAnim.running && !swapAnim.running && !presentTimer.running && ShellState.dropdown === popup.current && !ShellState.externalDialogOpen
-            windows: [popup].concat(popup.current==='spotify'&&SpotifyDesk.videoWindow?[SpotifyDesk.videoWindow]:[]).concat(Object.values(ShellState.barWindows)).filter(w => w !== null)
+            windows: [popup].concat(popup.current==='spotify'&&SpotifyDesk.videoWindow?[SpotifyDesk.videoWindow]:[]).concat(Object.values(dropdowns.pins).map(pin => pin.window)).concat(Object.values(ShellState.barWindows)).filter(w => w !== null)
             onCleared: if (popup.visible && popup.canDismissOutside && ShellState.dropdown === popup.current && !ShellState.barHovered && popup.grabArmed && !ShellState.externalDialogOpen && popup.reveal > 0.99 && !openAnim.running && !swapAnim.running && !presentTimer.running && !focusReturn.running) outsideClose.restart()
         }
 
@@ -313,7 +349,7 @@ Variants {
             function onRawEvent(event){
                 if(!Den.nativeSharing||!popup.canDismissOutside||popup.current===""||!popup.grabArmed||ShellState.externalDialogOpen||popup.reveal<.99||openAnim.running||swapAnim.running)return;
                 if(event.name==='activewindow'&&String(event.data).split(',')[0])outsideClose.restart();
-                if(event.name==='focusedmon'&&String(event.data).split(',')[0]!==popup.modelData.name)outsideClose.restart();
+                if(event.name==='focusedmon'&&String(event.data).split(',')[0]!==popup.outputScreen.name)outsideClose.restart();
             }
         }
 
@@ -324,7 +360,7 @@ Variants {
         FocusScope {
             id: holder
 
-            focus: popup.visible && popup.requestedHere && holder.Window.active
+            focus: popup.visible && (popup.sticky || popup.requestedHere) && holder.Window.active
             // Soft elevation without rendering the entire popup into another texture.
 
             anchors.left: parent.left
@@ -333,7 +369,7 @@ Variants {
             anchors.rightMargin: popup.surfaceInset
             height: popup.panelHeight
             opacity: popup.reveal
-            enabled: popup.visible && popup.requestedHere && ShellState.dropdown === popup.current && popup.reveal > 0.85
+            enabled: popup.visible && (popup.sticky || (popup.requestedHere && ShellState.dropdown === popup.current)) && popup.reveal > 0.85
             // Slides down into place from under the bar. Whatever is still above
             // the surface top is simply not drawn, so the bar hides it.
             y: popup.surfaceInset + (popup.bottomPanel ? 1 : -1) * popup.slide * (1 - popup.reveal)
@@ -344,7 +380,7 @@ Variants {
             Keys.onEscapePressed: {
                 if (content.item && content.item.canGoBack === true)
                     content.item.goBack();
-                else
+                else if (!popup.sticky)
                     ShellState.dropdown = "";
             }
 
@@ -373,6 +409,7 @@ Variants {
                     width: 34
                     height: 28
                     checkable: true
+                    enabled: popup.sticky || !dropdowns.pins[popup.outputName]
                     checked: popup.sticky
                     Accessible.name: checked ? "Unpin widget" : "Keep widget open"
                     onClicked: popup.toggleSticky()
@@ -497,16 +534,16 @@ Variants {
             Component { id: comicPanel; ComicDropdown { width: holder.width } }
             Component {id:controllerPanel;ControllerDropdown {width:holder.width}}
             Component { id: radioPanel; RadioDropdown { width:holder.width;hostWindow:popup } }
-            Component { id: spotifyPanel; SpotifyDropdown { width: holder.width;hostWindow:popup;outputName:popup.modelData?.name||"" } }
+            Component { id: spotifyPanel; SpotifyDropdown { width: holder.width;hostWindow:popup;outputName:popup.outputScreen?.name||"" } }
             Component { id: soundPanel; SoundDropdown { width: holder.width } }
             Component { id: notificationsPanel; NotificationCenter { width: holder.width } }
             Component { id: weatherPanel; WeatherDropdown { width: holder.width } }
             Component { id: calendarPanel; CalendarDropdown { width: holder.width } }
             Component {id:externalDisplayPanel;ExternalDisplayDropdown {width:holder.width}}
             Component {id:ethernetPanel;EthernetDropdown {width:holder.width}}
-            Component {id:engineeringPanel;EngineeringDropdown {width:holder.width;outputName:popup.modelData.name}}
+            Component {id:engineeringPanel;EngineeringDropdown {width:holder.width;outputName:popup.outputScreen.name}}
             Component {id:zondoPanel;ZondoWorkspace {width:holder.width;opened:popup.requestedHere && popup.current === "zondo"}}
-            Component {id:cameraPanel;CameraDropdown {width:holder.width;outputName:popup.modelData.name}}
+            Component {id:cameraPanel;CameraDropdown {width:holder.width;outputName:popup.outputScreen.name}}
             Component { id: displaysPanel; DisplayWallpapers { width: holder.width } }
             Component { id: monitorPanel; MonitorDropdown { width: holder.width } }
             Component { id: clipboardPanel; ClipboardDropdown { width: holder.width } }

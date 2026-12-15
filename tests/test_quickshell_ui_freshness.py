@@ -18,6 +18,8 @@ SHELL_STATE = '''pragma Singleton
 import QtQuick
 QtObject {
     property string dropdown: ""
+    property var pinnedDropdowns: []
+    function dropdownOpen(name) { return dropdown === name || pinnedDropdowns.includes(name) }
     property int systemPage: 0
     property bool externalDialogOpen: false
     property string dropdownOriginScreen: ""
@@ -401,6 +403,11 @@ ShellRoot {
         if (Wifi.scanned.length!==1 || Wifi.scanned[0].ssid!=='old-network') { console.error('PROOF_FAIL failed scan changed network rows'); Qt.exit(2); return }
         Wifi.applyScanResult(0,Wifi.radioEpoch,'',true)
         if (Wifi.scanned.length!==0) { console.error('PROOF_FAIL valid empty scan retained prior rows'); Qt.exit(2); return }
+        ShellState.pinnedDropdowns = ["wifi"]
+        ShellState.dropdown = "sound"
+        if (!Wifi.active) { console.error('PROOF_FAIL pinned Wi-Fi stopped monitoring'); Qt.exit(2); return }
+        ShellState.pinnedDropdowns = []
+        if (Wifi.active) { console.error('PROOF_FAIL dismissed Wi-Fi kept monitoring'); Qt.exit(2); return }
         console.log('PROOF_PASS wifi-scan-ownership'); Qt.callLater(Qt.quit)
     }
 }

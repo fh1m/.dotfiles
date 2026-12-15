@@ -19,7 +19,7 @@ import qs.services
 Singleton {
     id: root
 
-    readonly property bool active: ShellState.dropdown === "wifi" || (ShellState.dropdown === "system" && ShellState.systemPage === 3 && DesktopExtras.networkPage === 0)
+    readonly property bool active: ShellState.dropdownOpen("wifi") || (ShellState.dropdownOpen("system") && ShellState.systemPage === 3 && DesktopExtras.networkPage === 0)
     readonly property bool radioOn: Networking.wifiEnabled && Machine.wifiInterface !== ""
 
     readonly property var device: {

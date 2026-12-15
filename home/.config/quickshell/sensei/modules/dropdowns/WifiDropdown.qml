@@ -147,14 +147,8 @@ DropdownFrame {
     }
 
     // Closing and reopening the dropdown starts on the list.
-    Connections {
-        target: ShellState
-
-        function onDropdownChanged(): void {
-            if (ShellState.dropdown !== "wifi")
-                root.showSettings = false;
-        }
-    }
+    readonly property bool panelOpen: ShellState.dropdownOpen("wifi")
+    onPanelOpenChanged: if (!panelOpen) showSettings = false
 
     title: "UPLINK // WLAN"
     katakana: "РАДИО"
