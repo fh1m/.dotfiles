@@ -1,0 +1,14 @@
+home/.local/bin/sensei-power-key
+  h_1ca8e7af6ccb12 8-10,22-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "dbeab145361139b0c92c65403bfec5e67db5fe52",
+  "prompts": {},
+  "humans": {
+    "h_1ca8e7af6ccb12": {
+      "author": "fh1m <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
