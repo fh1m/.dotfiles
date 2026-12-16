@@ -124,3 +124,5 @@ python3 scripts/build-qt-theme.py
 ```
 
 Run on each host after a Qt minor upgrade. It pins upstream, retains its ABI guard, preserves the previous provider, and installs no system libraries. Hyprland/environment.d select this path and the shared qt5ct compatibility key. [Compatibility evidence and rollback](digital-den/ZONDO.md).
+
+On Arete, the ScreenPad Plus uses the native ELAN9009 digitizer mapped to DP-2. The touchscreen ignore rule applies only to the OLED digitizer. Leave the optional ScreenPad unbind service disabled for touch. If the idle interrupt issue returns, start that service to detach the lower controller; stopping it rebinds the controller.

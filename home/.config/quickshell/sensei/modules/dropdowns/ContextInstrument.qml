@@ -6,12 +6,19 @@ import qs.components
 import qs.config
 import qs.services
 DropdownFrame {
- id:root;title:"ScreenPad Console";implicitWidth:752
+ id:root;title:"Arete / ScreenPad";katakana:"";implicitWidth:752
  property real maximumBodyHeight:380
  property bool pendingRefresh:false
  property var snapshot:({cards:[],projects:[]});property string error:"";property string operation:"snapshot"
  function refresh(){if(worker.running){pendingRefresh=true;return;}operation="snapshot";worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-instrument",ShellState.instrumentMode].concat(ShellState.instrumentProject?["--project",ShellState.instrumentProject]:[]);worker.running=true;}
  function act(name){if(name==="preflight"&&ShellState.instrumentProject){if(worker.running)return;operation="preflight";worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-actions","run","project.preflight","--params",JSON.stringify({project:ShellState.instrumentProject})];worker.running=true;return;}if(name==="den"){ShellState.systemPage=5;ShellState.openDropdown("system");}else if(name==="calendar")ShellState.openDropdown("calendar");else if(name==="terminal")Quickshell.execDetached([Quickshell.env("HOME")+"/.local/bin/sensei-terminal"]);else {ShellState.engineeringSelectedAction=name==="preflight"?"project.preflight":name==="capture"?"evidence.capture":"";ShellState.openDropdown("engineering");}}
+ headerRight: ControlTile {
+     implicitWidth: 112
+     implicitHeight: 48
+     label: "Hide"
+     glyph: "\uf00d"
+     onActivated: ShellState.releaseInstrument()
+ }
  Component.onCompleted:refresh()
  Connections {target:ShellState;function onInstrumentModeChanged(){root.refresh();}function onInstrumentProjectChanged(){root.refresh();}}
  ScrollView {width:parent.width;height:Math.min(contextBody.implicitHeight,root.maximumBodyHeight);contentWidth:availableWidth;clip:true
@@ -60,6 +67,51 @@ DropdownFrame {
                  else {
                      if (target === "system") ShellState.systemPage = 5;
                      ShellState.openDropdownOn(target, MachineProfile.primaryOutput);
+                 }
+             }
+         }
+     }
+ }
+ Row {
+     width: parent.width
+     spacing: 30
+     visible: ShellState.instrumentMode === "normal"
+     Repeater {
+         model: [
+             {label:"CPU",value:SysInfo.cpuPercent,detail:"Processor load"},
+             {label:"RAM",value:SysInfo.memPercent,detail:SysInfo.memUsedGib.toFixed(1)+" GiB in use"},
+             {label:"OUTPUT",value:Audio.volume*100,detail:Audio.muted?"Muted":Audio.deviceName}
+         ]
+         Column {
+             required property var modelData
+             width: (parent.width - 90) / 4
+             spacing: 4
+             Text { text:modelData.label; color:Theme.paperMuted; font.family:Appearance.font.accent; font.pixelSize:12 }
+             Text { text:Math.round(modelData.value)+"%"; color:Theme.text; font.family:Appearance.font.telemetry; font.pixelSize:30 }
+             Rectangle {
+                 width: parent.width; height:4; radius:2; color:Theme.rule
+                 Rectangle { width:parent.width*Math.max(0,Math.min(1,modelData.value/100));height:parent.height;radius:2;color:Theme.signalRed }
+             }
+             Text { width:parent.width; elide:Text.ElideRight; textFormat:Text.PlainText; text:modelData.detail; color:Theme.paperMuted; font.family:Appearance.font.reading; font.pixelSize:12 }
+         }
+     }
+     Column {
+         width: (parent.width - 90) / 4
+         spacing: 4
+         readonly property var samples: SysInfo.netRxHistory
+         readonly property real peak: Math.max(1, ...samples)
+         Text { text:"NETWORK RX";color:Theme.paperMuted;font.family:Appearance.font.accent;font.pixelSize:12 }
+         Text { text:(SysInfo.netRxRate/1024).toFixed(1)+" KiB/s";color:Theme.text;font.family:Appearance.font.telemetry;font.pixelSize:23 }
+         Row {
+             width:parent.width;height:24;spacing:3
+             Repeater {
+                 model: parent.parent.samples
+                 Rectangle {
+                     required property real modelData
+                     width:Math.max(1,(parent.width-45)/16)
+                     height:Math.max(1,24*modelData/parent.parent.peak)
+                     anchors.bottom:parent.bottom
+                     color:Theme.signalRed
                  }
              }
          }
