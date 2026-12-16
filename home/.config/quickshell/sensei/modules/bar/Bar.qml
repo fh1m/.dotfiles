@@ -63,6 +63,27 @@ Variants {
             RailFold { opensRight:false; expanded: bar.readoutsOpen; onToggled: bar.readoutsOpen = !bar.readoutsOpen; anchors.verticalCenter: parent.verticalCenter }
             RadioButton {anchors.verticalCenter:parent.verticalCenter}
             ControllerButton {anchors.verticalCenter:parent.verticalCenter}
+            Item {
+                id: wifiButton
+                visible: Wifi.connected
+                width: visible ? 44 : 0
+                height: 34
+                anchors.verticalCenter: parent.verticalCenter
+                Accessible.name: "Wi-Fi"
+                BarSurface {
+                    anchors.fill: parent
+                    grouped: true
+                    selected: ShellState.dropdown === "wifi"
+                    hovered: wifiHover.hovered
+                    pressed: wifiTap.pressed
+                }
+                BarIcon { anchors.centerIn: parent; glyph: "\uf1eb"; ink: Theme.signalRed }
+                HoverHandler { id: wifiHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler {
+                    id: wifiTap
+                    onTapped: ShellState.toggleDropdownAt("wifi", wifiButton, wifiButton.QsWindow.window)
+                }
+            }
             EthernetButton {condensed:!bar.readoutsOpen;anchors.verticalCenter:parent.verticalCenter}
             ArchiveButton {
                 visible: MachineProfile.desktop

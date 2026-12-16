@@ -49,7 +49,20 @@ DropdownFrame {
             width: parent.width; spacing: 10; visible: ShellState.systemPage === 0
             WidgetSection { width: parent.width; title: "Connections"; subtitle: MachineProfile.facts.hasWireless ? (Networking.wifiEnabled ? "Wi-Fi on" : "Wi-Fi off") : "Wired network"; glyph: "\uf1eb"
                 Grid { columns: 3; spacing: 8
-                    ControlTile { visible:MachineProfile.facts.hasWireless||Ethernet.connected; implicitWidth:176; label:MachineProfile.facts.hasWireless?"Wi-Fi":"Ethernet"; glyph:"\uf1eb"; selected:MachineProfile.facts.hasWireless&&Networking.wifiEnabled; onActivated:{if(MachineProfile.facts.hasWireless)Networking.wifiEnabled=!Networking.wifiEnabled;else AppLaunch.run(["nm-connection-editor"])} }
+                    ControlTile {
+                        readonly property bool wireless: MachineProfile.facts.hasWireless || Machine.wifiInterface !== ""
+                        visible: wireless || Ethernet.connected
+                        implicitWidth: 176
+                        label: wireless ? "Wi-Fi networks" : "Ethernet"
+                        glyph: wireless ? "\uf1eb" : "\uf796"
+                        selected: wireless ? Wifi.connected : Ethernet.connected
+                        onActivated: {
+                            if (wireless)
+                                ShellState.dropdown = "wifi";
+                            else
+                                AppLaunch.run(["nm-connection-editor"]);
+                        }
+                    }
                     ControlTile { implicitWidth: 176; label: "Bluetooth"; glyph: "\uf293"; enabled: Bluetooth.defaultAdapter !== null; selected: Bluetooth.defaultAdapter?.enabled ?? false; onActivated: Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled }
                     ControlTile { visible: MachineProfile.facts.hasWireless; implicitWidth: 176; label: "Airplane"; glyph: "\uf072"; selected: RobotBench.data.airplaneMode ?? false; onActivated: root.action("airplane") }
                     ControlTile { implicitWidth: 176; label: Audio.muted ? "Unmute" : "Mute"; glyph: Audio.muted ? "\uf026" : "\uf028"; selected: !Audio.muted; onActivated: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]) }
