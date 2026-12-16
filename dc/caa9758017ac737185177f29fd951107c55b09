@@ -1,0 +1,16 @@
+home/.config/quickshell/sensei/modules/bar/Bar.qml
+  h_1ca8e7af6ccb12 66-86
+home/.config/quickshell/sensei/modules/dropdowns/SystemDropdown.qml
+  h_1ca8e7af6ccb12 52-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "dccaa9758017ac737185177f29fd951107c55b09",
+  "prompts": {},
+  "humans": {
+    "h_1ca8e7af6ccb12": {
+      "author": "fh1m <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
