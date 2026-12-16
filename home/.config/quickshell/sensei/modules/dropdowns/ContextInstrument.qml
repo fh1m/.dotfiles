@@ -139,7 +139,7 @@ Item {
      Repeater {
          id: modeActions
          model: ShellState.instrumentMode === "normal"
-             ? [{name:"Sound",target:"sound",glyph:"\uf028"},{name:"Displays",target:"displays",glyph:"\uf108"},{name:Audio.micMuted?"Unmute mic":"Mute mic",target:"microphone",glyph:"\uf130"},{name:"Den",target:"system",glyph:"\uf0c1"},{name:"Volume −",target:"volume-down",glyph:"\uf027"},{name:"Volume +",target:"volume-up",glyph:"\uf028"}]
+             ? [{name:"Sound",target:"sound",glyph:"\uf028"},{name:"Displays",target:"displays",glyph:"\uf108"},{name:Audio.micMuted?"Unmute mic":"Mute mic",target:"microphone",glyph:"\uf130"},{name:"Den",target:"system",glyph:"\uf0c1"},{name:"Volume −",target:"volume-down",glyph:"\uf027"},{name:"Volume +",target:"volume-up",glyph:"\uf028"},{name:"ScreenPad −",target:"pad-down",glyph:"\uf185"},{name:"ScreenPad +",target:"pad-up",glyph:"\uf185"}]
              : ShellState.instrumentMode === "coding"
              ? [{name:root.currentContent&&root.snapshot.checkout?"Resume project":"Projects",target:"projects",glyph:"\uf07b"},{name:"Jobs",target:"engineering",glyph:"\uf135"},{name:"Terminal",target:"terminal",glyph:"\uf120"}]
              : ShellState.instrumentMode === "simulation"
@@ -170,6 +170,8 @@ Item {
                      const delta = target === "volume-up" ? 0.05 : -0.05;
                      Audio.sink.audio.volume = Math.max(0, Math.min(Math.max(1, Audio.volume), Audio.volume + delta));
                  }
+                 else if (target === "pad-up" || target === "pad-down")
+                     DisplayControls.adjustLevel("screenpad", target === "pad-up" ? 5 : -5);
                  else if (target === "microphone" && Audio.source?.audio)
                      Audio.source.audio.muted = !Audio.micMuted;
                  else {
@@ -293,7 +295,7 @@ Item {
   }
  }
  Row {spacing:8;ConsoleKey {implicitWidth:120;text:"Refresh";enabled:!worker.running;onActivated:root.refresh()}}
- Text {width:parent.width;text:root.error||(root.currentContent?root.snapshot.note:"Loading this context…")||"";wrapMode:Text.Wrap;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.body;color:Theme.widgetMuted}
+ Text {width:parent.width;text:root.error||(ShellState.instrumentMode==="normal"?DisplayControls.error:"")||(root.currentContent?root.snapshot.note:"Loading this context…")||"";wrapMode:Text.Wrap;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.body;color:Theme.widgetMuted}
  }
  }
  Process {
