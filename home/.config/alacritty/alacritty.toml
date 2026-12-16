@@ -8,7 +8,7 @@ TERM = "alacritty"
 
 [window]
 decorations = "None"
-opacity = 0.90
+opacity = 0.92
 padding = { x = 14, y = 8 }
 dynamic_padding = true
 resize_increments = true
@@ -29,6 +29,9 @@ offset = { x = 1, y = 4 }
 # Center ink in the extra letter/line spacing at integer pixel positions.
 glyph_offset = { x = 1, y = 2 }
 builtin_box_drawing = true
+
+[colors]
+transparent_background_colors = true
 
 [colors.primary]
 background = "#000000"
