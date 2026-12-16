@@ -96,20 +96,25 @@ Item {
  Row {
      width: parent.width
      spacing: 8
-     visible: ["normal", "coding", "drawing"].includes(ShellState.instrumentMode)
      Repeater {
          id: modeActions
          model: ShellState.instrumentMode === "normal"
-             ? [{name:"Sound",target:"sound",glyph:"\uf028"},{name:"Displays",target:"displays",glyph:"\uf108"},{name:Audio.micMuted?"Unmute mic":"Mute mic",target:"microphone",glyph:"\uf130"},{name:"Den",target:"system",glyph:"\uf0c1"}]
+             ? [{name:"Sound",target:"sound",glyph:"\uf028"},{name:"Displays",target:"displays",glyph:"\uf108"},{name:Audio.micMuted?"Unmute mic":"Mute mic",target:"microphone",glyph:"\uf130"},{name:"Den",target:"system",glyph:"\uf0c1"},{name:"Volume −",target:"volume-down",glyph:"\uf027"},{name:"Volume +",target:"volume-up",glyph:"\uf028"}]
              : ShellState.instrumentMode === "coding"
              ? [{name:"Projects",target:"projects",glyph:"\uf07b"},{name:"Jobs",target:"engineering",glyph:"\uf135"},{name:"Terminal",target:"terminal",glyph:"\uf120"}]
+             : ShellState.instrumentMode === "simulation"
+             ? [{name:"Preflight",target:"preflight",glyph:"\uf135"},{name:"Jobs & experiments",target:"engineering",glyph:"\uf0ae"},{name:"Containers",target:"docker",glyph:"\uf308"}]
+             : ShellState.instrumentMode === "hardware"
+             ? [{name:"Attached devices",target:"usb",glyph:"\uf287"},{name:"Hardware passports",target:"engineering",glyph:"\uf2bb"},{name:"Display layout",target:"displays",glyph:"\uf108"}]
              : [{name:"Noesis",target:"oasis",glyph:"\uf02d"},{name:"Agenda",target:"calendar",glyph:"\uf073"},{name:"Media",target:"spotify",glyph:"\uf001"}]
          ConsoleKey {
              required property var modelData
              implicitWidth: (parent.width - (modeActions.count - 1) * 8) / modeActions.count
              implicitHeight: 56
              text: modelData.name
-             enabled: modelData.target !== "microphone" || !!Audio.source?.audio
+             enabled: modelData.target === "microphone" ? !!Audio.source?.audio
+                 : modelData.target.startsWith("volume-") ? !!Audio.sink?.audio
+                 : modelData.target === "preflight" ? !!ShellState.instrumentProject && !worker.running : true
              glyph: modelData.glyph
              onActivated: {
                  const target = modelData.target;
@@ -119,6 +124,12 @@ Item {
                      root.act("terminal");
                  else if (target === "oasis")
                      NoesisBridge.resume();
+                 else if (target === "preflight")
+                     root.act(target);
+                 else if (target.startsWith("volume-") && Audio.sink?.audio) {
+                     const delta = target === "volume-up" ? 0.05 : -0.05;
+                     Audio.sink.audio.volume = Math.max(0, Math.min(Math.max(1, Audio.volume), Audio.volume + delta));
+                 }
                  else if (target === "microphone" && Audio.source?.audio)
                      Audio.source.audio.muted = !Audio.micMuted;
                  else {
