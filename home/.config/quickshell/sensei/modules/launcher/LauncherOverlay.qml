@@ -161,6 +161,18 @@ Variants {
                     font.weight: Appearance.font.weightBold
                 }
 
+                Text {
+                    anchors.left: prompt.right
+                    anchors.leftMargin: 15
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: input.text.length === 0 && !input.inputMethodComposing
+                    text: "Find apps, or type project"
+                    textFormat: Text.PlainText
+                    color: Theme.paperMuted
+                    font.family: Appearance.font.data
+                    font.pixelSize: Appearance.size.body
+                }
+
                 TextInput {
                     id: input
 
