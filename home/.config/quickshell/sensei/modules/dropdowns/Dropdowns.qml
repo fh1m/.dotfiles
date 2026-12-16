@@ -167,6 +167,9 @@ Variants {
 
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "sensei-popup"
+        readonly property bool glassChrome: current === "system" && Quickshell.env("SENSEI_LAUNCHER_BLUR") !== "0"
+        property Region chromeBlurRegion: Region { item: chrome }
+        BackgroundEffect.blurRegion: visible && glassChrome && reveal >= 0.99 ? chromeBlurRegion : null
         // OnDemand plus the focus grab below: the grab hands the surface the
         // keyboard while it is up, so Escape and the passphrase field get keys
         // without the surface stealing them from everything else.
@@ -399,9 +402,10 @@ Variants {
             // Keep a cold panel unmapped until its asynchronous tree is ready.
             // A full-sized placeholder looked like a black flash before controls.
             Rectangle {
+                id: chrome
                 width: parent.width
                 height: popup.chromeHeight
-                color: Theme.surfaceOne
+                color: popup.glassChrome ? Theme.alpha(Theme.surfaceOne, 0.78) : Theme.surfaceOne
                 ToolButton {
                     anchors.right: parent.right
                     anchors.rightMargin: 5
