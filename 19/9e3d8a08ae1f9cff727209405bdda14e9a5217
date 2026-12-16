@@ -1,0 +1,18 @@
+home/.config/quickshell/sensei/modules/bar/Bar.qml
+  h_1ca8e7af6ccb12 16,47-51,57
+home/.config/quickshell/sensei/modules/bar/BottomBar.qml
+  h_1ca8e7af6ccb12 25,70-81,83-91
+home/.config/quickshell/sensei/modules/bar/items/BarClock.qml
+  h_1ca8e7af6ccb12 3,10-43,46-48,50-99,101-197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "199e3d8a08ae1f9cff727209405bdda14e9a5217",
+  "prompts": {},
+  "humans": {
+    "h_1ca8e7af6ccb12": {
+      "author": "fh1m <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
