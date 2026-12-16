@@ -1,0 +1,14 @@
+home/.config/quickshell/sensei/external/sensei-shell
+  h_1ca8e7af6ccb12 159-163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "98bcdaaf319f8a49057c72134f575b7f44423e12",
+  "prompts": {},
+  "humans": {
+    "h_1ca8e7af6ccb12": {
+      "author": "fh1m <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
