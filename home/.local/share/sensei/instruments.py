@@ -11,8 +11,13 @@ def output(argv,cwd=None):
 
 def snapshot(mode,project=None):
  if mode not in ('normal','coding','simulation','hardware','drawing'):raise ValueError('Unknown instrument')
- p=e.project(project) if project else None
- root=e.checkout(p) if p else None
+ projects=e.projects()
+ p=next((row for row in projects if row['id']==project),None)
+ root=None
+ if p:
+  try:root=e.checkout(p)
+  except (OSError,ValueError):pass
+ project_note=('Saved project is no longer registered' if not p else 'Checkout unavailable on this host') if project and not root else ''
  cards=[]
  def card(title,value,detail='',action='',**metadata):cards.append(dict(title=title,value=str(value),detail=detail,action=action,**metadata))
  receipts=e.read(e.state()/'receipts.json',{'events':[]}).get('events',[])
@@ -30,7 +35,7 @@ def snapshot(mode,project=None):
   card('AGENTS',str(len(agents))+' active processes',' · '.join(sorted(set(agents))) or 'No CLI agent process detected','terminal')
   branch=output(['git','branch','--show-current'],root) if root else ''
   changes=output(['git','status','--porcelain'],root).splitlines() if root else []
-  card('GIT',branch or 'Choose a project',str(len(changes))+' changed paths' if root else 'Registered projects only','project')
+  card('GIT',branch or ('Checkout unavailable' if project and not root else 'Branch unavailable' if root else 'Choose a project'),str(len(changes))+' changed paths' if root else 'Select an available project','project')
   job=latest.get('data',{}).get('job','') if latest else ''
   job_host=latest.get('host','') if latest else ''
   card('LAST RUN',latest.get('data',{}).get('outcome','No receipt') if latest else 'No recorded run',
@@ -66,4 +71,4 @@ def snapshot(mode,project=None):
   card('CAPTURE','Keep an observation','Screenshot, revision and run evidence','capture')
  touch=Path('/sys/bus/i2c/devices/i2c-ELAN9009:00')
  touch_state=('detected' if (touch/'driver').is_symlink() else 'detached') if touch.exists() else 'unknown'
- return {'version':1,'mode':mode,'host':e.machine(),'project':project,'checkout':str(root) if root else '', 'screenpadTouch':touch_state,'projects':[{'id':p['id'],'title':p.get('title',p['id'])} for p in e.projects()],'cards':cards,'note':'On-demand state; missing evidence is not success.'}
+ return {'version':1,'mode':mode,'host':e.machine(),'project':project,'checkout':str(root) if root else '', 'screenpadTouch':touch_state,'projects':[{'id':row['id'],'title':row.get('title',row['id'])} for row in projects],'cards':cards,'note':project_note}

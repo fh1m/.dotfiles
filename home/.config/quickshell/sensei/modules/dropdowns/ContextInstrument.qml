@@ -154,7 +154,7 @@ Item {
              text: modelData.name
              enabled: modelData.target === "microphone" ? !!Audio.source?.audio
                  : modelData.target.startsWith("volume-") ? !!Audio.sink?.audio
-                 : modelData.target === "preflight" ? !!ShellState.instrumentProject && !worker.running : true
+                 : modelData.target === "preflight" ? root.currentContent && !!root.snapshot.checkout && !worker.running : true
              glyph: modelData.glyph
              onActivated: {
                  const target = modelData.target;
@@ -267,7 +267,10 @@ Item {
          }
      }
  }
- DeskComboBox {visible:ShellState.instrumentMode!=="drawing";width:parent.width;model:[{id:"",title:"Choose a registered project"}].concat(root.snapshot.projects);textRole:"title";currentIndex:Math.max(0,model.findIndex(p=>p.id===ShellState.instrumentProject));onActivated:ShellState.instrumentProject=model[currentIndex].id}
+ DeskComboBox {visible:ShellState.instrumentMode!=="drawing";width:parent.width;model:[{id:"",title:"Choose a registered project"}]
+     .concat(ShellState.instrumentProject && !root.snapshot.projects.some(p=>p.id===ShellState.instrumentProject)
+             ? [{id:ShellState.instrumentProject,title:"Unavailable saved project"}] : [])
+     .concat(root.snapshot.projects);textRole:"title";currentIndex:Math.max(0,model.findIndex(p=>p.id===ShellState.instrumentProject));onActivated:ShellState.instrumentProject=model[currentIndex].id}
  Loader {width:parent.width;active:ShellState.instrumentMode==="drawing";visible:active;sourceComponent:Component {DrawingControls {width:parent.width}}}
  Grid {visible:ShellState.instrumentMode!=="drawing";width:parent.width;columns:2;spacing:8
   Repeater {model:root.currentContent ? root.snapshot.cards : []
