@@ -1,0 +1,14 @@
+home/.config/quickshell/sensei/modules/dropdowns/Dropdowns.qml
+  h_1ca8e7af6ccb12 170-172,405,408
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8c3c98f242e970f24de013de25024fa29730762a",
+  "prompts": {},
+  "humans": {
+    "h_1ca8e7af6ccb12": {
+      "author": "fh1m <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
