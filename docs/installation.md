@@ -113,7 +113,13 @@ The examples under `system/usr/local/libexec` and `system/etc/sudoers.d` support
 
 `system/etc/systemd/system/sensei-usb-audit.socket` and its service expose the optional restricted USB ownership audit. Read the Python helper and socket permissions before activating. User-space USB inventory/history works separately; privileged process visibility is an optional depth feature.
 
-On the UX581GV, `system/etc/systemd/system/disabletouchpad_second.service` detaches the unused ScreenPad touchscreen at the I²C driver. It replaces the earlier HID-only unbind that left hundreds of interrupts per second. Install and enable it only on a machine with `i2c-ELAN9009:00`, and only if ScreenPad touch/stylus input is intentionally disabled. The ScreenPad display and brightness driver remain independent. `sudo systemctl stop disabletouchpad_second.service` rebinds the touch controller when needed.
+### Arete ScreenPad Plus
+
+Open or hide the full-display command center with **Super+Ctrl+I** or the Console button on the lower bar. It remembers its mode and selected project. Fullscreen apps on the ScreenPad temporarily take priority. The main display remains available for independent popups.
+
+The UX581GV uses the kernel's ELAN9009 digitizer for the lower display. The Hyprland configuration maps it to `DP-2`. The installed udev rule ignores the OLED digitizer. The console distinguishes **Touch detected** from **Touch off**. Detection confirms a bound driver, while accurate taps, swipes and wake behavior require physical testing.
+
+If the lower digitizer produces sustained activity while untouched, `sudo systemctl start disabletouchpad_second.service` detaches that controller for the current boot. `sudo systemctl stop disabletouchpad_second.service` rebinds it. Keep that unit disabled at boot when testing touchscreen support. The display and its separate brightness controls stay available in either state.
 
 ### Qt theme provider on rolling releases
 
@@ -124,5 +130,3 @@ python3 scripts/build-qt-theme.py
 ```
 
 Run on each host after a Qt minor upgrade. It pins upstream, retains its ABI guard, preserves the previous provider, and installs no system libraries. Hyprland/environment.d select this path and the shared qt5ct compatibility key. [Compatibility evidence and rollback](digital-den/ZONDO.md).
-
-On Arete, the ScreenPad Plus uses the native ELAN9009 digitizer mapped to DP-2. The touchscreen ignore rule applies only to the OLED digitizer. Leave the optional ScreenPad unbind service disabled for touch. If the idle interrupt issue returns, start that service to detach the lower controller; stopping it rebinds the controller.
