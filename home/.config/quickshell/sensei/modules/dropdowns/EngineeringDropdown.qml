@@ -22,6 +22,14 @@ DropdownFrame {
  property string operation:""
  property string operationHost:""
  property var deferred:[]
+ property string displayedJob: ""
+ IpcHandler {
+     enabled: root.active && !root.instrument
+     target: "engineering-view-" + root.outputName
+     function state(): string {
+         return JSON.stringify({host: root.targetHost, job: root.displayedJob, loading: worker.running});
+     }
+ }
  readonly property var origin:ShellState.screens.find(s=>s.name===root.outputName)||ShellState.screens[0]
  function request(args,verb){if(worker.running)return;operation=verb;operationHost=targetHost;worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-actions","--host",targetHost].concat(args);worker.running=true;}
  function refresh() {
@@ -30,6 +38,10 @@ DropdownFrame {
          return;
      }
      if (ShellState.engineeringSelectedHost) {
+         if (ShellState.engineeringSelectedJob) {
+             page = 0;
+             displayedJob = "";
+         }
          targetHost = ShellState.engineeringSelectedHost;
          ShellState.engineeringSelectedHost = "";
      }
@@ -49,7 +61,7 @@ DropdownFrame {
  readonly property bool active:root.instrument?ShellState.instrumentPinned&&ShellState.instrumentKind==="engineering":ShellState.dropdown==="engineering"&&ShellState.dropdownOriginScreen===root.outputName
  onActiveChanged:if(active)refresh()
  Timer {interval:3000;repeat:true;running:root.active&&root.healthy&&(root.snapshot.jobs||[]).some(j=>["queued","running"].includes(j.state));onTriggered:root.refresh()}
- Process {id:worker;onExited:if(root.deferred.length){const next=root.deferred;root.deferred=[];root.request(next,"run");}else if(root.needsRefresh){root.needsRefresh=false;root.refresh();}stdout:StdioCollector {onStreamFinished:{try{if(root.operationHost!==root.targetHost){root.deferred=[];root.prepared={};root.needsRefresh=true;return;}const row=JSON.parse(text);if(row.error){root.healthy=false;root.report=row.error;root.prepared={};return;}if(root.operation==="overview"){root.healthy=true;root.updatedAt=Date.now();root.snapshot=row;if(root.instrument&&ShellState.instrumentProject)root.projectIndex=Math.max(0,row.projects.findIndex(p=>p.id===ShellState.instrumentProject));root.projectIndex=Math.min(root.projectIndex,Math.max(0,row.projects.length-1));if(!ShellState.engineeringSelectedHost&&ShellState.engineeringSelectedJob){root.deferred=["run","job.logs","--params",JSON.stringify({id:ShellState.engineeringSelectedJob})];ShellState.engineeringSelectedJob="";}}else if(root.operation==="prepare"){if(row.confirmation){root.prepared=row;root.report="Review the exact operation:\n"+JSON.stringify(row.plan,null,2);}else root.deferred=["run",row.plan.action,"--params",JSON.stringify(row.plan.params)];}else{root.report=JSON.stringify(row,null,2);root.prepared={};root.needsRefresh=true;}}catch(e){root.report="Invalid or unavailable backend response";}}}}
+ Process {id:worker;onExited:if(root.deferred.length){const next=root.deferred;root.deferred=[];root.request(next,"run");}else if(root.needsRefresh){root.needsRefresh=false;root.refresh();}stdout:StdioCollector {onStreamFinished:{try{if(root.operationHost!==root.targetHost){root.deferred=[];root.prepared={};root.needsRefresh=true;return;}const row=JSON.parse(text);if(row.error){root.healthy=false;root.report=row.error;root.prepared={};return;}if(root.operation==="overview"){root.healthy=true;root.updatedAt=Date.now();root.snapshot=row;if(root.instrument&&ShellState.instrumentProject)root.projectIndex=Math.max(0,row.projects.findIndex(p=>p.id===ShellState.instrumentProject));root.projectIndex=Math.min(root.projectIndex,Math.max(0,row.projects.length-1));if(!ShellState.engineeringSelectedHost&&ShellState.engineeringSelectedJob){root.deferred=["run","job.logs","--params",JSON.stringify({id:ShellState.engineeringSelectedJob})];ShellState.engineeringSelectedJob="";}}else if(root.operation==="prepare"){if(row.confirmation){root.prepared=row;root.report="Review the exact operation:\n"+JSON.stringify(row.plan,null,2);}else root.deferred=["run",row.plan.action,"--params",JSON.stringify(row.plan.params)];}else{if(typeof row.text==="string"&&typeof row.id==="string"){root.displayedJob=row.id;root.report="Job "+row.id+" · "+root.targetHost+(row.truncated?" · Log shortened":"")+"\n"+row.text;}else root.report=JSON.stringify(row,null,2);root.prepared={};root.needsRefresh=true;}}catch(e){root.report="Invalid or unavailable backend response";}}}}
  ScrollView {id:engineeringScroll;width:parent.width;height:Math.max(200,Math.min(engineeringBody.implicitHeight,680,(root.origin?.height??1080)-170));contentWidth:availableWidth;contentHeight:engineeringBody.implicitHeight;clip:true
  Column {id:engineeringBody;width:engineeringScroll.availableWidth;spacing:10
   Row {width:parent.width;spacing:8
