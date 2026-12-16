@@ -359,15 +359,16 @@ def sync_status():
         p=Path(f['path']);disk=shutil.disk_usage(p if p.exists() else p.parent)
         result.append({'label':f['label'],'path':str(p),'exists':p.exists(),'freeGiB':round(disk.free/2**30,1),'floorGiB':f.get('floorGiB',20)})
     api=[]
-    if cfg.get('folders') and service('syncthing')=='active':
+    sync_service=service('syncthing')
+    if result and sync_service=='active':
         from urllib.parse import urlencode
         for f in cfg['folders']:
             d=sync_api('GET','db/status?'+urlencode({'folder':f['id']}))
             api.append({'label':f['label'],'state':d.get('state'),'neededFiles':d.get('needFiles'),
                         'neededBytes':d.get('needBytes'),'localFiles':d.get('localFiles'),
                         'pullErrors':d.get('pullErrors',0)})
-    return {'folders':result,'service':service('syncthing'),'completion':api,
-            'healthy':service('syncthing')=='active' and all(row['state']=='idle' and row['pullErrors']==0 and row['neededFiles']==0 for row in api),
+    return {'folders':result,'service':sync_service,'completion':api,'healthScope':'local folders',
+            'healthy':bool(api) and all(row['state']=='idle' and row['pullErrors']==0 and row['neededFiles']==0 for row in api),
             'contentPolicy':'Personal files mirrored; Git repositories and application state use separate handoffs.'}
 
 

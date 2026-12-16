@@ -45,3 +45,14 @@ def test_sync_health_requires_known_complete_error_free_state(tmp_path, monkeypa
     result = den.sync_status()
     assert result['healthy'] is healthy
     assert result['completion'][0]['pullErrors'] == errors
+
+
+def test_running_syncthing_without_configured_folders_has_no_verified_health(monkeypatch):
+    monkeypatch.setattr(den, 'read', lambda path: {})
+    monkeypatch.setattr(den, 'service', lambda name: 'active')
+
+    result = den.sync_status()
+
+    assert result['completion'] == []
+    assert result['healthy'] is False
+    assert result['healthScope'] == 'local folders'
