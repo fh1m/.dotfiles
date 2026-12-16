@@ -107,10 +107,13 @@ Item {
          width: Math.min(implicitWidth + 24, heading.width * 0.40)
          anchors.verticalCenter: parent.verticalCenter
          elide: Text.ElideRight
-         text: (Power.onBattery ? "BATTERY" : "AC") + "  /  " + Power.profileName.toUpperCase()
-             + "    ·    HOMIE " + (Den.online ? "ONLINE" : "UNAVAILABLE")
-             + (root.snapshot.screenpadTouch === "detached" ? "    ·    TOUCH OFF"
-                : root.snapshot.screenpadTouch === "detected" ? "    ·    TOUCH DETECTED" : "")
+         readonly property string touchLabel: root.snapshot.screenpadTouch === "detached" ? "TOUCH OFF"
+             : root.snapshot.screenpadTouch === "detected" ? "TOUCH DETECTED" : ""
+         readonly property string powerLabel: (Power.onBattery ? "BATTERY" : "AC") + " / " + Power.profileName.toUpperCase()
+         text: (heading.width < 1100
+             ? [touchLabel, powerLabel]
+             : [touchLabel, powerLabel, "HOMIE " + (Den.online ? "ONLINE" : "UNAVAILABLE")])
+             .filter(label => label !== "").join("    ·    ")
          color: root.snapshot.screenpadTouch === "detached" ? Theme.semanticAmber : Theme.paperMuted
          font.family: Appearance.font.telemetry
          font.pixelSize: 13
