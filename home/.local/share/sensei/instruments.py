@@ -14,7 +14,7 @@ def snapshot(mode,project=None):
  p=e.project(project) if project else None
  root=e.checkout(p) if p else None
  cards=[]
- def card(title,value,detail='',action=''):cards.append(dict(title=title,value=str(value),detail=detail,action=action))
+ def card(title,value,detail='',action='',**metadata):cards.append(dict(title=title,value=str(value),detail=detail,action=action,**metadata))
  receipts=e.read(e.state()/'receipts.json',{'events':[]}).get('events',[])
  latest=next((r for r in reversed(receipts) if r.get('kind')=='job.completed' and (not project or r.get('project')==project)),None)
  if mode=='coding':
@@ -31,7 +31,11 @@ def snapshot(mode,project=None):
   branch=output(['git','branch','--show-current'],root) if root else ''
   changes=output(['git','status','--porcelain'],root).splitlines() if root else []
   card('GIT',branch or 'Choose a project',str(len(changes))+' changed paths' if root else 'Registered projects only','project')
-  card('LAST RUN',latest.get('data',{}).get('outcome','No receipt') if latest else 'No recorded run',latest.get('data',{}).get('job','') if latest else 'No success inferred','engineering')
+  job=latest.get('data',{}).get('job','') if latest else ''
+  job_host=latest.get('host','') if latest else ''
+  card('LAST RUN',latest.get('data',{}).get('outcome','No receipt') if latest else 'No recorded run',
+       job or 'No success inferred','job-log' if job and job_host in ('arete','homie') else 'engineering',
+       job=job,host=job_host)
   trees=output(['git','worktree','list','--porcelain'],root) if root else ''
   card('WORKTREES',sum(l.startswith('worktree ') for l in trees.splitlines()) if root else '—',str(len(sessions))+' tmux sessions · '+(p.get('title',project) if p else 'Choose a project'),'project')
  elif mode=='drawing':
@@ -60,4 +64,4 @@ def snapshot(mode,project=None):
    except sqlite3.Error:pass
   card('AGENDA',str(count)+' open tasks' if count is not None else 'Tasks & reviews','Source-owned calendar; no duplicate task records','calendar')
   card('CAPTURE','Keep an observation','Screenshot, revision and run evidence','capture')
- return {'version':1,'mode':mode,'host':e.machine(),'project':project,'projects':[{'id':p['id'],'title':p.get('title',p['id'])} for p in e.projects()],'cards':cards,'note':'On-demand state; missing evidence is not success.'}
+ return {'version':1,'mode':mode,'host':e.machine(),'project':project,'checkout':str(root) if root else '', 'projects':[{'id':p['id'],'title':p.get('title',p['id'])} for p in e.projects()],'cards':cards,'note':'On-demand state; missing evidence is not success.'}

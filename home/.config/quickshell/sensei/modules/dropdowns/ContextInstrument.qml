@@ -64,6 +64,26 @@ Item {
  readonly property bool currentContent: contentKey === contextKey
  property var snapshot:({cards:[],projects:[]});property string error:"";property string operation:"snapshot"
  function refresh(){if(worker.running){pendingRefresh=true;return;}operation="snapshot";requestKey=contextKey;worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-instrument",ShellState.instrumentMode].concat(ShellState.instrumentProject?["--project",ShellState.instrumentProject]:[]);worker.running=true;}
+ function openProject() {
+     const picker = Quickshell.env("HOME") + "/.local/bin/sensei-project-picker";
+     if (root.currentContent && root.snapshot.checkout)
+         Quickshell.execDetached([picker, "--open", root.snapshot.checkout]);
+     else
+         Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/sensei-terminal",
+                                  "--title", "Project navigator", "-e", picker]);
+ }
+ function activateReadout(card) {
+     if (card.action === "job-log" && ["arete", "homie"].includes(card.host)
+             && /^[A-Za-z0-9-]{1,60}$/.test(card.job)) {
+         ShellState.engineeringSelectedHost = card.host;
+         ShellState.engineeringSelectedJob = card.job;
+         ShellState.openDropdownOn("engineering", MachineProfile.primaryOutput);
+     } else if (card.action === "project") {
+         openProject();
+     } else {
+         act(card.action);
+     }
+ }
  function act(name){if(name==="preflight"&&ShellState.instrumentProject){if(worker.running)return;operation="preflight";requestKey=contextKey;worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-actions","run","project.preflight","--params",JSON.stringify({project:ShellState.instrumentProject})];worker.running=true;return;}if(name==="den"){ShellState.systemPage=5;ShellState.openDropdown("system");}else if(name==="calendar")ShellState.openDropdown("calendar");else if(name==="terminal")Quickshell.execDetached([Quickshell.env("HOME")+"/.local/bin/sensei-terminal"]);else {ShellState.engineeringSelectedAction=name==="preflight"?"project.preflight":name==="capture"?"evidence.capture":"";ShellState.openDropdown("engineering");}}
  Row {
      id: heading
@@ -119,7 +139,7 @@ Item {
          model: ShellState.instrumentMode === "normal"
              ? [{name:"Sound",target:"sound",glyph:"\uf028"},{name:"Displays",target:"displays",glyph:"\uf108"},{name:Audio.micMuted?"Unmute mic":"Mute mic",target:"microphone",glyph:"\uf130"},{name:"Den",target:"system",glyph:"\uf0c1"},{name:"Volume −",target:"volume-down",glyph:"\uf027"},{name:"Volume +",target:"volume-up",glyph:"\uf028"}]
              : ShellState.instrumentMode === "coding"
-             ? [{name:"Projects",target:"projects",glyph:"\uf07b"},{name:"Jobs",target:"engineering",glyph:"\uf135"},{name:"Terminal",target:"terminal",glyph:"\uf120"}]
+             ? [{name:root.currentContent&&root.snapshot.checkout?"Resume project":"Projects",target:"projects",glyph:"\uf07b"},{name:"Jobs",target:"engineering",glyph:"\uf135"},{name:"Terminal",target:"terminal",glyph:"\uf120"}]
              : ShellState.instrumentMode === "simulation"
              ? [{name:"Preflight",target:"preflight",glyph:"\uf135"},{name:"Jobs & experiments",target:"engineering",glyph:"\uf0ae"},{name:"Containers",target:"docker",glyph:"\uf308"}]
              : ShellState.instrumentMode === "hardware"
@@ -137,7 +157,7 @@ Item {
              onActivated: {
                  const target = modelData.target;
                  if (target === "projects")
-                     Quickshell.execDetached([Quickshell.env("HOME")+"/.local/bin/sensei-terminal", "--title", "Project navigator", "-e", Quickshell.env("HOME")+"/.local/bin/sensei-project-picker"]);
+                     root.openProject();
                  else if (target === "terminal")
                      root.act("terminal");
                  else if (target === "oasis")
@@ -246,11 +266,11 @@ Item {
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: modelData.title
-    Accessible.onPressAction: root.act(modelData.action)
-    Keys.onReturnPressed: root.act(modelData.action)
-    Keys.onSpacePressed: root.act(modelData.action)
+    Accessible.onPressAction: root.activateReadout(modelData)
+    Keys.onReturnPressed: root.activateReadout(modelData)
+    Keys.onSpacePressed: root.activateReadout(modelData)
     HoverHandler {id:cardHover;cursorShape:Qt.PointingHandCursor}
-    TapHandler {gesturePolicy:TapHandler.DragThreshold;onTapped:root.act(parent.modelData.action)}
+    TapHandler {gesturePolicy:TapHandler.DragThreshold;onTapped:root.activateReadout(parent.modelData)}
    }
   }
  }
