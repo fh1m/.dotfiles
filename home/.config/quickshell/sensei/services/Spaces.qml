@@ -52,7 +52,7 @@ Singleton {
     property bool observerConnected:false
     readonly property bool observerRunning:sessionEvents.running&&observerConnected
     // Counts, workspace membership, focus output and geometry—not app titles.
-    readonly property var snapshotEvents:["workspace","workspacev2","focusedmon","monitorremoved","monitoradded","monitoraddedv2","createworkspace","createworkspacev2","destroyworkspace","destroyworkspacev2","moveworkspace","moveworkspacev2","renameworkspace","activespecial","activespecialv2","openwindow","closewindow","movewindow","movewindowv2","togglegroup","moveintogroup","moveoutofgroup","configreloaded"]
+    readonly property var snapshotEvents:["fullscreen","workspace","workspacev2","focusedmon","monitorremoved","monitoradded","monitoraddedv2","createworkspace","createworkspacev2","destroyworkspace","destroyworkspacev2","moveworkspace","moveworkspacev2","renameworkspace","activespecial","activespecialv2","openwindow","closewindow","movewindow","movewindowv2","togglegroup","moveintogroup","moveoutofgroup","configreloaded"]
     readonly property var observedGeometry:Quickshell.screens.map(s=>[s.name,s.x,s.y,s.width,s.height,s.devicePixelRatio])
     onObservedGeometryChanged:if(outputSettle)outputSettle.restart()
     function refreshOutputs():void {if(outputScan.running){outputRefreshPending=true;return;}outputScanCount++;outputScan.running=true;}
@@ -61,6 +61,14 @@ Singleton {
     Process {id:outputScan;command:[Quickshell.env("HOME")+"/.local/bin/sensei-workspace-state"]
         stdout:StdioCollector {onStreamFinished:{try{const data=JSON.parse(text);if(Array.isArray(data.monitors)&&Array.isArray(data.clients)){root.clientsState=data.clients;root.outputState=data.monitors;}}catch(e){console.warn("Workspace monitor snapshot unavailable");}}}
         onExited:if(root.outputRefreshPending){root.outputRefreshPending=false;Qt.callLater(()=>root.refreshOutputs());}
+    }
+    function hasFullscreenOn(output: string): bool {
+        const monitor = outputState.find(row => row.name === output);
+        if (!monitor) return false;
+        const workspace = monitor.specialWorkspace?.id || monitor.activeWorkspace?.id;
+        return clientsState.some(client => client.monitor === monitor.id
+            && client.workspace?.id === workspace && client.mapped && !client.hidden
+            && (Number(client.fullscreen) & 2) !== 0);
     }
     readonly property var mainMonitor: outputState.find(m=>m.name===MachineProfile.primaryOutput) ?? outputState[0] ?? null
     readonly property var monitorIpc: mainMonitor
