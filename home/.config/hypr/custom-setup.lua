@@ -312,6 +312,9 @@ local user_monitors = os.getenv("HOME") .. "/.config/hypr/monitors-user.lua"
 local user_file = io.open(user_monitors,"r")
 if user_file then user_file:close(); dofile(user_monitors) end
 
+-- ScreenPad Plus digitizer. Keep the OLED and trackpad policies independent.
+hl.device({ name = "elan9009:00-04f3:29a1", output = "DP-2" })
+
 -- Engineering actions: same reviewed backend as launcher and ScreenPad.
 hl.bind("SUPER + CTRL + I", hl.dsp.exec_cmd("qs -c sensei ipc call instrument toggle"))
 hl.bind("SUPER + CTRL + E", hl.dsp.exec_cmd("qs -c sensei ipc call dropdown open engineering"))
