@@ -5,33 +5,88 @@ import Quickshell.Io
 import qs.components
 import qs.config
 import qs.services
-DropdownFrame {
- id:root;title:"Arete / ScreenPad";katakana:"";implicitWidth:752
+Item {
+ id: root
+ implicitWidth: 752
+ implicitHeight: maximumBodyHeight + 78
+ Rectangle {
+     anchors.fill: parent
+     gradient: Gradient {
+         orientation: Gradient.Horizontal
+         GradientStop { position: 0; color: Theme.alpha(Theme.signalRed, 0.08) }
+         GradientStop { position: 0.55; color: Theme.ink }
+         GradientStop { position: 1; color: Theme.alpha(Theme.signalRed, 0.045) }
+     }
+ }
+ component ConsoleKey: AbstractButton {
+     id: key
+     property string glyph: ""
+     property bool selected: false
+     signal activated()
+     implicitHeight: 58
+     hoverEnabled: true
+     onClicked: activated()
+     background: Rectangle {
+         color: key.down || key.selected || key.hovered || key.visualFocus ? Theme.surfaceTwo : "transparent"
+         radius: 9
+         Behavior on color { ColorAnimation { duration: Theme.reducedMotion ? 0 : 110 } }
+         Rectangle {
+             anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+             width: key.selected ? parent.width * 0.60 : 0
+             height: 2; radius: 1
+             color: Theme.signalRed
+             Behavior on width { NumberAnimation { duration: Theme.reducedMotion ? 0 : 160; easing.type: Easing.OutCubic } }
+         }
+     }
+     contentItem: Row {
+         spacing: 12
+         Text { anchors.verticalCenter: parent.verticalCenter; text:key.glyph; color:Theme.signalRed; font.family:Appearance.font.icons; font.pixelSize:21 }
+         Text { anchors.verticalCenter: parent.verticalCenter; text:key.text; color:Theme.text; font.family:Appearance.font.barUi; font.pixelSize:16 }
+     }
+     leftPadding: 14
+ }
  property real maximumBodyHeight:380
  property bool pendingRefresh:false
  property var snapshot:({cards:[],projects:[]});property string error:"";property string operation:"snapshot"
  function refresh(){if(worker.running){pendingRefresh=true;return;}operation="snapshot";worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-instrument",ShellState.instrumentMode].concat(ShellState.instrumentProject?["--project",ShellState.instrumentProject]:[]);worker.running=true;}
  function act(name){if(name==="preflight"&&ShellState.instrumentProject){if(worker.running)return;operation="preflight";worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-actions","run","project.preflight","--params",JSON.stringify({project:ShellState.instrumentProject})];worker.running=true;return;}if(name==="den"){ShellState.systemPage=5;ShellState.openDropdown("system");}else if(name==="calendar")ShellState.openDropdown("calendar");else if(name==="terminal")Quickshell.execDetached([Quickshell.env("HOME")+"/.local/bin/sensei-terminal"]);else {ShellState.engineeringSelectedAction=name==="preflight"?"project.preflight":name==="capture"?"evidence.capture":"";ShellState.openDropdown("engineering");}}
- headerRight: ControlTile {
-     directTouch: true;
-     implicitWidth: 112
-     implicitHeight: 48
-     label: "Hide"
-     glyph: "\uf00d"
-     onActivated: ShellState.releaseInstrument()
+ Row {
+     id: heading
+     anchors { top: parent.top; left: parent.left; right: parent.right; margins: 20 }
+     height: 52
+     Column {
+         width: Math.max(0, parent.width - hideKey.width - statusLine.width - 24)
+         Text { text: "ARETE  /  SCREENPAD"; color: Theme.signalRed; font.family: Appearance.font.accent; font.pixelSize: 13 }
+         Text { text: "Command center"; color: Theme.text; font.family: Appearance.font.heading; font.pixelSize: 25 }
+     }
+     Text {
+         id: statusLine
+         width: Math.min(implicitWidth + 24, heading.width * 0.40)
+         anchors.verticalCenter: parent.verticalCenter
+         elide: Text.ElideRight
+         text: (Power.onBattery ? "BATTERY" : "AC") + "  /  " + Power.profileName.toUpperCase()
+             + "    ·    HOMIE " + (Den.online ? "ONLINE" : "UNAVAILABLE")
+         color: Theme.paperMuted
+         font.family: Appearance.font.telemetry
+         font.pixelSize: 13
+     }
+     ConsoleKey { id: hideKey; width: 116; text: "Hide"; glyph: "\uf00d"; onActivated: ShellState.releaseInstrument() }
  }
  Component.onCompleted:refresh()
  Connections {target:ShellState;function onInstrumentModeChanged(){root.refresh();}function onInstrumentProjectChanged(){root.refresh();}}
- ScrollView {width:parent.width;height:Math.min(contextBody.implicitHeight,root.maximumBodyHeight);contentWidth:availableWidth;clip:true
+ ScrollView {
+     anchors { top: heading.bottom; bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin:20; rightMargin:20; bottomMargin:12 }
+     contentWidth: availableWidth
+     contentHeight: contextBody.implicitHeight
+     clip: true
  Column {id:contextBody;width:parent.width;spacing:12
  Row {width:parent.width;spacing:8
   Repeater {model:["normal","simulation","coding","hardware","drawing"]
-   ControlTile {
-     directTouch: true;
+   ConsoleKey {
        required property string modelData
        implicitWidth:(parent.width-32)/5
-       implicitHeight:48
-       label:({normal:"System",coding:"Dev",simulation:"Simulation",hardware:"Hardware",drawing:"Focus"})[modelData]
+       implicitHeight:56
+       text:({normal:"System",coding:"Dev",simulation:"Simulation",hardware:"Hardware",drawing:"Focus"})[modelData]
        glyph:({normal:"\uf013",coding:"\uf120",simulation:"\uf135",hardware:"\uf287",drawing:"\uf044"})[modelData]
        selected: ShellState.instrumentMode === modelData
        onActivated: ShellState.instrumentMode = modelData
@@ -49,12 +104,11 @@ DropdownFrame {
              : ShellState.instrumentMode === "coding"
              ? [{name:"Projects",target:"projects",glyph:"\uf07b"},{name:"Jobs",target:"engineering",glyph:"\uf135"},{name:"Terminal",target:"terminal",glyph:"\uf120"}]
              : [{name:"Noesis",target:"oasis",glyph:"\uf02d"},{name:"Agenda",target:"calendar",glyph:"\uf073"},{name:"Media",target:"spotify",glyph:"\uf001"}]
-         ControlTile {
-     directTouch: true;
+         ConsoleKey {
              required property var modelData
              implicitWidth: (parent.width - (modeActions.count - 1) * 8) / modeActions.count
-             implicitHeight: 48
-             label: modelData.name
+             implicitHeight: 56
+             text: modelData.name
              enabled: modelData.target !== "microphone" || !!Audio.source?.audio
              glyph: modelData.glyph
              onActivated: {
@@ -91,9 +145,19 @@ DropdownFrame {
              spacing: 4
              Text { text:modelData.label; color:Theme.paperMuted; font.family:Appearance.font.accent; font.pixelSize:12 }
              Text { text:Math.round(modelData.value)+"%"; color:Theme.text; font.family:Appearance.font.telemetry; font.pixelSize:30 }
-             Rectangle {
-                 width: parent.width; height:4; radius:2; color:Theme.rule
-                 Rectangle { width:parent.width*Math.max(0,Math.min(1,modelData.value/100));height:parent.height;radius:2;color:Theme.signalRed }
+             Row {
+                 width: parent.width
+                 spacing: 3
+                 Repeater {
+                     model: 24
+                     Rectangle {
+                         required property int index
+                         width: Math.max(1, (parent.width - 69) / 24)
+                         height: 11
+                         radius: 2
+                         color: index < Math.round(modelData.value / 100 * 24) ? Theme.signalRed : Theme.rule
+                     }
+                 }
              }
              Text { width:parent.width; elide:Text.ElideRight; textFormat:Text.PlainText; text:modelData.detail; color:Theme.paperMuted; font.family:Appearance.font.reading; font.pixelSize:12 }
          }
@@ -102,20 +166,39 @@ DropdownFrame {
          width: (parent.width - 90) / 4
          spacing: 4
          readonly property var samples: SysInfo.netRxHistory
-         readonly property real peak: Math.max(1, ...samples)
-         Text { text:"NETWORK RX";color:Theme.paperMuted;font.family:Appearance.font.accent;font.pixelSize:12 }
-         Text { text:(SysInfo.netRxRate/1024).toFixed(1)+" KiB/s";color:Theme.text;font.family:Appearance.font.telemetry;font.pixelSize:23 }
-         Row {
-             width:parent.width;height:24;spacing:3
-             Repeater {
-                 model: parent.parent.samples
-                 Rectangle {
-                     required property real modelData
-                     width:Math.max(1,(parent.width-45)/16)
-                     height:Math.max(1,24*modelData/parent.parent.peak)
-                     anchors.bottom:parent.bottom
-                     color:Theme.signalRed
+         readonly property var uploads: SysInfo.netTxHistory
+         Text { text:"NETWORK  /  RX + TX";color:Theme.paperMuted;font.family:Appearance.font.accent;font.pixelSize:12 }
+         Text { text:(SysInfo.netRxRate/1024).toFixed(1)+" ↓   "+(SysInfo.netTxRate/1024).toFixed(1)+" ↑ KiB/s";color:Theme.text;font.family:Appearance.font.telemetry;font.pixelSize:21 }
+         Canvas {
+             width: parent.width; height: 32
+             property var rx: parent.samples
+             property var tx: parent.uploads
+             property color rxColor: Theme.signalRed
+             property color txColor: Theme.paperMuted
+             onRxChanged: requestPaint()
+             onTxChanged: requestPaint()
+             onWidthChanged: requestPaint()
+             onRxColorChanged: requestPaint()
+             onTxColorChanged: requestPaint()
+             onPaint: {
+                 const ctx = getContext("2d");
+                 ctx.clearRect(0, 0, width, height);
+                 const peak = Math.max(1, ...rx, ...tx);
+                 function draw(samples, color) {
+                     if (samples.length < 2) return;
+                     ctx.beginPath();
+                     ctx.strokeStyle = color;
+                     ctx.lineWidth = 2;
+                     for (let i = 0; i < samples.length; ++i) {
+                         const x = 1 + i * (width - 2) / (samples.length - 1);
+                         const y = height - 1 - (height - 2) * samples[i] / peak;
+                         if (i === 0) ctx.moveTo(x, y);
+                         else ctx.lineTo(x, y);
+                     }
+                     ctx.stroke();
                  }
+                 draw(tx, txColor);
+                 draw(rx, rxColor);
              }
          }
      }
@@ -124,20 +207,25 @@ DropdownFrame {
  Loader {width:parent.width;active:ShellState.instrumentMode==="drawing";visible:active;sourceComponent:Component {DrawingControls {width:parent.width}}}
  Grid {visible:ShellState.instrumentMode!=="drawing";width:parent.width;columns:2;spacing:8
   Repeater {model:root.snapshot.cards
-   Rectangle {required property var modelData;width:(parent.width-8)/2;height:94;color:Theme.surfaceOne;border.color:Theme.rule;radius:5
+   Rectangle {required property var modelData;width:(parent.width-8)/2;height:82;color:cardHover.hovered||activeFocus?Theme.surfaceOne:"transparent"
+    Rectangle {anchors.bottom:parent.bottom;width:parent.width;height:1;color:Theme.rule}
     Column {anchors.fill:parent;anchors.margins:12;spacing:6
      Text {text:modelData.title;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.body;font.letterSpacing:1;color:Theme.widgetAccent}
      Text {width:parent.width;text:modelData.value;elide:Text.ElideRight;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.section;color:Theme.widgetText}
      Text {width:parent.width;text:modelData.detail;elide:Text.ElideRight;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.body;color:Theme.widgetMuted}
     }
-    HoverHandler {cursorShape:Qt.PointingHandCursor}
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: modelData.title
+    Accessible.onPressAction: root.act(modelData.action)
+    Keys.onReturnPressed: root.act(modelData.action)
+    Keys.onSpacePressed: root.act(modelData.action)
+    HoverHandler {id:cardHover;cursorShape:Qt.PointingHandCursor}
     TapHandler {gesturePolicy:TapHandler.DragThreshold;onTapped:root.act(parent.modelData.action)}
    }
   }
  }
- Row {spacing:8;ControlTile {
-     directTouch: true;implicitWidth:120;label:"Refresh";enabled:!worker.running;onActivated:root.refresh()}ControlTile {
-     directTouch: true;implicitWidth:120;label:"Return";onActivated:ShellState.releaseInstrument()}}
+ Row {spacing:8;ConsoleKey {implicitWidth:120;text:"Refresh";enabled:!worker.running;onActivated:root.refresh()}}
  Text {width:parent.width;text:root.error||root.snapshot.note||"";wrapMode:Text.Wrap;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.body;color:Theme.widgetMuted}
  }
  }

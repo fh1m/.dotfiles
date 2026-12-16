@@ -30,7 +30,7 @@ Variants {
    opacity:status===Loader.Ready?1:0
    Behavior on opacity {NumberAnimation {duration:Theme.reducedMotion?0:150;easing.type:Easing.OutCubic}}
    sourceComponent:ShellState.instrumentKind==="camera"?camera:ShellState.instrumentKind==="context"?context:engineering}
-  Component {id:context;ContextInstrument {width:window.width;fillColor:Theme.ink;maximumBodyHeight:Math.max(160,window.height-90)}}
+  Component {id:context;ContextInstrument {width:window.width;maximumBodyHeight:Math.max(160,window.height-90)}}
  Component {id:camera;CameraDropdown {width:window.width;outputName:window.modelData.name;instrument:true}}
   Component {id:engineering;EngineeringDropdown {width:window.width;outputName:window.modelData.name;instrument:true}}
  }
