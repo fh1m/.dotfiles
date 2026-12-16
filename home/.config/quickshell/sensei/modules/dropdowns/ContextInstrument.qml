@@ -101,7 +101,9 @@ Item {
          elide: Text.ElideRight
          text: (Power.onBattery ? "BATTERY" : "AC") + "  /  " + Power.profileName.toUpperCase()
              + "    ·    HOMIE " + (Den.online ? "ONLINE" : "UNAVAILABLE")
-         color: Theme.paperMuted
+             + (root.snapshot.screenpadTouch === "detached" ? "    ·    TOUCH OFF"
+                : root.snapshot.screenpadTouch === "detected" ? "    ·    TOUCH DETECTED" : "")
+         color: root.snapshot.screenpadTouch === "detached" ? Theme.semanticAmber : Theme.paperMuted
          font.family: Appearance.font.telemetry
          font.pixelSize: 13
      }

@@ -64,4 +64,6 @@ def snapshot(mode,project=None):
    except sqlite3.Error:pass
   card('AGENDA',str(count)+' open tasks' if count is not None else 'Tasks & reviews','Source-owned calendar; no duplicate task records','calendar')
   card('CAPTURE','Keep an observation','Screenshot, revision and run evidence','capture')
- return {'version':1,'mode':mode,'host':e.machine(),'project':project,'checkout':str(root) if root else '', 'projects':[{'id':p['id'],'title':p.get('title',p['id'])} for p in e.projects()],'cards':cards,'note':'On-demand state; missing evidence is not success.'}
+ touch=Path('/sys/bus/i2c/devices/i2c-ELAN9009:00')
+ touch_state=('detected' if (touch/'driver').is_symlink() else 'detached') if touch.exists() else 'unknown'
+ return {'version':1,'mode':mode,'host':e.machine(),'project':project,'checkout':str(root) if root else '', 'screenpadTouch':touch_state,'projects':[{'id':p['id'],'title':p.get('title',p['id'])} for p in e.projects()],'cards':cards,'note':'On-demand state; missing evidence is not success.'}
