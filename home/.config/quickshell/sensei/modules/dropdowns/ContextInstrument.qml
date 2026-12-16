@@ -181,21 +181,34 @@ Item {
      }
  }
  Row {
+     id: telemetry
      width: parent.width
-     spacing: 30
+     spacing: 22
      visible: ShellState.instrumentMode === "normal"
+     readonly property real instrumentWidth: (width - (Power.present ? 4 : 3) * spacing) / (Power.present ? 5 : 4)
+
      Repeater {
-         model: [
-             {label:"CPU",value:SysInfo.cpuPercent,detail:"Processor load"},
-             {label:"RAM",value:SysInfo.memPercent,detail:SysInfo.memUsedGib.toFixed(1)+" GiB in use"},
-             {label:"OUTPUT",value:Audio.volume*100,detail:Audio.muted?"Muted":Audio.deviceName}
-         ]
+         // Keep the delegates alive when a measurement changes.
+         model: Power.present ? ["CPU", "RAM", "OUTPUT", "BATTERY"] : ["CPU", "RAM", "OUTPUT"]
          Column {
-             required property var modelData
-             width: (parent.width - 90) / 4
+             id: gauge
+             required property string modelData
+             readonly property real value: ({
+                 CPU: SysInfo.cpuPercent,
+                 RAM: SysInfo.memPercent,
+                 OUTPUT: Audio.volume * 100,
+                 BATTERY: Power.charge
+             })[modelData]
+             readonly property string caption: ({
+                 CPU: SysInfo.cpuThreads.length + " logical CPUs",
+                 RAM: SysInfo.memUsedGib.toFixed(1) + " / " + SysInfo.memTotalGib.toFixed(1) + " GiB",
+                 OUTPUT: Audio.muted ? "Muted" : Audio.deviceName,
+                 BATTERY: Power.onBattery ? "On battery" : "AC connected"
+             })[modelData]
+             width: telemetry.instrumentWidth
              spacing: 4
-             Text { text:modelData.label; color:Theme.paperMuted; font.family:Appearance.font.accent; font.pixelSize:12 }
-             Text { text:Math.round(modelData.value)+"%"; color:Theme.text; font.family:Appearance.font.telemetry; font.pixelSize:30 }
+             Text { text:gauge.modelData; color:Theme.paperMuted; font.family:Appearance.font.accent; font.pixelSize:12 }
+             Text { text:Math.round(gauge.value)+"%"; color:Theme.text; font.family:Appearance.font.telemetry; font.pixelSize:30 }
              Row {
                  width: parent.width
                  spacing: 3
@@ -206,15 +219,15 @@ Item {
                          width: Math.max(1, (parent.width - 69) / 24)
                          height: 11
                          radius: 2
-                         color: index < Math.round(modelData.value / 100 * 24) ? Theme.signalRed : Theme.rule
+                         color: index < Math.round(gauge.value / 100 * 24) ? Theme.signalRed : Theme.rule
                      }
                  }
              }
-             Text { width:parent.width; elide:Text.ElideRight; textFormat:Text.PlainText; text:modelData.detail; color:Theme.paperMuted; font.family:Appearance.font.reading; font.pixelSize:12 }
+             Text { width:parent.width; elide:Text.ElideRight; textFormat:Text.PlainText; text:gauge.caption; color:Theme.paperMuted; font.family:Appearance.font.reading; font.pixelSize:12 }
          }
      }
      Column {
-         width: (parent.width - 90) / 4
+         width: telemetry.instrumentWidth
          spacing: 4
          readonly property var samples: SysInfo.netRxHistory
          readonly property var uploads: SysInfo.netTxHistory
