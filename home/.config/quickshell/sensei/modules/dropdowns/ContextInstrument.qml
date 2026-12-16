@@ -47,9 +47,24 @@ Item {
  }
  property real maximumBodyHeight:380
  property bool pendingRefresh:false
+ readonly property string contextKey: JSON.stringify([ShellState.instrumentMode,ShellState.instrumentProject])
+ IpcHandler {
+     target: "screenpad-console"
+     function state(): string {
+         return JSON.stringify({
+             mode: ShellState.instrumentMode,
+             presentedMode: root.currentContent ? root.snapshot.mode : null,
+             cards: root.currentContent ? root.snapshot.cards.length : 0,
+             loading: worker.running
+         });
+     }
+ }
+ property string requestKey: ""
+ property string contentKey: ""
+ readonly property bool currentContent: contentKey === contextKey
  property var snapshot:({cards:[],projects:[]});property string error:"";property string operation:"snapshot"
- function refresh(){if(worker.running){pendingRefresh=true;return;}operation="snapshot";worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-instrument",ShellState.instrumentMode].concat(ShellState.instrumentProject?["--project",ShellState.instrumentProject]:[]);worker.running=true;}
- function act(name){if(name==="preflight"&&ShellState.instrumentProject){if(worker.running)return;operation="preflight";worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-actions","run","project.preflight","--params",JSON.stringify({project:ShellState.instrumentProject})];worker.running=true;return;}if(name==="den"){ShellState.systemPage=5;ShellState.openDropdown("system");}else if(name==="calendar")ShellState.openDropdown("calendar");else if(name==="terminal")Quickshell.execDetached([Quickshell.env("HOME")+"/.local/bin/sensei-terminal"]);else {ShellState.engineeringSelectedAction=name==="preflight"?"project.preflight":name==="capture"?"evidence.capture":"";ShellState.openDropdown("engineering");}}
+ function refresh(){if(worker.running){pendingRefresh=true;return;}operation="snapshot";requestKey=contextKey;worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-instrument",ShellState.instrumentMode].concat(ShellState.instrumentProject?["--project",ShellState.instrumentProject]:[]);worker.running=true;}
+ function act(name){if(name==="preflight"&&ShellState.instrumentProject){if(worker.running)return;operation="preflight";requestKey=contextKey;worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-actions","run","project.preflight","--params",JSON.stringify({project:ShellState.instrumentProject})];worker.running=true;return;}if(name==="den"){ShellState.systemPage=5;ShellState.openDropdown("system");}else if(name==="calendar")ShellState.openDropdown("calendar");else if(name==="terminal")Quickshell.execDetached([Quickshell.env("HOME")+"/.local/bin/sensei-terminal"]);else {ShellState.engineeringSelectedAction=name==="preflight"?"project.preflight":name==="capture"?"evidence.capture":"";ShellState.openDropdown("engineering");}}
  Row {
      id: heading
      anchors { top: parent.top; left: parent.left; right: parent.right; margins: 20 }
@@ -73,7 +88,10 @@ Item {
      ConsoleKey { id: hideKey; width: 116; text: "Hide"; glyph: "\uf00d"; onActivated: ShellState.releaseInstrument() }
  }
  Component.onCompleted:refresh()
- Connections {target:ShellState;function onInstrumentModeChanged(){root.refresh();}function onInstrumentProjectChanged(){root.refresh();}}
+ onContextKeyChanged: {
+     error = "";
+     if (worker) Qt.callLater(refresh);
+ }
  ScrollView {
      anchors { top: heading.bottom; bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin:20; rightMargin:20; bottomMargin:12 }
      contentWidth: availableWidth
@@ -217,7 +235,7 @@ Item {
  DeskComboBox {visible:ShellState.instrumentMode!=="drawing";width:parent.width;model:[{id:"",title:"Choose a registered project"}].concat(root.snapshot.projects);textRole:"title";currentIndex:Math.max(0,model.findIndex(p=>p.id===ShellState.instrumentProject));onActivated:ShellState.instrumentProject=model[currentIndex].id}
  Loader {width:parent.width;active:ShellState.instrumentMode==="drawing";visible:active;sourceComponent:Component {DrawingControls {width:parent.width}}}
  Grid {visible:ShellState.instrumentMode!=="drawing";width:parent.width;columns:2;spacing:8
-  Repeater {model:root.snapshot.cards
+  Repeater {model:root.currentContent ? root.snapshot.cards : []
    Rectangle {required property var modelData;width:(parent.width-8)/2;height:82;color:cardHover.hovered||activeFocus?Theme.surfaceOne:"transparent"
     Rectangle {anchors.bottom:parent.bottom;width:parent.width;height:1;color:Theme.rule}
     Column {anchors.fill:parent;anchors.margins:12;spacing:6
@@ -237,9 +255,41 @@ Item {
   }
  }
  Row {spacing:8;ConsoleKey {implicitWidth:120;text:"Refresh";enabled:!worker.running;onActivated:root.refresh()}}
- Text {width:parent.width;text:root.error||root.snapshot.note||"";wrapMode:Text.Wrap;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.body;color:Theme.widgetMuted}
+ Text {width:parent.width;text:root.error||(root.currentContent?root.snapshot.note:"Loading this context…")||"";wrapMode:Text.Wrap;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.body;color:Theme.widgetMuted}
  }
  }
- Process {id:worker;onExited:{if(root.pendingRefresh){root.pendingRefresh=false;Qt.callLater(root.refresh);}}stdout:StdioCollector {onStreamFinished:{try{const d=JSON.parse(text);if(d.error)root.error=d.error;else if(root.operation==="preflight"){root.error=(d.ok?"Preflight passed: ":"Preflight needs attention: ")+(d.checks||[]).map(c=>c.name+" · "+c.detail).join("; ");}else if(d.mode===ShellState.instrumentMode){root.snapshot=d;root.error="";}else root.pendingRefresh=true;}catch(e){root.error="Context unavailable; your project is unchanged.";}}}}
+ Process {
+     id: worker
+     onExited: {
+         if (root.pendingRefresh) {
+             root.pendingRefresh = false;
+             Qt.callLater(root.refresh);
+         }
+     }
+     stdout: StdioCollector {
+         onStreamFinished: {
+             if (root.requestKey !== root.contextKey) {
+                 root.pendingRefresh = true;
+                 return;
+             }
+             try {
+                 const result = JSON.parse(text);
+                 if (result.error) {
+                     root.error = result.error;
+                 } else if (root.operation === "preflight") {
+                     root.error = (result.ok ? "Preflight passed: " : "Preflight needs attention: ")
+                         + (result.checks || []).map(check => check.name + " · " + check.detail).join("; ");
+                 } else {
+                     if (JSON.stringify(result) !== JSON.stringify(root.snapshot))
+                         root.snapshot = result;
+                     root.contentKey = root.requestKey;
+                     root.error = "";
+                 }
+             } catch (error) {
+                 root.error = "Context unavailable; your project is unchanged.";
+             }
+         }
+     }
+ }
  Timer {interval:15000;repeat:true;running:root.visible&&ShellState.instrumentPinned;onTriggered:root.refresh()}
 }
