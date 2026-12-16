@@ -347,7 +347,10 @@ def test_spotify_queue_retains_rows_through_unavailable_snapshots_and_refreshes_
     setup_services(tmp_path, 'SpotifyDesk.qml')
     put(tmp_path, 'services/YouTubeDesk.qml', YOUTUBE_DESK)
     put(tmp_path, 'config/MachineProfile.qml', '''pragma Singleton\nimport QtQuick\nQtObject { property string primaryOutput: "TEST" }\n''')
-    helper(tmp_path, 'sensei-spotify-control', SPOTIFY_CONTROL.replace("'ready':True", "'ready':True,'context':'first'"))
+    control = SPOTIFY_CONTROL.replace("import json, sys", "import json, os, sys").replace(
+        "'ready':True", "'ready':True,'context':'second' if os.path.exists(os.path.expanduser('~/second')) else 'first'"
+    )
+    helper(tmp_path, 'sensei-spotify-control', control)
     helper(tmp_path, 'sensei-spotify', r'''import json, os, sys
 if sys.argv[1]=='queue':
     print(json.dumps({'backend':'headless','context':'second' if os.path.exists(os.path.expanduser('~/second')) else 'first',
@@ -373,7 +376,8 @@ ShellRoot {
             SpotifyDesk.acceptQueue({stale:true,state:"waiting",rows:[]});
             if(SpotifyDesk.queueRows[0]?.id!=="original"){console.error("PROOF_FAIL incomplete response dropped songs");Qt.exit(3);return;}
             root.phase=2;fixture.setText("ready");
-            SpotifyDesk.spotifyState=Object.assign({},SpotifyDesk.spotifyState,{context:"second"});
+        } else if(root.phase===2&&SpotifyDesk.spotifyState.context==="first"){
+            SpotifyDesk.dispatch("status");
         } else if(root.phase===2&&rows[0]?.id==="follow-up"){
             console.log("PROOF_PASS live-queue-context");Qt.quit();
         }
