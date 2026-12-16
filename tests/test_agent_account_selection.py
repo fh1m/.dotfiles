@@ -116,6 +116,10 @@ ShellRoot {
         } else if (root.scenario === "days") {
             if (root.check(shown.account === "default" && shown.days === 7, "old date-range reply replaced the current range")) root.done();
         } else if (root.scenario === "removed") {
+            // Wait for the replacement inventory and its follow-up usage read.
+            // A loaded machine can take longer than the other scenarios' delay.
+            if (CodeDesk.claudeAccounts.accounts?.some(account => account.id === "second")
+                    || CodeDesk.loading) return;
             if (root.check(CodeDesk.claudeAccount === "default" && shown.account === "default", "removed account remained selected or displayed")) root.done();
         } else if (root.scenario === "provider") {
             if (root.check(CodeDesk.provider === 0 && !shown.account, "hidden provider received a late account reply")) root.done();
