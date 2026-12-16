@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Hold the seat's short power-key inhibitor; no shutdown authority or polling."""
 import signal
-import threading
 import os
 import ctypes
 import fcntl
 import dbus
-stop=threading.Event()
-for sig in (signal.SIGTERM,signal.SIGINT):signal.signal(sig,lambda *_:stop.set())
+# The kernel closes the inhibitor FD on SIGTERM. A Python signal handler
+# must not acquire a threading lock while an interrupted handler holds it.
+signal.signal(signal.SIGTERM, signal.SIG_DFL)
 parent=os.getppid()
 # A crashed/restarted shell must not leave a login1 inhibitor behind.
 if ctypes.CDLL(None,use_errno=True).prctl(1,signal.SIGTERM,0,0,0)!=0:
@@ -19,7 +19,8 @@ except BlockingIOError:raise SystemExit(0)
 bus=dbus.SystemBus()
 manager=dbus.Interface(bus.get_object('org.freedesktop.login1','/org/freedesktop/login1'),'org.freedesktop.login1.Manager')
 fd=manager.Inhibit('handle-power-key','Sensei','Physical power key opens session choices','block').take()
-try:stop.wait()
+try:
+ while True:
+  signal.pause()
 finally:
- import os
  os.close(fd)
