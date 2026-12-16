@@ -149,7 +149,7 @@ Singleton {
     // A moving bar surface can force both Intel-driven screens to composite at
     // full rate. Keep readings live, but spend animation frames only while the
     // bar or an overlay is being used. Music playback itself is unaffected.
-    readonly property bool ambientMotion: !DesktopTools.quiet && (barHovered || dropdown !== "" || deckVisible || pickerOpen || launcherOpen || powerOpen || shortcutsOpen)
+    readonly property bool ambientMotion: !Theme.reducedMotion && !DesktopTools.quiet && (barHovered || dropdown !== "" || deckVisible || pickerOpen || launcherOpen || powerOpen || shortcutsOpen)
 
     // **Where each bar readout is, published by the readouts themselves.**
     // `dropdown open <name>` used to hang every panel at a fixed x in the
