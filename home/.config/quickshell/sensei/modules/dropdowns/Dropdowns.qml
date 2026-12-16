@@ -406,7 +406,18 @@ Variants {
                 width: parent.width
                 height: popup.chromeHeight
                 color: popup.glassChrome ? Theme.alpha(Theme.surfaceOne, 0.78) : Theme.surfaceOne
+                Text {
+                    anchors.right: pinButton.left
+                    anchors.rightMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: popup.sticky
+                    text: "Pinned"
+                    color: Theme.paperMuted
+                    font.family: Appearance.font.accent
+                    font.pixelSize: Appearance.size.katakana
+                }
                 ToolButton {
+                    id: pinButton
                     anchors.right: parent.right
                     anchors.rightMargin: 5
                     anchors.verticalCenter: parent.verticalCenter
