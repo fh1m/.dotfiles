@@ -13,7 +13,7 @@ Variants {
     PanelWindow {
         id: bar
         required property ShellScreen modelData
-        IpcHandler {target:"bar-controls-"+bar.modelData.name;function expand(value:string):void {bar.readoutsOpen=value==="on";}function state():string {return JSON.stringify({expanded:bar.readoutsOpen,sound:{x:soundButton.mapToItem(bar.contentItem,soundButton.width/2,soundButton.height/2).x,y:soundButton.mapToItem(bar.contentItem,soundButton.width/2,soundButton.height/2).y}});}}
+        IpcHandler {target:"bar-controls-"+bar.modelData.name;function expand(value:string):void {bar.readoutsOpen=value==="on";}function state():string {return JSON.stringify({expanded:bar.readoutsOpen,clock:{x:clock.x,width:clock.width,visible:clock.visible,left:clock.leftLimit,right:clock.rightLimit},sound:{x:soundButton.mapToItem(bar.contentItem,soundButton.width/2,soundButton.height/2).x,y:soundButton.mapToItem(bar.contentItem,soundButton.width/2,soundButton.height/2).y}});}}
         screen: modelData
         color: "transparent"
         implicitHeight: Appearance.metrics.barHeight
@@ -44,13 +44,17 @@ Variants {
         }
         BarClock {
             id: clock
-            anchors.centerIn: parent
+            readonly property real leftLimit: identity.x + identity.width + 16
+            readonly property real rightLimit: controls.x - 12
+            visible: rightLimit - leftLimit >= width
+            x: Math.max(leftLimit, Math.min((bar.width - width) / 2, rightLimit - width))
+            anchors.verticalCenter: parent.verticalCenter
         }
         SpotifyButton {
             anchors.left: identity.right
             anchors.leftMargin: 8
             height: bar.height
-            width: Math.max(0, Math.min(implicitWidth, clock.x - x - 16))
+            width: Math.max(0, Math.min(implicitWidth, (clock.visible ? clock.x : controls.x) - x - 16))
             anchors.verticalCenter: parent.verticalCenter
         }
 

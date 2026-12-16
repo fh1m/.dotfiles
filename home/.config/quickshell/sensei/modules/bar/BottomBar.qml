@@ -22,7 +22,7 @@ Variants {
         Component.onCompleted: {outputName=modelData.name;if(utilityRail||outputName==="DP-2"||MachineProfile.desktop)ShellState.bottomBarWindow = bar;registerEdge();}
         Component.onDestruction: {if(ShellState.bottomBarWindow===bar)ShellState.bottomBarWindow=null;ShellState.registerBar(registration,null);ShellState.setBarHover(outputName+":rail",outputName,false);}
         required property ShellScreen modelData
-        IpcHandler {target:"bar-controls-bottom-"+bar.outputName;function expand(side:string,value:string):void {if(side==="left")bar.archiveOpen=value==="on";else if(side==="right")bar.machineOpen=value==="on";}function state():string {return JSON.stringify({left:bar.archiveOpen,right:bar.machineOpen,top:bar.topEdge,display:{x:displayButton.mapToItem(bar.contentItem,displayButton.width/2,displayButton.height/2).x,y:displayButton.mapToItem(bar.contentItem,displayButton.width/2,displayButton.height/2).y}});}}
+        IpcHandler {target:"bar-controls-bottom-"+bar.outputName;function expand(side:string,value:string):void {if(side==="left")bar.archiveOpen=value==="on";else if(side==="right")bar.machineOpen=value==="on";}function state():string {return JSON.stringify({left:bar.archiveOpen,right:bar.machineOpen,top:bar.topEdge,navigation:{x:navigation.x,width:navigation.width,visible:navigation.fits,left:navigation.leftLimit,right:navigation.rightLimit,compact:workspaces.compact},display:{x:displayButton.mapToItem(bar.contentItem,displayButton.width/2,displayButton.height/2).x,y:displayButton.mapToItem(bar.contentItem,displayButton.width/2,displayButton.height/2).y}});}}
         readonly property bool utilityRail:ShellState.dockedRails&&MachineProfile.role(outputName)==='lower'
         readonly property bool external: !utilityRail&&ShellState.externalScreens.some(s=>s.name===outputName)
         HoverHandler {onHoveredChanged:ShellState.setBarHover(bar.outputName+":rail",bar.outputName,hovered)}
@@ -67,10 +67,28 @@ Variants {
         }
         Row {
             id: navigation
-            anchors.centerIn: parent
+            readonly property real leftLimit: (meters.visible ? meters.x + meters.width
+                : outputLabel.visible ? outputLabel.x + outputLabel.width : 0) + 10
+            readonly property real rightLimit: machineControls.x - 10
+            readonly property real availableWidth: rightLimit - leftLimit
+            readonly property real slotCount: workspaces.monitorSlots.length
+            readonly property real fullWorkspaceWidth: slotCount * Appearance.metrics.workspaceWidth
+                + Math.max(0, slotCount - 1) * workspaces.itemSpacing + 6
+            readonly property bool fits: availableWidth >= width
+            opacity: fits ? 1 : 0
+            enabled: fits
+            x: Math.max(leftLimit, Math.min((bar.width - width) / 2, rightLimit - width))
+            anchors.verticalCenter: parent.verticalCenter
             spacing: 10
-            PageMarker { output:bar.outputName;anchors.verticalCenter: parent.verticalCenter }
-            Workspaces { id: workspaces;railOutput:bar.outputName;output:bar.external?bar.outputName:Spaces.mainMonitor?.name??bar.outputName;compact:bar.external&&bar.width<1500;anchors.verticalCenter: parent.verticalCenter }
+            PageMarker { id: pageMarker; output:bar.outputName;anchors.verticalCenter: parent.verticalCenter }
+            Workspaces {
+                id: workspaces
+                railOutput: bar.outputName
+                output: bar.external ? bar.outputName : Spaces.mainMonitor?.name ?? bar.outputName
+                compact: (bar.external && bar.width < 1500)
+                    || navigation.availableWidth < navigation.fullWorkspaceWidth + pageMarker.implicitWidth + navigation.spacing
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
 
         Row {
