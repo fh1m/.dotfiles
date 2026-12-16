@@ -31,7 +31,12 @@ ShellRoot {
         function focus(name: string): void {if(name===root.focusedOutput)return;root.focusedOutput=name;if(name)root.showFocusCue();}
         function pulse(name: string, x: real, y: real): void {
             root.output=name; root.px=x; root.py=y; root.active=true;
-            motion.restart(); expiry.restart();
+            motion.stop();
+            if (root.reducedMotion)
+                root.phase = 0.20;
+            else
+                motion.start();
+            expiry.restart();
         }
     }
     NumberAnimation { id: motion; target: root; property: "phase"; from: 0; to: 1; duration: 850; easing.type: Easing.OutCubic }
