@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import qs.config
 import qs.services
 Variants {
- model:ShellState.instrumentPinned?ShellState.screens.filter(s=>MachineProfile.role(s.name)==="screenpad"):[]
+ model:ShellState.instrumentPinned&&!ShellState.locked?ShellState.screens.filter(s=>MachineProfile.role(s.name)==="screenpad"):[]
  PanelWindow {
   id:window;required property ShellScreen modelData;screen:modelData
   function reserveConsole(shown):void {
