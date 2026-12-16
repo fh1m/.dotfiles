@@ -91,9 +91,9 @@ Variants {
         // -- only the visible panel inside it grows and shrinks. Reconfiguring
         // the layer every frame is exactly what made the height animation
         // stutter; see implicitHeight below.
-        // Allocate an approximate surface immediately while a heavy QML view
-        // compiles asynchronously. Before this, Loader.Ready gated the *whole*
-        // popup: measured cold opens took 0.5–1.2 s to show any response.
+        // Estimate geometry while QML loads. Keep the surface unmapped until
+        // the loader is ready and its height has settled, so it opens without
+        // an empty frame or a jump during the reveal.
         readonly property real loadingHeight: {
             if (bottomPanel) return 490;
             switch (current) {
