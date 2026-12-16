@@ -15,7 +15,7 @@ Variants {
         required property ShellScreen modelData
 
         readonly property bool shown: ShellState.launcherOpen
-        readonly property bool frosted: Quickshell.env("SENSEI_LAUNCHER_BLUR") === "1" && !Theme.reducedMotion
+        readonly property bool frosted: Quickshell.env("SENSEI_LAUNCHER_BLUR") !== "0" && !Theme.reducedMotion
         property Region cardBlurRegion: Region { item: panel }
         BackgroundEffect.blurRegion: shown && frosted ? cardBlurRegion : null
 
