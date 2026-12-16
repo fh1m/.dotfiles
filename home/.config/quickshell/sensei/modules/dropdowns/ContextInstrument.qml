@@ -40,8 +40,16 @@ Item {
      }
      contentItem: Row {
          spacing: 12
-         Text { anchors.verticalCenter: parent.verticalCenter; text:key.glyph; color:Theme.signalRed; font.family:Appearance.font.icons; font.pixelSize:21 }
-         Text { anchors.verticalCenter: parent.verticalCenter; text:key.text; color:Theme.text; font.family:Appearance.font.barUi; font.pixelSize:16 }
+         Text { id: keyIcon; anchors.verticalCenter: parent.verticalCenter; text:key.glyph; color:Theme.signalRed; font.family:Appearance.font.icons; font.pixelSize:21 }
+         Text {
+             width: Math.max(0, parent.width - keyIcon.width - parent.spacing)
+             anchors.verticalCenter: parent.verticalCenter
+             elide: Text.ElideRight
+             text: key.text
+             color: Theme.text
+             font.family: Appearance.font.barUi
+             font.pixelSize: 16
+         }
      }
      leftPadding: 14
  }
@@ -133,9 +141,11 @@ Item {
    }
   }
  }
- Row {
+ Grid {
+     id: actionGrid
      width: parent.width
      spacing: 8
+     columns: Math.min(Math.max(1, modeActions.count), Math.max(1, Math.floor((width + spacing) / 176)))
      Repeater {
          id: modeActions
          model: ShellState.instrumentMode === "normal"
@@ -149,7 +159,7 @@ Item {
              : [{name:"Noesis",target:"oasis",glyph:"\uf02d"},{name:"Agenda",target:"calendar",glyph:"\uf073"},{name:"Media",target:"spotify",glyph:"\uf001"}]
          ConsoleKey {
              required property var modelData
-             implicitWidth: (parent.width - (modeActions.count - 1) * 8) / modeActions.count
+             implicitWidth: (actionGrid.width - (actionGrid.columns - 1) * actionGrid.spacing) / actionGrid.columns
              implicitHeight: 56
              text: modelData.name
              enabled: modelData.target === "microphone" ? !!Audio.source?.audio
