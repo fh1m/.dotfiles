@@ -13,6 +13,7 @@ DropdownFrame {
  function refresh(){if(worker.running){pendingRefresh=true;return;}operation="snapshot";worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-instrument",ShellState.instrumentMode].concat(ShellState.instrumentProject?["--project",ShellState.instrumentProject]:[]);worker.running=true;}
  function act(name){if(name==="preflight"&&ShellState.instrumentProject){if(worker.running)return;operation="preflight";worker.command=[Quickshell.env("HOME")+"/.local/bin/sensei-actions","run","project.preflight","--params",JSON.stringify({project:ShellState.instrumentProject})];worker.running=true;return;}if(name==="den"){ShellState.systemPage=5;ShellState.openDropdown("system");}else if(name==="calendar")ShellState.openDropdown("calendar");else if(name==="terminal")Quickshell.execDetached([Quickshell.env("HOME")+"/.local/bin/sensei-terminal"]);else {ShellState.engineeringSelectedAction=name==="preflight"?"project.preflight":name==="capture"?"evidence.capture":"";ShellState.openDropdown("engineering");}}
  headerRight: ControlTile {
+     directTouch: true;
      implicitWidth: 112
      implicitHeight: 48
      label: "Hide"
@@ -26,6 +27,7 @@ DropdownFrame {
  Row {width:parent.width;spacing:8
   Repeater {model:["normal","simulation","coding","hardware","drawing"]
    ControlTile {
+     directTouch: true;
        required property string modelData
        implicitWidth:(parent.width-32)/5
        implicitHeight:48
@@ -48,6 +50,7 @@ DropdownFrame {
              ? [{name:"Projects",target:"projects",glyph:"\uf07b"},{name:"Jobs",target:"engineering",glyph:"\uf135"},{name:"Terminal",target:"terminal",glyph:"\uf120"}]
              : [{name:"Noesis",target:"oasis",glyph:"\uf02d"},{name:"Agenda",target:"calendar",glyph:"\uf073"},{name:"Media",target:"spotify",glyph:"\uf001"}]
          ControlTile {
+     directTouch: true;
              required property var modelData
              implicitWidth: (parent.width - (modeActions.count - 1) * 8) / modeActions.count
              implicitHeight: 48
@@ -127,11 +130,14 @@ DropdownFrame {
      Text {width:parent.width;text:modelData.value;elide:Text.ElideRight;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.section;color:Theme.widgetText}
      Text {width:parent.width;text:modelData.detail;elide:Text.ElideRight;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.body;color:Theme.widgetMuted}
     }
-    MouseArea {anchors.fill:parent;cursorShape:Qt.PointingHandCursor;onClicked:root.act(parent.modelData.action)}
+    HoverHandler {cursorShape:Qt.PointingHandCursor}
+    TapHandler {gesturePolicy:TapHandler.DragThreshold;onTapped:root.act(parent.modelData.action)}
    }
   }
  }
- Row {spacing:8;ControlTile {implicitWidth:120;label:"Refresh";enabled:!worker.running;onActivated:root.refresh()}ControlTile {implicitWidth:120;label:"Return";onActivated:ShellState.releaseInstrument()}}
+ Row {spacing:8;ControlTile {
+     directTouch: true;implicitWidth:120;label:"Refresh";enabled:!worker.running;onActivated:root.refresh()}ControlTile {
+     directTouch: true;implicitWidth:120;label:"Return";onActivated:ShellState.releaseInstrument()}}
  Text {width:parent.width;text:root.error||root.snapshot.note||"";wrapMode:Text.Wrap;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.body;color:Theme.widgetMuted}
  }
  }
