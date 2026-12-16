@@ -20,6 +20,18 @@ ShellRoot {
     FileView {path:Quickshell.env("HOME")+"/.config/sensei-den/companion.json";watchChanges:true;printErrors:false;onFileChanged:reload();onLoaded:{try{const p=JSON.parse(text());root.focusDimming=false;root.focusMarker=p.focusMarker!==false;root.reducedMotion=p.reducedMotion===true;}catch(e){}}}
     property string output: ""
     property string focusedOutput: ""
+    // Restore the daemon's last ownership decision when QML hot reloads.
+    FileView {
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/sensei-den-cursor-owner.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const owner = JSON.parse(text());
+                if (owner.version === 1)
+                    root.focusedOutput = owner.owned === true && typeof owner.output === "string" ? owner.output : "";
+            } catch (error) {}
+        }
+    }
     property real px: 0
     property real py: 0
     property bool active: false
