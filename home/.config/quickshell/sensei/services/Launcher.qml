@@ -110,7 +110,7 @@ Singleton {
             for (const project of projects) {
                 const points = Math.max(score(project.title, term), score(project.id, term));
                 if (points >= 0)
-                    found.push({kind: "project", name: project.title, tag: "RESUME",
+                    found.push({kind: "project", name: project.title, tag: "PROJECT",
                                 points: points, path: project.locations[MachineProfile.host]});
             }
             return found.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));

@@ -129,7 +129,7 @@ Item {
         NrLabel {
             anchors.verticalCenter: parent.verticalCenter
             color: Theme.accent
-            text: "EXEC"
+            text: root.result.kind === "project" ? "RESUME" : "EXEC"
         }
 
         Keycap {
