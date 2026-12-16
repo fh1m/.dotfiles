@@ -156,6 +156,11 @@ while :; do
         printf 'Compositor session ended; stopping this shell supervisor.\n' >> "$logdir/shell.log"
         exit 0
     fi
+    # Rotate only between child processes so Quickshell never writes into an
+    # archived log. Keep the previous launch history available for diagnosis.
+    if [ "$(stat -c %s "$logdir/shell.log" 2>/dev/null || printf 0)" -ge 8388608 ]; then
+        mv -f -- "$logdir/shell.log" "$logdir/shell.log.1"
+    fi
     # Re-check after Qt updates or a completed local rebuild, not just at login.
     if ! select_runtime; then
         sleep 5
