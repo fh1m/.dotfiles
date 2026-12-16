@@ -243,7 +243,14 @@ Singleton {
         instrumentKind = "context";
         instrumentPinned = true;
     }
-    function releaseInstrument():void {instrumentPinned=false;if(dropdown===""&&instrumentPrevious.name)openDropdownOn(instrumentPrevious.name,instrumentPrevious.output);}
+    function releaseInstrument(): void {
+        if (!instrumentPinned) return;
+        const previous = instrumentPrevious;
+        instrumentPrevious = {name: "", output: ""};
+        instrumentPinned = false;
+        if (dropdown === "" && previous.name)
+            openDropdownOn(previous.name, previous.output);
+    }
     function openDropdown(name: string): void {
         openDropdownOn(name,barHovered&&hoveredBarOutput?hoveredBarOutput:focusedScreenName());
     }
