@@ -233,6 +233,16 @@ Singleton {
         const pad=screens.find(s=>MachineProfile.role(s.name)==="screenpad");if(!pad)return;
         instrumentPrevious={name:dropdown,output:dropdownOriginScreen};instrumentKind=kind||"engineering";instrumentPinned=true;dropdown="";
     }
+    function toggleScreenpadConsole(): void {
+        if (instrumentPinned) {
+            releaseInstrument();
+            return;
+        }
+        if (!screens.some(screen => MachineProfile.role(screen.name) === "screenpad")) return;
+        instrumentPrevious = {name: "", output: ""};
+        instrumentKind = "context";
+        instrumentPinned = true;
+    }
     function releaseInstrument():void {instrumentPinned=false;if(dropdown===""&&instrumentPrevious.name)openDropdownOn(instrumentPrevious.name,instrumentPrevious.output);}
     function openDropdown(name: string): void {
         openDropdownOn(name,barHovered&&hoveredBarOutput?hoveredBarOutput:focusedScreenName());

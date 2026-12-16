@@ -96,6 +96,29 @@ Variants {
             spacing: 3
             RailFold { visible:!bar.external; expanded: bar.machineOpen; opensRight: false; onToggled: bar.machineOpen = !bar.machineOpen; anchors.verticalCenter: parent.verticalCenter }
             ArchiveButton { visible:!bar.external; condensed: !bar.machineOpen; target: "oasis"; label: "Noesis"; detail:LearningBridge.NoesisBridge.activeVault?"Build · understand":"Choose a vault"; glyph: "\uf02d"; anchors.verticalCenter: parent.verticalCenter }
+            Item {
+                id: consoleButton
+                visible: !bar.external && MachineProfile.role(bar.outputName) === "screenpad"
+                width: 48
+                height: 38
+                anchors.verticalCenter: parent.verticalCenter
+                Accessible.role: Accessible.Button
+                Accessible.name: "ScreenPad console"
+                activeFocusOnTab: true
+                Accessible.onPressAction: ShellState.toggleScreenpadConsole()
+                Keys.onReturnPressed: ShellState.toggleScreenpadConsole()
+                Keys.onSpacePressed: ShellState.toggleScreenpadConsole()
+                BarSurface {
+                    anchors.fill: parent
+                    grouped: true
+                    selected: ShellState.instrumentPinned
+                    hovered: consoleHover.hovered
+                    pressed: consoleTap.pressed
+                }
+                BarIcon { anchors.centerIn: parent; glyph: "\uf120"; ink: Theme.signalRed }
+                HoverHandler { id: consoleHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { id: consoleTap; onTapped: ShellState.toggleScreenpadConsole() }
+            }
             CameraButton {visible:!bar.external&&Cameras.available;anchors.verticalCenter:parent.verticalCenter}
             UsbBadge { visible:!bar.external; condensed: !bar.machineOpen; anchors.verticalCenter: parent.verticalCenter }
             SimLaunchpad { visible:!bar.external; condensed: !bar.machineOpen; anchors.verticalCenter: parent.verticalCenter }

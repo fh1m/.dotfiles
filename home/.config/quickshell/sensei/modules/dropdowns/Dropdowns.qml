@@ -9,14 +9,8 @@ import qs.components
 import qs.config
 import qs.services
 
-// The layer the bar dropdowns live on. The surface is sized to the panel and
-// nothing more. `sensei-popup` is not blurred (home/.config/hypr/custom-setup.lua
-// sets `blur = false`), but that is one setting: a theme that turns blur on
-// would frost whatever a full-screen surface covers, so the surface stays
-// panel-sized. It anchors top-left with a
-// zero exclusive zone, which puts its origin on the bar's, and slides down from
-// under the bar in QML — Hyprland's own layer animation is off for this
-// namespace, see external/hypr-sensei.lua.
+// The panel-sized surface anchors to the invoking bar. Content handles the
+// reveal in QML; supported widgets request compositor blur after settling.
 Variants {
     id: dropdowns
     property var pins: ({})
@@ -167,9 +161,11 @@ Variants {
 
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "sensei-popup"
-        readonly property bool glassChrome: current === "system" && Quickshell.env("SENSEI_LAUNCHER_BLUR") !== "0"
-        property Region chromeBlurRegion: Region { item: chrome }
-        BackgroundEffect.blurRegion: visible && glassChrome && reveal >= 0.99 ? chromeBlurRegion : null
+        readonly property bool glassCard: ["system", "sound", "calendar", "displays"].includes(current)
+            && Quickshell.env("SENSEI_LAUNCHER_BLUR") !== "0"
+        readonly property color cardFill: glassCard ? Theme.alpha(Theme.ink, 0.88) : Theme.widgetGlass
+        property Region cardBlurRegion: Region { item: holder }
+        BackgroundEffect.blurRegion: visible && glassCard && reveal >= 0.99 ? cardBlurRegion : null
         // OnDemand plus the focus grab below: the grab hands the surface the
         // keyboard while it is up, so Escape and the passphrase field get keys
         // without the surface stealing them from everything else.
@@ -405,7 +401,7 @@ Variants {
                 id: chrome
                 width: parent.width
                 height: popup.chromeHeight
-                color: popup.glassChrome ? Theme.alpha(Theme.surfaceOne, 0.78) : Theme.surfaceOne
+                color: popup.glassCard ? Theme.alpha(Theme.surfaceOne, 0.82) : Theme.surfaceOne
                 Text {
                     anchors.right: pinButton.left
                     anchors.rightMargin: 6
@@ -550,21 +546,21 @@ Variants {
             Component {id:controllerPanel;ControllerDropdown {width:holder.width}}
             Component { id: radioPanel; RadioDropdown { width:holder.width;hostWindow:popup } }
             Component { id: spotifyPanel; SpotifyDropdown { width: holder.width;hostWindow:popup;outputName:popup.outputScreen?.name||"" } }
-            Component { id: soundPanel; SoundDropdown { width: holder.width } }
+            Component { id: soundPanel; SoundDropdown { width: holder.width; fillColor: popup.cardFill } }
             Component { id: notificationsPanel; NotificationCenter { width: holder.width } }
             Component { id: weatherPanel; WeatherDropdown { width: holder.width } }
-            Component { id: calendarPanel; CalendarDropdown { width: holder.width } }
+            Component { id: calendarPanel; CalendarDropdown { width: holder.width; fillColor: popup.cardFill } }
             Component {id:externalDisplayPanel;ExternalDisplayDropdown {width:holder.width}}
             Component {id:ethernetPanel;EthernetDropdown {width:holder.width}}
             Component {id:engineeringPanel;EngineeringDropdown {width:holder.width;outputName:popup.outputScreen.name}}
             Component {id:zondoPanel;ZondoWorkspace {width:holder.width;opened:popup.requestedHere && popup.current === "zondo"}}
             Component {id:cameraPanel;CameraDropdown {width:holder.width;outputName:popup.outputScreen.name}}
-            Component { id: displaysPanel; DisplayWallpapers { width: holder.width } }
+            Component { id: displaysPanel; DisplayWallpapers { width: holder.width; fillColor: popup.cardFill } }
             Component { id: monitorPanel; MonitorDropdown { width: holder.width } }
             Component { id: clipboardPanel; ClipboardDropdown { width: holder.width } }
             Component {
                 id: systemPanel
-                SystemDropdown { width: holder.width }
+                SystemDropdown { width: holder.width; fillColor: popup.cardFill }
             }
 
             Component {

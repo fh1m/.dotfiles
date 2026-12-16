@@ -295,6 +295,7 @@ Scope {
     readonly property bool codeOpen: CodeDesk.opened
     IpcHandler {target:"story-view";function state():string{return JSON.stringify({native:StoryWallpapers.nativePlayback,outputs:StoryWallpapers.outputs,views:StoryWallpapers.views,reduced:StoryWallpapers.reduced});}}
     IpcHandler {target:"instrument";
+        function toggle():void{ShellState.toggleScreenpadConsole();}
         function open(mode:string):void{if(["normal","simulation","coding","hardware","drawing"].includes(mode)){ShellState.instrumentMode=mode;ShellState.pinInstrument("context");}}
         function close():void{ShellState.releaseInstrument();}
         function state():string{return JSON.stringify({pinned:ShellState.instrumentPinned,mode:ShellState.instrumentMode,project:ShellState.instrumentProject});}

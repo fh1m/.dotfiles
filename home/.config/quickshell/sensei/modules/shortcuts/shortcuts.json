@@ -1,5 +1,11 @@
 [
   {
+    "key": "Super+Ctrl+I",
+    "title": "ScreenPad console",
+    "group": "Digital Den",
+    "detail": "Show or hide the ScreenPad instrument dock"
+  },
+  {
     "key": "Ctrl twice",
     "title": "Locate the cursor",
     "group": "Digital Den",

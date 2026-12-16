@@ -313,6 +313,7 @@ local user_file = io.open(user_monitors,"r")
 if user_file then user_file:close(); dofile(user_monitors) end
 
 -- Engineering actions: same reviewed backend as launcher and ScreenPad.
+hl.bind("SUPER + CTRL + I", hl.dsp.exec_cmd("qs -c sensei ipc call instrument toggle"))
 hl.bind("SUPER + CTRL + E", hl.dsp.exec_cmd("qs -c sensei ipc call dropdown open engineering"))
 
 -- Pen-first capture; native scratch and typed learning capture remain distinct.
