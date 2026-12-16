@@ -56,7 +56,7 @@ def resolve(value, data):
     raise SystemExit(f'Project not found or name ambiguous: {value}')
 
 
-def open_project(path, data):
+def open_project(path, data, *, resume=False):
     if not Path(path).is_dir():
         raise SystemExit(f'Project unavailable: {path}')
     data['recent'] = [path] + [p for p in data['recent'] if p != path][:29]
@@ -64,8 +64,26 @@ def open_project(path, data):
     inside = bool(os.environ.get('TMUX'))
     daily = '' if inside else subprocess.check_output(
         [str(HOME / '.local/bin/sensei-tmux'), '--daily-name'], text=True, timeout=8).strip()
-    command = ['tmux', 'new-window'] + ([] if inside else ['-t', daily + ':']) + ['-c', path, '-n', Path(path).name[:24]]
-    subprocess.run(command, check=True)
+    target = [] if inside else ['-t', '=' + daily + ':']
+    pane = None
+    if resume:
+        panes = subprocess.check_output(
+            ['tmux', 'list-panes', '-s', *target, '-F', '#{pane_id}\t#{pane_current_path}'],
+            text=True, timeout=5,
+        )
+        for line in panes.splitlines():
+            identifier, separator, directory = line.partition('\t')
+            if separator and directory == path:
+                pane = identifier
+                break
+    if pane:
+        subprocess.run(['tmux', 'select-window', '-t', pane], check=True, timeout=5)
+        subprocess.run(['tmux', 'select-pane', '-t', pane], check=True, timeout=5)
+    else:
+        subprocess.run(
+            ['tmux', 'new-window', *target, '-c', path, '-n', Path(path).name[:24]],
+            check=True, timeout=5,
+        )
     if not inside:
         subprocess.Popen([str(HOME / '.local/bin/sensei-terminal'), '--title', Path(path).name,
                           '-e', 'tmux', 'attach-session', '-t', '=' + daily], start_new_session=True,
@@ -118,12 +136,12 @@ def main():
         path = resolve(sys.argv[2], data)
         data['saved'] = [p for p in data['saved'] if p != path]
         write(data)
-    elif command == '--open' and len(sys.argv) > 2:
-        open_project(resolve(sys.argv[2], data), data)
+    elif command in ('--open', '--resume') and len(sys.argv) > 2:
+        open_project(resolve(sys.argv[2], data), data, resume=command == '--resume')
     elif command == '--pick':
         picker(data)
     else:
-        raise SystemExit('Usage: sensei-project-picker [--pick|--list|--add PATH|--remove PATH|--open PATH/NAME]')
+        raise SystemExit('Usage: sensei-project-picker [--pick|--list|--add PATH|--remove PATH|--open PATH/NAME|--resume PATH/NAME]')
 
 
 if __name__ == '__main__':

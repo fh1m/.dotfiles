@@ -75,7 +75,7 @@ Item {
  function openProject() {
      const picker = Quickshell.env("HOME") + "/.local/bin/sensei-project-picker";
      if (root.currentContent && root.snapshot.checkout)
-         Quickshell.execDetached([picker, "--open", root.snapshot.checkout]);
+         Quickshell.execDetached([picker, "--resume", root.snapshot.checkout]);
      else
          Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/sensei-terminal",
                                   "--title", "Project navigator", "-e", picker]);
