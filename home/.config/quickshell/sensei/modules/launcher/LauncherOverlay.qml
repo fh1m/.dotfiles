@@ -5,9 +5,7 @@ import qs.components
 import qs.config
 import qs.services
 
-// EXEC //: centred over the desktop, which the `sensei-overlay` blur rule
-// blurs for us -- a full-screen surface is exactly what that rule wants here,
-// unlike the deck, which has a terminal showing through it.
+// The full-screen surface handles dismissal. Blur can be scoped to the card.
 Variants {
     model: ShellState.overlayScreens
 
@@ -17,6 +15,9 @@ Variants {
         required property ShellScreen modelData
 
         readonly property bool shown: ShellState.launcherOpen
+        readonly property bool frosted: Quickshell.env("SENSEI_LAUNCHER_BLUR") === "1" && !Theme.reducedMotion
+        property Region cardBlurRegion: Region { item: panel }
+        BackgroundEffect.blurRegion: shown && frosted ? cardBlurRegion : null
 
         screen: modelData
         color: "transparent"
@@ -71,7 +72,7 @@ Variants {
             height: header.height + search.height + list.height + footer.height + 2
 
             chamfer: Theme.radiusPanel
-            fillColor: Theme.ink
+            fillColor: overlay.frosted ? Theme.alpha(Theme.ink, 0.86) : Theme.ink
             borderColor: Theme.rule
 
             // Swallows clicks so they do not reach the dismiss layer behind.

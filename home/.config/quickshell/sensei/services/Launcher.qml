@@ -16,6 +16,29 @@ Singleton {
 
     property var engineeringActions:({})
     Process {id:engineeringCatalog;command:[Quickshell.env("HOME")+"/.local/bin/sensei-actions","list"];stdout:StdioCollector {onStreamFinished:{try{root.engineeringActions=JSON.parse(text).actions||{};}catch(e){}}}}
+    property var projects: []
+    Process {
+        id: projectCatalog
+        command: [Quickshell.env("HOME") + "/.local/bin/sensei-actions", "projects"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const rows = JSON.parse(text);
+                    root.projects = rows.filter(row => typeof row.locations?.[MachineProfile.host] === "string");
+                } catch (error) {
+                    root.projects = [];
+                }
+            }
+        }
+    }
+    Component.onCompleted: if (ShellState.launcherOpen) projectCatalog.running = true
+    Connections {
+        target: ShellState
+        function onLauncherOpenChanged(): void {
+            if (ShellState.launcherOpen && !projectCatalog.running)
+                projectCatalog.running = true;
+        }
+    }
     property string query: ""
     property int selected: 0
 
@@ -81,6 +104,17 @@ Singleton {
     readonly property var matched: {
         const needle = query.trim();
         const found = [];
+        const projectQuery = /^projects?(?:\s+(.*))?$/i.exec(needle);
+        if (projectQuery) {
+            const term = projectQuery[1] ?? "";
+            for (const project of projects) {
+                const points = Math.max(score(project.title, term), score(project.id, term));
+                if (points >= 0)
+                    found.push({kind: "project", name: project.title, tag: "RESUME",
+                                points: points, path: project.locations[MachineProfile.host]});
+            }
+            return found.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+        }
 
         for (const entry of DesktopEntries.applications?.values ?? []) {
             if (entry.noDisplay)
@@ -138,6 +172,13 @@ Singleton {
         const chosen = results[selected];
         if (!chosen)
             return;
+        if (chosen.kind === "project") {
+            Deck.leave();
+            close();
+            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/sensei-dev",
+                                     "open", "--", chosen.path]);
+            return;
+        }
         if(chosen.kind==="engineering"){close();ShellState.engineeringSelectedAction=chosen.action;ShellState.openDropdown("engineering");return;}
         if (chosen.kind === "profile") {
             Theme.apply(chosen.profile);
