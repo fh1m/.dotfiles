@@ -1,0 +1,14 @@
+home/.config/quickshell/sensei/modules/launcher/LauncherOverlay.qml
+  h_1ca8e7af6ccb12 18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "adbdce8a70f7ca9f38360a4829d06beeb21e9daa",
+  "prompts": {},
+  "humans": {
+    "h_1ca8e7af6ccb12": {
+      "author": "fh1m <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
