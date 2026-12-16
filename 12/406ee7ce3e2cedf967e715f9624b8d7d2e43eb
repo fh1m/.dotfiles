@@ -1,0 +1,14 @@
+pc/den/cursor-ui/shell.qml
+  h_1ca8e7af6ccb12 34-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "12406ee7ce3e2cedf967e715f9624b8d7d2e43eb",
+  "prompts": {},
+  "humans": {
+    "h_1ca8e7af6ccb12": {
+      "author": "fh1m <132839265+fh1m@users.noreply.github.com>"
+    }
+  }
+}
