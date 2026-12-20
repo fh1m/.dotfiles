@@ -44,12 +44,14 @@ Singleton {
         const path = displays[external ? primary : output]?.file;
         const selected = path ? Paths.url(path) : profileImage;
         const scene = String(displayed);
-        if (!scene.endsWith("/night-dive-mangroves.jpg") && !scene.endsWith("/night-dive-dock.jpg"))
+        if (!/\/night-dive-(mangroves|survey|dock|screenpad|surface)\.jpg$/.test(scene))
             return selected;
+
         const folder = scene.slice(0, scene.lastIndexOf("/") + 1);
-        if (external) return folder + "night-dive-survey.jpg";
-        if (output === primary && MachineProfile.desktop) return folder + "night-dive-dock.jpg";
-        return selected;
+        if (MachineProfile.desktop)
+            return folder + (output === primary ? "night-dive-surface.jpg" : "night-dive-dock.jpg");
+        if (MachineProfile.role(output) === "screenpad") return folder + "night-dive-screenpad.jpg";
+        return folder + (output === primary ? "night-dive-survey.jpg" : "night-dive-mangroves.jpg");
     }
     function displayMode(output: string): int { const name=ShellState.isExternalOutput(output)?MachineProfile.primaryOutput:output;return displays[name]?.mode ?? Image.PreserveAspectCrop; }
     // Arrow-key changes and rotations share one serialized palette writer.
@@ -61,7 +63,7 @@ Singleton {
     }
     Timer { id:paletteDelay; interval:150; onTriggered:{
         if (!root.palettePending || paletteWriter.running || Theme.previewProfile) return;
-        const source=String(root.displayed);
+        const source=String(root.displaySource(MachineProfile.primaryOutput));
         if (!source.startsWith("file:///")) return;
         root.palettePending=false;
         paletteWriter.command=[`${Paths.home}/.local/bin/sensei-palette`,decodeURIComponent(source.slice(7))];
@@ -72,6 +74,7 @@ Singleton {
     Connections { target:Hyprland; function onRawEvent(event){if(event.name==="configreloaded")root.updatePalette();} }
     onLoadedChanged: updatePalette()
     onDisplayedChanged: updatePalette()
+    Connections { target:MachineProfile; function onFactsChanged(){root.updatePalette()} }
     function setDisplay(output: string, path: string, mode: int): void { const next=Object.assign({},displays); next[output]={file:path,mode:mode};displays=next;write(); }
 
     // name -> { mode, every, fade, items: [{ file, on, star }] }

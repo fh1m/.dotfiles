@@ -338,7 +338,7 @@ Do not confuse test-worker memory with a desktop improvement measurement.
 
 ## Night Dive art and companion palette
 
-The four text-free plates and projected vehicle poses now come from a shared
+The pool plates and projected vehicle poses come from a shared
 Blender scene in Robotics / den-sauvc-wallpaper (`ws_d5b871ff/pj_8803f211`).
 Run its `components/cinematic.py` and `components/cinematic-actors.py -- --actors`
 with Blender, then run `python3 scripts/render-mongla-night-dive.py RENDER_DIR`
@@ -355,3 +355,11 @@ Zondo observes the generated wallpaper palette. The clipped sprite, perch,
 guest listener, chat portrait and arrival surfaces share its palette shader.
 Reload with `den-cursor reloadCompanion` IPC to refresh the QML graph without
 restarting input sharing.
+
+The OLED always selects the navigation scene. With no external output it
+rehearses a full gate pass, clockwise turn and return. The docked run uses
+the forward pass only and proceeds through launch, gate, target acquisition,
+flare localization and surfacing. Arete's external output shows launch;
+Homie's secondary shows acquisition and its primary shows surfacing. The
+ScreenPad plots the same run's baked world-space route and depth. These
+positions are illustration data and do not come from a robot or recorder.

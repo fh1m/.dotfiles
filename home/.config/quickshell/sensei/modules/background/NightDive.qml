@@ -1,30 +1,37 @@
 import QtQuick
+import QtQuick.Window
 import Quickshell.Io
 import qs.config
+import "MissionClock.js" as Clock
 
 Item {
     id: root
     required property string sourceName
+    property bool portable: false
 
     readonly property string stage: sourceName.endsWith("night-dive-mangroves.jpg") ? "launch"
         : sourceName.endsWith("night-dive-screenpad.jpg") ? "trace"
-        : sourceName.endsWith("night-dive-dock.jpg") ? "target" : "gate"
+        : sourceName.endsWith("night-dive-dock.jpg") ? "target"
+        : sourceName.endsWith("night-dive-surface.jpg") ? "surface" : "gate"
     readonly property bool animate: visible && !Theme.reducedMotion
     readonly property string assetFolder: Paths.home + "/.config/quickshell/sensei/assets/night-dive/"
     readonly property var shot: mission[stage] ?? ({})
-    readonly property bool active: phase > 0 && phase < 1
-    readonly property var sample: interpolate(shot.path, phase)
+    readonly property bool active: !animate || run.name === stage
+    readonly property real phase: animate && active ? run.phase : .46
+    readonly property var sample: Clock.sample(shot.path, phase)
     readonly property real shotFade: !animate ? 1
-        : Math.min(1, phase / .045, (1 - phase) / .05)
-    property real phase: .46
+        : Math.min(1, run.progress / .035, (1 - run.progress) / .045)
+    property var run: Clock.state(Date.now(), portable)
     property var mission: ({})
 
     Image {
         id: backdrop
         anchors.fill: parent
-        source: root.sourceName
+        source: root.stage === "trace" ? "" : root.sourceName
         fillMode: Image.PreserveAspectCrop
-        sourceSize: Qt.size(root.width, root.height)
+        // The OLED has a 4K physical buffer even at 2× logical scaling.
+        sourceSize: Qt.size(Math.min(3840, Math.ceil(root.width * Screen.devicePixelRatio)),
+                            Math.min(2160, Math.ceil(root.height * Screen.devicePixelRatio)))
         asynchronous: true
     }
 
@@ -36,27 +43,26 @@ Item {
         }
     }
 
-    // Each frame uses the same clock on both machines. The baked route is
-    // expressed in camera space, independent of the output's crop and scale.
+    // Only the current physical scene advances at motion cadence. The wide
+    // instrument follows the same run, with a separate slower paint budget.
     Timer {
-        interval: root.stage === "trace" ? 145 : root.active ? 33 : 220
+        interval: root.stage === "trace" ? 90 : root.active ? 33 : 160
         repeat: true
         triggeredOnStart: true
         running: root.animate
-        onTriggered: {
-            const seconds = Date.now() % 54000;
-            const start = root.stage === "launch" ? 0 : root.stage === "gate" ? 18000 : 36000;
-            root.phase = Math.max(0, Math.min(1, (seconds - start) / 18000));
-        }
+        onTriggered: root.run = Clock.state(Date.now(), root.portable)
     }
-    onAnimateChanged: if (!animate) phase = .46
+    onPortableChanged: run = Clock.state(Date.now(), portable)
 
-    function interpolate(path, t) {
-        if (!path?.length) return [];
-        const i = t * (path.length - 1);
-        const lower = path[Math.floor(i)];
-        const upper = path[Math.ceil(i)];
-        return lower.map((value, column) => value + (upper[column] - value) * (i % 1));
+    Loader {
+        anchors.fill: parent
+        active: root.stage === "trace"
+        sourceComponent: MissionTrace {
+            mission: root.mission
+            run: root.run
+            portable: root.portable
+            animate: root.animate
+        }
     }
 
     function plateX(u) {
@@ -64,6 +70,19 @@ Item {
     }
     function plateY(v) {
         return (height - backdrop.paintedHeight) / 2 + backdrop.paintedHeight * v;
+    }
+
+    Image {
+        readonly property real tide: Math.sin(root.run.cycle * Math.PI * (root.portable ? 6 : 12))
+        visible: root.stage === "gate" && root.animate
+        source: visible ? Paths.url(root.assetFolder + "mission-glints.png") : ""
+        x: root.plateX(.004) + tide * 9
+        y: root.plateY(.004)
+        width: backdrop.paintedWidth * .994
+        height: backdrop.paintedHeight * .33
+        fillMode: Image.Stretch
+        opacity: .37 + tide * .16
+        asynchronous: true
     }
 
     Image {
@@ -77,7 +96,9 @@ Item {
     }
 
     Rectangle {
-        visible: root.stage === "target" && root.animate && root.phase >= .48 && root.phase < .57
+        visible: root.active && root.animate
+            && ((root.stage === "target" && root.phase >= .48 && root.phase < .57)
+                || (root.stage === "surface" && root.phase < .42))
         x: root.plateX(root.sample[5] ?? 0) - width / 2
         y: root.plateY(root.sample[6] ?? 0) - height / 2
         width: Math.max(3, backdrop.paintedWidth * .005)
@@ -166,13 +187,14 @@ Item {
     }
 
     Repeater {
-        model: root.stage === "launch" || root.stage === "target" ? 2 : 0
+        model: root.stage === "launch" || root.stage === "surface" ? 2 : 0
         Rectangle {
             required property int index
             readonly property real eventPhase: root.stage === "launch" ? .035 : .905
             readonly property real wave: (root.phase - eventPhase - index * .022) / .095
-            readonly property var surface: root.interpolate(root.shot.path, root.stage === "launch" ? 0 : 1)
-            visible: root.animate && wave > 0 && wave < 1 && surface.length > 0
+            readonly property var surface: root.stage === "launch"
+                ? Clock.sample(root.shot.path, 0) : root.shot.surface ?? []
+            visible: root.active && root.animate && wave > 0 && wave < 1 && surface.length > 0
             x: root.plateX(surface[0] ?? 0) - width / 2
             y: root.plateY(surface[1] ?? 0) - height / 2
             width: backdrop.paintedWidth * (.018 + .047 * Math.max(0, wave))
@@ -185,18 +207,4 @@ Item {
         }
     }
 
-    Rectangle {
-        readonly property var point: root.shot.pinger ?? []
-        readonly property real pulse: (root.phase * 8) % 1
-        visible: root.stage === "trace" && point.length === 2 && root.active && root.animate
-        x: root.plateX(point[0] ?? 0) - width / 2
-        y: root.plateY(point[1] ?? 0) - height / 2
-        width: 12 + pulse * root.height * .22
-        height: width * .44
-        radius: height / 2
-        color: "transparent"
-        border.color: "#ffbc76"
-        border.width: 1
-        opacity: .75 * (1 - pulse)
-    }
 }

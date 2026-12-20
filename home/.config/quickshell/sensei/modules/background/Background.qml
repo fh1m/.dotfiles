@@ -46,8 +46,12 @@ Variants {
             anchors.fill: parent
             readonly property string selected: String(Wallpapers.displaySource(modelData.name))
             active: !wallpaperWindow.story && Wallpapers.loaded &&
-                ["mangroves", "survey", "dock", "screenpad"].some(name => selected.endsWith("/night-dive-" + name + ".jpg"))
-            sourceComponent: NightDive {sourceName: nightDive.selected}
+                ["mangroves", "survey", "dock", "screenpad", "surface"].some(name => selected.endsWith("/night-dive-" + name + ".jpg"))
+            sourceComponent: NightDive {
+                sourceName: nightDive.selected
+                portable: !MachineProfile.desktop && !ShellState.screens.some(
+                    screen => ShellState.isExternalOutput(screen.name))
+            }
         }
 
         Repeater {model:wallpaperWindow.story&&!StoryWallpapers.panorama&&!StoryWallpapers.reduced?3:0
