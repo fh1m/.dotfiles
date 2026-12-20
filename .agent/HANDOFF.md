@@ -338,22 +338,20 @@ Do not confuse test-worker memory with a desktop improvement measurement.
 
 ## Night Dive art and companion palette
 
-Regenerate the four text-free plates, vehicle and lamp with
-`python3 scripts/render-mongla-night-dive.py`. NightDive loads one still per
-output and moves small sprites from the wall-clock phase. Preserve the existing
-reduced-motion path and avoid replacing this with full-screen video decoding.
-Zondo watches the generated wallpaper palette and tints the clipped sprite
-layer and speech card. Rebuild `palette-accent.qsb` beside its GLSL source with
-Qt 6 qsb and GLSL targets `100 es,120,150`. Reload its component via the
-`den-cursor reloadCompanion` IPC without restarting the cursor-sharing service.
+The four text-free plates and projected vehicle poses now come from a shared
+Blender scene in Robotics / den-sauvc-wallpaper (`ws_d5b871ff/pj_8803f211`).
+Run its `components/cinematic.py` and `components/cinematic-actors.py -- --actors`
+with Blender, then run `python3 scripts/render-mongla-night-dive.py RENDER_DIR`
+with the resulting `out/cinematic` folder. The workspace retains the private
+source model; only flattened art, cropped pose atlases and projected geometry
+ship in dotfiles. Keep the installed Night Dive filenames for compatibility.
 
-The SAUVC revision keeps the installed Night Dive filenames for compatibility.
-It draws competition-inspired pool plates using Pillow and NumPy. For the
-vehicle, Robotics / den-sauvc-wallpaper (`ws_d5b871ff/pj_8803f211`) renders
-`compositions/auv.tsx` with RAEA. Run the Python renderer with
-`--vehicle-render` pointing at that transparent PNG to rebuild the sprite.
-The workspace retains the private source GLB; only the rendered sprite ships
-in dotfiles. Guest visits, the chat portrait and the arrival image use the
-same palette shader as the pet and perch.
-Night Dive honors the shell-wide reduced-motion setting. The separate companion
-preference may still reduce Zondo motion on Homie while the pool animates.
+Qt Quick interpolates projected positions and blends the baked 3D poses in
+premultiplied alpha via `mission-pose.qsb`. Rebuild Qt shaders with qsb and GLSL
+targets `100 es,120,150`. The wallpaper honors the shell-wide reduced-motion
+setting, independently of Zondo’s reduced motion on either host.
+
+Zondo observes the generated wallpaper palette. The clipped sprite, perch,
+guest listener, chat portrait and arrival surfaces share its palette shader.
+Reload with `den-cursor reloadCompanion` IPC to refresh the QML graph without
+restarting input sharing.

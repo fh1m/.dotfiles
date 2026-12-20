@@ -1,20 +1,23 @@
 import QtQuick
+import Quickshell.Io
 import qs.config
 
 Item {
     id: root
     required property string sourceName
-    readonly property bool launch: sourceName.endsWith("night-dive-mangroves.jpg")
-    readonly property bool trace: sourceName.endsWith("night-dive-screenpad.jpg")
-    readonly property bool targetZone: sourceName.endsWith("night-dive-dock.jpg")
+
+    readonly property string stage: sourceName.endsWith("night-dive-mangroves.jpg") ? "launch"
+        : sourceName.endsWith("night-dive-screenpad.jpg") ? "trace"
+        : sourceName.endsWith("night-dive-dock.jpg") ? "target" : "gate"
     readonly property bool animate: visible && !Theme.reducedMotion
-    readonly property real craftWidth: Math.min(width * .165, height * .43)
-    property real phase: 0.34
-    readonly property bool underway: phase > 0 && phase < 1
-        && (!targetZone || phase < .48 || phase > .70)
-    readonly property bool onStation: phase >= .34 && phase < .71
-    readonly property real paintedWidth: backdrop.paintedWidth
-    readonly property real paintedHeight: backdrop.paintedHeight
+    readonly property string assetFolder: Paths.home + "/.config/quickshell/sensei/assets/night-dive/"
+    readonly property var shot: mission[stage] ?? ({})
+    readonly property bool active: phase > 0 && phase < 1
+    readonly property var sample: interpolate(shot.path, phase)
+    readonly property real shotFade: !animate ? 1
+        : Math.min(1, phase / .045, (1 - phase) / .05)
+    property real phase: .46
+    property var mission: ({})
 
     Image {
         id: backdrop
@@ -25,162 +28,175 @@ Item {
         asynchronous: true
     }
 
-    function ease(value: real): real {
-        const t = Math.max(0, Math.min(1, value));
-        return t * t * (3 - 2 * t);
-    }
-
-    // A cubic Hermite segment keeps the planned forward speed continuous.
-    // Its independent depth curve allows heave while the hull holds pitch.
-    function leg(phase: real, start: real, end: real, from: real, to: real,
-                 entry: real, exit: real): real {
-        const duration = end - start;
-        const t = Math.max(0, Math.min(1, (phase - start) / duration));
-        const u = 1 - t;
-        return (1 + 2 * t) * u * u * from + t * t * (3 - 2 * t) * to
-            + duration * (t * u * u * entry - t * t * u * exit);
-    }
-
-    // Submerge, cross the gate and approach the target on successive displays.
-    // Time is shared without asking either computer to send animation frames.
-    Timer {
-        interval: root.trace ? 145 : root.underway ? 33
-            : root.targetZone && root.phase >= .50 && root.phase <= .66 ? 48
-            : root.onStation ? 130 : 200
-        running: root.animate
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            const passTime = Date.now() % 54000;
-            const startsAt = root.launch ? 0 : root.targetZone ? 36000 : 18000;
-            root.phase = Math.max(0, Math.min(1, (passTime - startsAt) / 18000));
+    FileView {
+        path: root.assetFolder + "mission.json"
+        onLoaded: {
+            try { root.mission = JSON.parse(text()); }
+            catch (error) { console.warn("Night Dive camera data:", error); }
         }
     }
 
-    // Restore a readable composition if reduced motion is enabled mid-pass.
-    onAnimateChanged: if (!animate) phase = .34
+    // Each frame uses the same clock on both machines. The baked route is
+    // expressed in camera space, independent of the output's crop and scale.
+    Timer {
+        interval: root.stage === "trace" ? 145 : root.active ? 33 : 220
+        repeat: true
+        triggeredOnStart: true
+        running: root.animate
+        onTriggered: {
+            const seconds = Date.now() % 54000;
+            const start = root.stage === "launch" ? 0 : root.stage === "gate" ? 18000 : 36000;
+            root.phase = Math.max(0, Math.min(1, (seconds - start) / 18000));
+        }
+    }
+    onAnimateChanged: if (!animate) phase = .46
 
-    function plateX(ratio: real): real {
-        return (width - paintedWidth) / 2 + paintedWidth * ratio;
+    function interpolate(path, t) {
+        if (!path?.length) return [];
+        const i = t * (path.length - 1);
+        const lower = path[Math.floor(i)];
+        const upper = path[Math.ceil(i)];
+        return lower.map((value, column) => value + (upper[column] - value) * (i % 1));
     }
 
-    function plateY(ratio: real): real {
-        return (height - paintedHeight) / 2 + paintedHeight * ratio;
+    function plateX(u) {
+        return (width - backdrop.paintedWidth) / 2 + backdrop.paintedWidth * u;
+    }
+    function plateY(v) {
+        return (height - backdrop.paintedHeight) / 2 + backdrop.paintedHeight * v;
+    }
+
+    Image {
+        visible: root.sample.length > 0 && root.active
+        source: Paths.url(root.assetFolder + "mission-shadow.png")
+        x: root.plateX(root.sample[3] ?? 0) - width / 2
+        y: root.plateY(root.sample[4] ?? 0) - height / 2
+        width: backdrop.paintedWidth * .10 / Math.max(1, (root.sample[2] ?? 4) / 4)
+        height: width * .27
+        opacity: root.shotFade * (root.stage === "target" ? .36 : .18)
     }
 
     Rectangle {
-        visible: (root.targetZone || root.trace) && root.animate && root.onStation
-        readonly property real pulse: (root.phase * 6) % 1
-        width: 9 + pulse * Math.min(126, root.height * .2)
-        height: width * .54
-        x: (root.width - root.paintedWidth) / 2 + root.paintedWidth * .71 - width / 2
-        y: (root.height - root.paintedHeight) / 2 + root.paintedHeight * (root.trace ? .727 : .666) - height / 2
-        radius: height / 2
-        border.color: "#ffd28e"
-        border.width: 1
-        color: "transparent"
-        opacity: .52 * (1 - pulse)
-    }
-
-    Rectangle {
-        visible: root.targetZone && root.animate && root.phase >= .52 && root.phase < .66
-        readonly property real fall: root.ease((root.phase - .52) / .13)
-        x: root.plateX(.71) - width / 2
-        y: vehicle.y + vehicle.height * .78
-            + (root.plateY(.666) - vehicle.y - vehicle.height * .78) * fall
-        width: Math.max(3, root.craftWidth * .023)
+        visible: root.stage === "target" && root.animate && root.phase >= .48 && root.phase < .57
+        x: root.plateX(root.sample[5] ?? 0) - width / 2
+        y: root.plateY(root.sample[6] ?? 0) - height / 2
+        width: Math.max(3, backdrop.paintedWidth * .005)
         height: width
         radius: width / 2
-        color: "#f9dcac"
-        opacity: 1 - root.ease((root.phase - .638) / .021)
+        color: "#e9ddad"
+        border.color: "#c0b38f"
+        border.width: 1
+        gradient: Gradient {
+            GradientStop { position: 0; color: "#fff8d0" }
+            GradientStop { position: 1; color: "#9c8c62" }
+        }
     }
 
     Item {
         id: vehicle
-        visible: !root.trace && root.phase > 0 && root.phase < 1
-        width: root.craftWidth
-        height: width * .4375
-        readonly property real t: root.phase
-        readonly property bool stationKeeping: root.targetZone && t >= .48 && t <= .70
-        readonly property real thrust: stationKeeping ? .16
-            : root.launch ? .25 + .75 * root.ease((t - .16) / .23)
-            : root.targetZone ? .15 + .70 * (1 - root.ease((t - .25) / .23)
-                                             + root.ease((t - .70) / .27)) : .68
-        readonly property real positionX: root.launch
-            ? root.leg(t, .04, 1, .235, 1.16, 0, 1.13)
-            : !root.targetZone ? -.13 + 1.29 * t
-            : t < .48 ? root.leg(t, 0, .48, -.13, .71, 1.29, 0)
-            : root.leg(t, .70, 1, .71, 1.16, 0, 1.5)
-        readonly property real positionY: root.launch
-            ? .185 + .245 * root.ease((t - .02) / .53)
-            : !root.targetZone ? .43 + .112 * root.ease((t - .06) / .59)
-            : .542 + .022 * root.ease(t / .46) - .25 * root.ease((t - .74) / .26)
-        x: root.plateX(positionX) - width / 2
-        y: root.plateY(positionY) - height / 2
-            + (root.animate && stationKeeping ? 1.1 * Math.sin((t - .48) * 21) : 0)
-        rotation: root.launch ? 3.8 * Math.sin(Math.PI * root.ease(t / .68))
-            : root.targetZone ? -4 * root.ease((t - .76) / .24) : 0
-        opacity: root.launch && root.animate ? root.ease(t / .06) : 1
+        readonly property var poses: root.shot.poses ?? []
+        readonly property int index: {
+            const next = poses.findIndex(pose => pose[0] >= root.phase);
+            return next < 0 ? Math.max(0, poses.length - 1) : next;
+        }
+        readonly property var first: poses[Math.max(0, index - 1)] ?? []
+        readonly property var second: poses[index] ?? []
+        readonly property real mix: first[0] === second[0] ? 1
+            : (root.phase - first[0]) / (second[0] - first[0])
+        x: root.plateX(root.sample[0] ?? 0)
+        y: root.plateY(root.sample[1] ?? 0)
+        visible: root.active && poses.length > 0
+        opacity: root.shotFade
 
-        Repeater {
-            model: 6
-            Rectangle {
-                required property int index
-                readonly property real wake: (root.phase * 14 + index / 6) % 1
-                x: vehicle.width * (.10 - .43 * wake)
-                y: vehicle.height * (.49 + Math.sin(index * 1.56) * wake * .19)
-                width: 3 + 4 * wake
-                height: width
-                radius: width / 2
-                color: "#88b6e9"
-                opacity: root.animate ? .25 * vehicle.thrust * (1 - wake) : 0
-            }
+        function screenRect(pose) {
+            const factor = (pose[7] ?? 0) / Math.max(.01, root.sample[2] ?? 3)
+                * backdrop.paintedWidth / 3840;
+            return Qt.rect(-(pose[5] ?? 0) * factor, -(pose[6] ?? 0) * factor,
+                           (pose[3] ?? 0) * factor, (pose[4] ?? 0) * factor);
+        }
+
+        function atlasRect(pose) {
+            const w = Math.max(1, poseTexture.implicitWidth);
+            const h = Math.max(1, poseTexture.implicitHeight);
+            return Qt.vector4d(((pose[1] ?? 0) + .5) / w, ((pose[2] ?? 0) + .5) / h,
+                Math.max(0, (pose[3] ?? 0) - 1) / w, Math.max(0, (pose[4] ?? 0) - 1) / h);
         }
 
         Image {
-            x: vehicle.width * .88
-            y: vehicle.height * .38 - height / 2
-            width: vehicle.width * .87
-            height: width * .36
-            source: Paths.url(Paths.home + "/.config/quickshell/sensei/assets/night-dive/light.png")
-            opacity: root.targetZone ? .17 : .07
-            mipmap: true
+            id: poseTexture
+            source: root.stage === "trace" ? "" : Paths.url(root.assetFolder + "mission-" + root.stage + ".png")
+            visible: false
+            asynchronous: true
         }
 
-        Image {
-            anchors.fill: parent
-            source: Paths.url(Paths.home + "/.config/quickshell/sensei/assets/night-dive/vehicle.png")
-            sourceSize.width: 960
-        }
+        ShaderEffect {
+            id: blend
+            readonly property rect boundsA: vehicle.screenRect(vehicle.first)
+            readonly property rect boundsB: vehicle.screenRect(vehicle.second)
+            x: Math.min(boundsA.x, boundsB.x)
+            y: Math.min(boundsA.y, boundsB.y)
+            width: Math.max(boundsA.x + boundsA.width, boundsB.x + boundsB.width) - x
+            height: Math.max(boundsA.y + boundsA.height, boundsB.y + boundsB.height) - y
+            visible: poseTexture.status === Image.Ready && width > 0 && height > 0
+            property var atlas: poseTexture
+            property vector4d areaA: relative(boundsA)
+            property vector4d areaB: relative(boundsB)
+            property vector4d atlasA: vehicle.atlasRect(vehicle.first)
+            property vector4d atlasB: vehicle.atlasRect(vehicle.second)
+            property real weight: vehicle.mix
+            fragmentShader: Paths.url(root.assetFolder + "mission-pose.qsb")
 
-        Repeater {
-            model: 2
-            Rectangle {
-                required property int index
-                readonly property real pulse: ((root.phase - .35) * 7 + index * .5 + 7) % 1
-                readonly property real scan: root.ease((root.phase - .34) / .06)
-                    * (1 - root.ease((root.phase - .66) / .08))
-                width: 14 + pulse * vehicle.width * 1.14
-                height: width * .49
-                x: vehicle.width * .88 - width / 2
-                y: vehicle.height * .46 - height / 2
-                radius: height / 2
-                color: "transparent"
-                border.color: "#8fd4ff"
-                border.width: 1
-                opacity: root.animate && root.targetZone ? .34 * scan * (1 - pulse) : 0
+            function relative(rect) {
+                const w = Math.max(1, width);
+                const h = Math.max(1, height);
+                return Qt.vector4d((rect.x - x) / w, (rect.y - y) / h, rect.width / w, rect.height / h);
             }
         }
     }
 
     Image {
-        visible: !root.launch && !root.targetZone && !root.trace
-            && root.phase > .39 && root.phase < .58
-        x: root.plateX(.518)
-        y: root.plateY(.317)
-        width: root.paintedWidth * .035
-        height: root.paintedHeight * .484
-        source: Paths.url(Paths.home + "/.config/quickshell/sensei/assets/night-dive/gate-front.png")
+        readonly property var front: root.stage === "gate" ? root.shot.front ?? [] : []
+        visible: front.length === 4 && root.active
+        x: root.plateX(front[0] ?? 0)
+        y: root.plateY(front[1] ?? 0)
+        width: backdrop.paintedWidth * (front[2] ?? 0)
+        height: backdrop.paintedHeight * (front[3] ?? 0)
+        source: root.stage === "gate" ? Paths.url(root.assetFolder + "gate-front.png") : ""
+        asynchronous: true
     }
 
+    Repeater {
+        model: root.stage === "launch" || root.stage === "target" ? 2 : 0
+        Rectangle {
+            required property int index
+            readonly property real eventPhase: root.stage === "launch" ? .035 : .905
+            readonly property real wave: (root.phase - eventPhase - index * .022) / .095
+            readonly property var surface: root.interpolate(root.shot.path, root.stage === "launch" ? 0 : 1)
+            visible: root.animate && wave > 0 && wave < 1 && surface.length > 0
+            x: root.plateX(surface[0] ?? 0) - width / 2
+            y: root.plateY(surface[1] ?? 0) - height / 2
+            width: backdrop.paintedWidth * (.018 + .047 * Math.max(0, wave))
+            height: width * .25
+            radius: height / 2
+            color: "transparent"
+            border.width: 1
+            border.color: "#c3eeec"
+            opacity: .48 * (1 - Math.max(0, wave))
+        }
+    }
+
+    Rectangle {
+        readonly property var point: root.shot.pinger ?? []
+        readonly property real pulse: (root.phase * 8) % 1
+        visible: root.stage === "trace" && point.length === 2 && root.active && root.animate
+        x: root.plateX(point[0] ?? 0) - width / 2
+        y: root.plateY(point[1] ?? 0) - height / 2
+        width: 12 + pulse * root.height * .22
+        height: width * .44
+        radius: height / 2
+        color: "transparent"
+        border.color: "#ffbc76"
+        border.width: 1
+        opacity: .75 * (1 - pulse)
+    }
 }
