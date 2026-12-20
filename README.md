@@ -102,6 +102,19 @@ The pen opens a scratchpad for quick work and preserves ink as an artifact. Acro
 
 Blur and short transitions give widgets a place in the desktop. The ScreenPad digitizer and display engine occasionally remind us that polish is also a driver problem. The display editor arms a rollback before changing a layout. [ScreenPad setup](docs/installation.md#arete-screenpad-plus) · [Input recovery](docs/digital-den/README.md#input-recovery) · [Graphics recovery](docs/digital-den/GRAPHICS-RECOVERY.md) · [Radio](docs/digital-den/RADIO.md)
 
+<details>
+<summary>What happens when the desk stops cooperating?</summary>
+
+| Failure | What remains usable | Where to inspect |
+|---|---|---|
+| Homie drops off the network | Arete’s editor, local tools, and existing work. A remote job has an explicit host and can be reconciled from its receipt after reconnect. | System → Den and Engineering jobs |
+| The browser or terminal closes | Persistent tmux work and separately launched jobs keep their owners. | Project picker and run receipts |
+| A display layout makes the controls unreachable | The display editor’s rollback worker can restore the last layout after its confirmation timer expires. | Displays and the graphics recovery guide |
+| A verse has no timing for this recording | Focus can still show the artwork and metadata. The Lyrics view can show plain text when available or use an existing local LRC file. | Listening Room and Lyrics view |
+| A backup volume disappears or fills | The mount and reserve guards refuse the write, and the previous snapshots remain available. A restore check gives the next backup run something concrete to prove. | Den backup status and recovery ledger |
+
+</details>
+
 ## After hours
 
 <picture>
