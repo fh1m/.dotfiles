@@ -520,3 +520,15 @@ Saved pairing is unchanged. Crash recovery, duplicate prevention, quiet network
 retry and connection notifications are shared with Arete. Six tests passed on
 both hosts; live agent crash recovery and official online identity were checked.
 See `docs/digital-den/DESKTOP-COMMANDER.md`; physical reboot was not performed.
+
+### 2026-12-21 — Post-upgrade boot and Digital Den wallpaper
+
+Homie returned on CachyOS kernel 7.3.9-1 with NVIDIA 620.85.02 and the GTX 1660
+SUPER responding to NVML. The rebuilt Quickshell reports matching Qt 6.12.1.
+Both external monitors rendered the original Deep Watch artwork in live
+compositor captures. The old wallpaper library and unused local copies were
+archived. Boot-menu and greeter artwork now point to the same Den scene. The
+greeter installer backed up the prior configuration and passed its idempotence
+check. The active login was preserved, so the new pre-login screens were checked
+on disk. The initial WebP did not decode on Homie, and the installer now
+installs the JPEG before loading its wallpaper selection.

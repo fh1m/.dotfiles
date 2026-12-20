@@ -180,7 +180,11 @@ def install(home, apply=False, hardware='generic'):
     # copy in home/.local/bin would be replaced by that link on every run and
     # show up as a change each time, so it is skipped here.
     linked = {p.name for p in (ROOT / 'home/.config/quickshell/sensei/external').glob('sensei-*') if p.is_file() and not p.suffix}
-    for source in sorted((ROOT / 'home').rglob('*')):
+    # FileView reloads the wallpaper selection as soon as it is replaced.
+    # Install the image first so Qt never caches a failed load for the new URL.
+    home_sources = ROOT / 'home'
+    wallpaper_source = home_sources / DEN_WALLPAPER
+    for source in sorted(home_sources.rglob('*'), key=lambda path: (path != wallpaper_source, path)):
         if not source.is_file() or source.name.endswith('.example'):
             continue
         relative = source.relative_to(ROOT / 'home')
