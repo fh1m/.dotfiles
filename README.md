@@ -1,106 +1,146 @@
 <div align="center">
 <h1>Digital Den</h1>
-<p>A workstation for things that have to work outside the workstation.</p>
-<img src="docs/assets/digital-den/den-after-dark.webp" alt="An illustrated robotics desk with pink canopy wallpapers, a dual-screen laptop, three external monitors and a tiny Zondo figurine" width="100%">
-<sub>After dark · original Codex ImageGen illustration. The captures and connector map below show the real desktop.</sub>
-<p><a href="#operate-the-den">Controls</a> · <a href="#after-hours--still-building">After hours</a> · <a href="docs/installation.md">Install</a> · <a href="docs/digital-den/VALIDATION.md">Verification</a></p>
+<p><strong>A Linux cockpit for building robots, studying the hard parts, and picking up where I left off.</strong></p>
+<img src="docs/assets/digital-den/den-after-dark.webp" alt="Original illustration of the Digital Den after dark, with a dual-screen laptop, pink canopy wallpapers and Zondo at the desk" width="100%">
+<sub>After Dark · original Codex ImageGen illustration. Live desktop captures appear below.</sub>
+<p><a href="#the-desk">The desk</a> · <a href="#a-robotics-run-from-idea-to-receipt">Robotics</a> · <a href="#noesis--study-with-a-paper-trail">Noesis</a> · <a href="#the-desktop-while-work-is-running">Desktop</a> · <a href="#after-hours">After hours</a> · <a href="#install-and-verify">Install</a></p>
 </div>
 
-I'm **fh1m**. I build underwater robots and use this desk to trace their behavior from a sensor sample to a moving vehicle. **Arete** is the laptop; **Homie** is the machine that holds the drives and runs the longer jobs. CachyOS, Hyprland, Quickshell, Alacritty, tmux and Neovim make them feel like the same place without pretending they’re the same hardware.
+I’m **fh1m**. I build underwater robots. This desk is where a suspicious IMU reading turns into a plot, a reproducible test, and occasionally a long evening. **Arete** comes with me. **Homie** handles longer builds, GPU work, and most of the drives. They run CachyOS, Hyprland, and the same Quickshell desktop. A cursor that crosses the desk can still find its way home. So can I.
 
-## Five screens, two computers
+## The desk
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/digital-den/den-screen-map.webp">
-  <img src="docs/assets/digital-den/den-screen-map.gif" alt="Current screen topology: Arete's HDMI left of the OLED and its ScreenPad below; Homie's HDMI left of its DisplayPort monitor. The signal between hosts is illustrative." width="100%">
+  <img src="docs/assets/digital-den/den-screen-map.gif" alt="Animated connector map. Arete drives its OLED, ScreenPad and an HDMI monitor. Homie drives its DisplayPort and HDMI monitors." width="100%">
 </picture>
 
-The map shows **current connector ownership**, not the way a room photograph would look. Each host has its own coordinate system; the gap between them is illustrative. Screens can move between hosts. The OLED supplies Arete’s wallpaper palette; Homie’s primary does the same for Homie. The terminal background stays black. [Hardware and displays](docs/digital-den/HARDWARE.md) · [Previous setups and capture provenance](docs/digital-den/GALLERY.md)
+| Node | Role at the desk | Hardware |
+|---|---|---|
+| **Arete** | Portable editor, lab notebook, capture and desk input | ASUS ZenBook Pro Duo, i7-9750H, Intel display path, RTX 2060, OLED and touch ScreenPad |
+| **Homie** | Long jobs, simulation, native NVIDIA work and storage | Ryzen 5 3600X, GTX 1660 SUPER, five drives, two external displays under CachyOS |
+| **Spock** | Small ARM node for reachable services and hardware experiments | Raspberry Pi 4B, 8 GB |
 
-| Surface | What I keep there |
+The display map follows connector ownership. Each computer has its own coordinate system, and either can keep working when the other is away. The ScreenPad keeps its utility workspace, so it can show a gauge or a run receipt while the main screens change workspaces. Each host derives its accent from its own wallpaper. The terminal keeps a black base. [Hardware and display history](docs/digital-den/HARDWARE.md) · [Gallery and capture provenance](docs/digital-den/GALLERY.md) · [Spock deployment plan](docs/digital-den/SPOCK-PLAN.md)
+
+## A robotics run, from idea to receipt
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/digital-den/den-workflow.webp">
+  <img src="docs/assets/digital-den/den-workflow.gif" alt="Four animated stages: select a reviewed task on Arete, run it on Homie, inspect the receipt, and save the evidence in Noesis" width="100%">
+</picture>
+
+A camera pipeline can boast good throughput while feeding the controller old frames. In [Mongla](https://github.com/fh1m/mongla_ws), a ROS 2 underwater autonomy stack, the useful metric was frame age at consumption. The [frame-age write-up](https://fh1m.github.io/notes/the-frame-age-problem) explains what changed once the queue got an instrument panel of its own.
+
+1. **Pick up the project.** `sensei-dev open` finds the host or Distrobox environment and resumes the project’s tmux window. Alacritty is the viewport. Neovim brings the file tree, language servers, debugger, tests, and Git review to the runtime that can resolve the project’s dependencies.
+2. **Pick the machine.** Engineering presents the reviewed task and its arguments. The runner validates the request again on the chosen host. A failed connection leaves the launch unresolved on that host.
+3. **Read the receipt.** A finished job records its revision, inputs, exit code, and artifacts. A lab run can also save measured values, units, and a baseline. A passing test tells me which test passed. The plot still gets a vote.
+4. **Keep the evidence.** Capture can attach a screenshot and a bounded log excerpt to a run. Noesis can link that evidence to a question, a mistaken prediction, or a practice attempt worth revisiting.
+
+![Live Arete desktop showing an isolated optical-flow terminal fixture over the desk wallpaper](docs/assets/digital-den/den-oled-live.webp)
+
+*Live shell capture with a disposable optical-flow fixture.*
+
+```mermaid
+flowchart TD
+    UI["Launcher · Engineering · ScreenPad"] --> Registry["Reviewed actions and explicit host"]
+    Registry --> Arete["Arete · host or Distrobox"]
+    Registry --> Homie["Homie · build or evaluation"]
+    Arete --> Receipt["Private run receipt"]
+    Homie --> Receipt
+    Receipt --> Study["Noesis · notebook and evidence"]
+    Receipt --> Zondo["Zondo · curated result or failure"]
+```
+
+Task definitions carry exact arguments, declared inputs, and resource limits. Changes to a trusted task invalidate the old approval. Hardware passports associate known devices with a project and diagnostic procedure. The ROS graph view reports what it observed. An explicit MCAP capture adds topic, duration, and size bounds. Each GPU belongs to its host, so dispatch picks a machine with the capabilities the job needs. [Engineering and action registry](docs/digital-den/ENGINEERING.md) · [Editor](docs/development.md) · [Robotics environments](docs/robotics.md)
+
+## Noesis · study with a paper trail
+
+A lecture can be watched, a derivation attempted, and a skill demonstrated. Noesis tracks those events separately. Zotero holds bibliography, Obsidian holds durable reasoning and handwriting, and Notion holds connected plans and scheduled work. Noesis brings the pieces together while preserving their owners. University planning uses a versioned UIU curriculum and calendar. Enrollments, grades, and waivers come from private academic records.
+
+| Journey | What I can return to |
 |---|---|
-| Arete OLED | Neovim, tmux, live diffs and traces. Set the clock in your logging pipeline before trusting the plot. |
-| Arete HDMI | Reference material and the second view of the same workspace. |
-| ScreenPad | The utility workspace: a meter, a short checklist, a picker, or a tiny status panel that doesn't take over the editor. |
-| Homie primary | Native NVIDIA work, builds, tests, logs and the drives. |
-| Homie HDMI | The result or supporting material while the main view is busy. |
+| Paper → derivation → experiment | Source, assumptions, the notebook, runnable code, and the observed result |
+| Course → lecture → assignment | Independent unit progress, deadlines, a handwritten page, and earned credit when recorded |
+| Problem → hint → retry | Three distinct events, including the help I used and what I later solved independently |
+| Study block → review | The planned work, what I actually did, and a prompt for reconstructing it later |
 
-## Workbench
+The pen opens a scratchpad for quick work and preserves ink as an artifact. Across displays, one view can hold the source while another holds the notebook. Shared vault replicas make work available on both hosts. Backups serve recovery when replicas disagree or a disk fails. [Learning system](docs/learning-system/README.md) · [Noesis visual walkthrough](docs/learning-system/ui-gallery.md) · [Pen and display mapping](docs/digital-den/PEN-AND-PRESENCE.md)
 
-![Real Arete desktop: an isolated Alacritty optical-flow demonstration over the current wallpaper](docs/assets/digital-den/den-oled-live.webp)
+<img src="docs/learning-system/assets/dijkstra/independent-changed-problem.png" alt="Native Noesis practice view showing a disposable Dijkstra transfer exercise with a changed destination" width="100%">
 
-The terminal above is a disposable public fixture, not a shot of my private editor. [Mongla](https://github.com/fh1m/mongla_ws) is real: a ROS 2 autonomy stack for underwater vehicles. In the [frame-age experiment](https://fh1m.github.io/notes/the-frame-age-problem), consuming the latest frame mattered more than the throughput counter. The diagram stopped being a diagram when the queue started lying.
+*A disposable Dijkstra exercise in Noesis. The retry preserves the original attempt and tests transfer to a changed problem.*
 
-- **Code:** Alacritty is the surface; tmux owns the session. Neovim handles LSP, debugging and review. Closing the terminal does not end the workload. [Terminal](docs/terminal.md) · [Editor and development](docs/development.md)
-- **Robotics:** RobotBench, USB identities, named simulation environments, and explicit Arete/Homie jobs. Results name the source revision and artifacts; an exit code is not a successful experiment. [Workbench](docs/digital-den/ENGINEERING.md) · [Robotics environments](docs/robotics.md)
-- **Study:** Noesis can bring a question, a notebook and a result back to the same place. A checked task is not proof of understanding. [Learning system](docs/learning-system/README.md)
-- **Agents:** the Code badge distinguishes providers, accounts and stale readings. Usage bars represent observed limits, not a promise that the next run will fit. [Code badge](docs/learning-system/DESKTOP-CODE.md)
+## The desktop while work is running
 
-## Operate the Den
+![Live Arete ScreenPad console showing the mode rail, direct system controls, CPU, RAM, output and battery gauges, a network trace and the current project](docs/assets/digital-den/den-screenpad-console-live.webp)
 
-<table><tr><td width="47%"><img src="docs/assets/digital-den/den-system-live.webp" alt="Live Arete System panel with quick actions, hardware and Den tabs, audio and display levels"></td><td width="53%"><img src="docs/assets/digital-den/den-monitor-live.webp" alt="Live Homie telemetry: CPU, memory, GTX 1660 SUPER, and pressure overview; network footer excluded"></td></tr></table>
+*The current ScreenPad console in System mode. Display chrome and connection status are cropped.*
 
-| To do this | Start here |
+<table><tr><td width="47%"><img src="docs/assets/digital-den/den-system-live.webp" alt="Live Arete System panel with quick actions, hardware and Den tabs, audio and display levels"></td><td width="53%"><img src="docs/assets/digital-den/den-monitor-live.webp" alt="Live Homie telemetry showing CPU, memory pressure and GTX 1660 SUPER GPU"></td></tr></table>
+
+| Surface | What it owns |
 |---|---|
-| Get back to the daily shell | **Super+Enter** focuses or opens it. **Super+Shift+Enter** starts an independent session. |
-| Find work across displays | **Super+Tab** opens the workspace switcher. **F6** changes the display filter. Pause live previews if stills are enough. |
-| Bring the mouse home | **Ctrl × 3** brings it home and pauses sharing; repeat to resume. **Ctrl+Alt+Esc** releases capture. |
-| Check what's using the machine | **Monitor** in the bar. Look at memory pressure and available memory, not just the size of file cache. |
-| Find the shortcut I forgot | **Super+F2** opens the Field Guide. It reads the available desktop, terminal, tmux and editor bindings. |
-| Diagnose a cross-host problem | **System → Den** for status; use the known recovery route before experimenting with focus or shared input. |
+| **ScreenPad console** | A full-display touch console with Normal, Simulation, Coding, Hardware, and Drawing contexts. It remembers its project, reuses an existing project pane, and yields the display to fullscreen work. |
+| **Workspace rail and switcher** | Windows across local monitors, active placement, and the distinct ScreenPad utility workspace. |
+| **System → Den** | Cross-host services and recovery controls. A known exit from input sharing matters more than a clever edge transition. |
+| **Code badge** | GitHub and provider usage views with distinct accounts, observed limits, and stale readings. |
+| **Sound studio** | Hardware routes, per-app streams, microphones, and playback from Homie through a selected Arete output. |
+| **Hardware and radio** | A device passport for engineering gear and a receive-only bench when a compatible RTL-SDR is attached. |
+| **Backup and sync** | Versioned snapshots, mounted-target checks, restore receipts, and separately scoped file replication. |
 
-[All shortcuts](docs/keybindings.md) · [Den operations and input sharing](docs/digital-den/README.md) · [Performance notes](docs/performance.md) · [Recovery](docs/operations.md)
+| Get there | Keys |
+|---|---|
+| Focus the daily shell / start an independent one | **Super+Enter** / **Super+Shift+Enter** |
+| Toggle the ScreenPad console | **Super+Ctrl+I** |
+| Open Engineering | **Super+Ctrl+E** |
+| Switch workspaces and windows | **Super+Tab**, then **F6** to change the display filter |
+| Capture an area to disk and clipboard | **Super+Shift+S** |
+| Locate the cursor / bring it home | **Ctrl × 2** / **Ctrl × 3** |
+| Release input capture | **Ctrl+Alt+Esc** |
+| Look up bindings in the Field Guide | **Super+F2** |
 
-## After hours / still building
+Blur and short transitions give widgets a place in the desktop. The ScreenPad digitizer and display engine occasionally remind us that polish is also a driver problem. The display editor arms a rollback before changing a layout. [ScreenPad setup](docs/installation.md#arete-screenpad-plus) · [Input recovery](docs/digital-den/README.md#input-recovery) · [Graphics recovery](docs/digital-den/GRAPHICS-RECOVERY.md) · [Radio](docs/digital-den/RADIO.md)
+
+## After hours
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/digital-den/zondo-field-reading.webp">
-  <img src="docs/assets/digital-den/zondo-field-reading.gif" alt="Illustrated reading reel: Shannon and frame freshness, Bourdain and clean handoffs, West and a calmer room, with Zondo's own margin notes" width="100%">
+  <img src="docs/assets/digital-den/zondo-field-reading.gif" alt="Illustrated Zondo reading reel with Shannon on frame freshness, Bourdain on clean handoffs, and West on a calmer room" width="100%">
 </picture>
 
-Zondo lives in the desktop, not in a chat tab. He reads, sketches, roams when there’s a place to put him, and has the good sense to get out of the way during fullscreen work. He has a stronger opinion about missing receipts than about where you put your taskbar. [Companion controls and privacy](docs/digital-den/ZONDO.md)
+**Zondo** is the desk companion. He reads, sketches, delivers job results, and can turn a disconnected board into a small, useful interruption. One desktop at a time owns his presence. Quiet mode and fullscreen work get priority. His conversation pane uses the Den’s scoped chat path, and an explicit approval keeps a memory. If nobody broke anything, he may go and have tea. This is also a valid state for a computer.
 
-<details>
-<summary>When the guests stop by</summary>
+The guest reel is original commentary. Zondo’s guest reader links sourced excerpts and longer reading back to their authors. His jokes about stale frame queues are his own. [Zondo’s controls, privacy, and memory](docs/digital-den/ZONDO.md) · [Guest sources](docs/digital-den/SENSEI-GUESTS.md)
 
-Shannon is good company when the metrics look suspiciously healthy. Bourdain’s accounts of kitchen work make a good lens for team handoffs: someone needs to leave the next person a clean bench. West’s account of a calmer studio on a demanding second show suggests a useful design question: can the room ask less of us while the work asks more?
-
-The reel is authored commentary, not quotations or a recording of those people. The live reader has **12 guests, 126 source-matched excerpts and 144 sourced readings**, plus separately labeled workshop variations. Zondo’s links to public robotics work are his margin notes, not advice invented in someone else’s voice. [Read the sources and how rotation works](docs/digital-den/SENSEI-GUESTS.md)
-
-</details>
-
-<details>
-<summary>Volume up; noise down</summary>
-
-![Real ScreenPad Sound studio with the enlarged controls and device tabs](docs/assets/digital-den/den-sound-live.webp)
-
-The Sound studio separates outputs, microphones, app streams, meeting controls and the Den route. Homie can play through the laptop’s selected output without requiring both desktops to be in the same app. The listening room makes space for artwork and lyrics; it can move to another display. No spectrum analyzer gets to do background cardio just because the song has a chorus. [Audio routes](docs/audio-and-spotify.md) · [Listening room](docs/digital-den/MUSIC-LISTENING-ROOM.md) · [Media Center](docs/digital-den/MEDIA-CENTER.md)
-
-</details>
-
-<details>
-<summary>Small things I miss on other machines</summary>
-
-- **A known way back:** double-tap Ctrl to locate the cursor. Triple-tap to bring it home. The screens should never be better at hide-and-seek than Zondo.
-- **A dedicated little screen:** a meter and shortlist are useful. A full-size dashboard crammed into the ScreenPad is just a new reason to squint.
-- **A task can outlive its window:** persistent tmux sessions, owned job receipts and retrievable logs. Let the terminal go away. Keep the work.
-- **Clipboard history stays useful:** text and PNG can travel across the paired Den; sensitive offers are excluded. [Clipboard and recovery](docs/digital-den/README.md)
-- **One knob for attention:** dismiss a guest, pause previews, use quiet mode, or keep a still. The desktop should answer an action, not continually audition for your focus.
-- **Even a negative result has a home:** save the test, the wrong prediction and the artifact. The bug will not sign your notebook, so leave it enough evidence to testify later.
-
-</details>
+**Listening Room** gives the cover one side and scrolling lyrics the other. Timed lines follow the playback clock. Focus leaves a small clock visible and brings transport back on hover. When a provider only has plain text, the room can keep looking for a timed copy of the same recording. The wider media center gives Spotify, YouTube and Twitch dedicated views. Their availability follows the underlying account, player, and provider. [Listening Room](docs/digital-den/MUSIC-LISTENING-ROOM.md) · [Media Center](docs/digital-den/MEDIA-CENTER.md) · [Audio routing](docs/audio-and-spotify.md)
 
 ## Install and verify
+
+Choose `zenbook`, `pc`, or `generic` to match the hardware. Preview first. The installer saves replaced configuration under `~/.local/state/dotfiles-backups/` and preserves machine-local state managed by the desktop.
 
 ```sh
 git clone https://github.com/fh1m/.dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
-python3 scripts/install.py --hardware zenbook         # preview; use pc for Homie
-python3 scripts/install.py --hardware zenbook --apply  # backup before replacing
+python3 scripts/install.py --hardware generic
+python3 scripts/install.py --hardware generic --apply
 bash scripts/build-native.sh
 python3 scripts/doctor.py
 ```
 
-Shared source lives in `home/`; hardware-specific settings are in `profiles/`. Do not copy auth tokens, pairing keys, real clipboard history or private study records. [Install guide](docs/installation.md) · [Observed verification and limits](docs/digital-den/VALIDATION.md) · [Homie cold-boot gate](pc/BOOT-EXPERIENCE.md) · [Historical gallery](docs/gallery.md)
+| Where to look | What is there |
+|---|---|
+| [`home/`](home/) | Portable shell, compositor, editor, widgets and CLI helpers |
+| [`profiles/`](profiles/) | Hardware overlays |
+| [`pc/`](pc/) | Homie provisioning, storage, and boot notes |
+| [`docs/digital-den/`](docs/digital-den/) | Operating guides, design decisions, and field verification |
+| [`tests/`](tests/) | Contracts for installation, routing, jobs, presentation, and recovery |
 
-The original shell drew inspiration from [Wrayth by bowenbride](https://github.com/bowenbride/wrayth). [Third-party credits and licenses](THIRD_PARTY.md).
+```sh
+python3 scripts/test-install.py
+python3 -m pytest -q tests
+```
+
+The public repo contains configuration and curated examples. Accounts, pairing credentials, research, actual clipboard history, and study records stay with the machines that own them. Automated tests cover the software contracts. The validation log distinguishes those from physical checks such as display handoff and input recovery. [Install guide](docs/installation.md) · [Validation ledger](docs/digital-den/VALIDATION.md) · [Homie boot checks](pc/BOOT-EXPERIENCE.md) · [Older gallery](docs/gallery.md)
+
+The original shell drew inspiration from [Wrayth by bowenbride](https://github.com/bowenbride/wrayth). [Third-party credits and licenses](THIRD_PARTY.md) · [Workflow animation source](scripts/render-den-workflow.py).
