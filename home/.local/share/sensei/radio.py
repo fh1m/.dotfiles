@@ -142,7 +142,10 @@ def watch():
  try:
   for line in p.stdout:
    if line.startswith('UDEV'):time.sleep(.25);print(json.dumps(status()),flush=True)
- finally:p.terminate();p.wait()
+ finally:
+  p.terminate()
+  try:p.wait(timeout=2)
+  except subprocess.TimeoutExpired:p.kill();p.wait()
 
 
 def record_iq(frequency):

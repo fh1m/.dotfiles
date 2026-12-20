@@ -33,7 +33,10 @@ def run(command, timeout=15):
 
 def monitors():
     rows=json.loads(run(['hyprctl','monitors','-j']));globals()['_role_monitors']=rows;return rows
-def known_workspaces():return json.loads(run(['hyprctl','workspaces','-j']))
+def known_workspaces():
+    records=json.loads(run(['hyprctl','workspaces','-j']))
+    # New Hyprland reports special workspaces without numeric IDs.
+    return [record for record in records if isinstance(record.get('id'),int)]
 def clients():return json.loads(run(['hyprctl','clients','-j']))
 def dispatch(expression):run(['hyprctl','dispatch',expression])
 def external(name):

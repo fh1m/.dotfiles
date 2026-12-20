@@ -1,4 +1,4 @@
-import json,sys,tempfile,unittest
+import json,os,signal,subprocess,sys,tempfile,time,unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'home/.local/share/sensei'))
@@ -42,4 +42,30 @@ class Receiver(unittest.TestCase):
    a=radio.receipt({'kind':'spectrum','at':1,'band':'fm','bins':[{'hz':1,'db':-60}]})
    b=radio.receipt({'kind':'spectrum','at':2,'band':'fm','bins':[{'hz':1,'db':-55}]})
    c=radio.compare();self.assertEqual(c['meanDeltaDb'],5);self.assertEqual(set(c['references']),{a['id'],b['id']});self.assertIn('not calibrated',c['note'])
+ def test_usb_watcher_reaps_monitor_that_ignores_term(self):
+  cli=Path(radio.__file__).resolve().parents[2]/'bin/sensei-radio'
+  with tempfile.TemporaryDirectory() as d:
+   directory=Path(d);marker=directory/'child';fake=directory/'udevadm'
+   fake.write_text(f'#!{sys.executable}\nimport os,signal,time\n'
+                   f'signal.signal(signal.SIGTERM,signal.SIG_IGN)\n'
+                   f'with open({str(marker)!r},"w") as f: f.write(str(os.getpid()))\n'
+                   f'time.sleep(30)\n')
+   fake.chmod(0o700)
+   env=os.environ|{'PATH':d+os.pathsep+os.environ['PATH'],'XDG_STATE_HOME':d}
+   with subprocess.Popen([sys.executable,str(cli),'watch'],env=env,
+                         stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,
+                         start_new_session=True) as worker:
+    try:
+     deadline=time.monotonic()+4
+     while not (marker.exists() and marker.stat().st_size):
+      self.assertIsNone(worker.poll(),'Watcher exited before starting USB monitor')
+      self.assertLess(time.monotonic(),deadline,'USB monitor did not start')
+      time.sleep(.02)
+     child=int(marker.read_text())
+     worker.terminate()
+     self.assertEqual(worker.wait(timeout=4),0)
+     self.assertFalse(Path(f'/proc/{child}').exists(),'USB monitor not reaped')
+    finally:
+     try:os.killpg(worker.pid,signal.SIGKILL)
+     except ProcessLookupError:pass
 if __name__=='__main__':unittest.main()

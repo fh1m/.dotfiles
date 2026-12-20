@@ -73,6 +73,7 @@ def prepare():
    t=p.with_suffix('.sensei.tmp');t.write_text(json.dumps(d));t.replace(p)
   (backup/'applied.json').write_text(json.dumps({'time':time.time(),'memorySaver':'balanced','preloading':False}))
 def launch(args):
+ cold_start=not browsers()
  prepare();env=dict(os.environ);mode='intel' if training() else config().get('mode','auto');flags=['--password-store=gnome-libsecret','--ozone-platform=wayland']
  if mode=='nvidia' and availability():
   flags[1]='--ozone-platform=x11'
@@ -83,6 +84,8 @@ def launch(args):
  else:
   for key in ['__NV_PRIME_RENDER_OFFLOAD','__GLX_VENDOR_LIBRARY_NAME','__EGL_VENDOR_LIBRARY_FILENAMES','__VK_LAYER_NV_optimus','VK_ICD_FILENAMES','VK_DRIVER_FILES','LIBVA_DRIVERS_PATH','GDK_BACKEND','NVD_BACKEND']:env.pop(key,None)
   env['LIBVA_DRIVER_NAME']='iHD'
+ if cold_start and not args and '--restore-last-session' not in flags:
+  flags.append('--restore-last-session')
  os.execvpe('/usr/bin/google-chrome-stable',['/usr/bin/google-chrome-stable',*flags,*args],env)
 a=sys.argv[1:];action=a[0] if a else 'launch'
 try:

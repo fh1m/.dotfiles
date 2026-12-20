@@ -102,7 +102,10 @@ hl.bind(mod .. " + A", hl.dsp.exec_cmd("qs -c sensei ipc call switcher overview"
 hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd("grimblast --freeze save area - | tesseract stdin stdout | wl-copy"))
 hl.bind(mod .. " + Y", hl.dsp.window.pin())
 hl.unbind("CTRL + SPACE")
-hl.bind("CTRL + SPACE", hl.dsp.exec_cmd("qs -c sensei ipc call spotify action toggle"))
+local denMusic = os.getenv("HOME") .. "/.local/bin/sensei-den-music "
+hl.bind("CTRL + SPACE", hl.dsp.exec_cmd(denMusic .. "toggle"))
+hl.bind("CTRL + LEFT", hl.dsp.exec_cmd(denMusic .. "previous"))
+hl.bind("CTRL + RIGHT", hl.dsp.exec_cmd(denMusic .. "next"))
 hl.bind("ALT + TAB", hl.dsp.exec_cmd("qs -c sensei ipc call switcher cycle apps 1"))
 hl.bind("ALT + SHIFT + TAB", hl.dsp.exec_cmd("qs -c sensei ipc call switcher cycle apps -1"))
 
@@ -155,6 +158,15 @@ hl.window_rule({
 -- Fast captures and an accessible shortcut reference.
 for _, key in ipairs({ "Print", "SHIFT + Print", "ALT + Print", "CTRL + Print", "SUPER + Print", "SUPER + SHIFT + Print", "SUPER + F2" }) do hl.unbind(key) end
 local capture = os.getenv("HOME") .. "/.local/bin/desktop-capture "
+for _, spec in ipairs({
+    { "SUPER + SHIFT + S", "area" },
+    { "SUPER + CTRL + S", "output" },
+    { "SUPER + ALT + S", "active" },
+    { "SUPER + CTRL + SHIFT + S", "screen" },
+}) do
+    hl.unbind(spec[1])
+    hl.bind(spec[1], hl.dsp.exec_cmd(capture .. "screenshot " .. spec[2]))
+end
 hl.bind("Print", hl.dsp.exec_cmd(capture .. "screenshot area"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd(capture .. "screenshot output"))
 hl.bind("ALT + Print", hl.dsp.exec_cmd(capture .. "screenshot active"))
@@ -226,8 +238,7 @@ hl.bind("SUPER + SHIFT + Tab", hl.dsp.exec_cmd("qs -c sensei ipc call switcher c
 hl.bind("ALT + grave", hl.dsp.exec_cmd("qs -c sensei ipc call switcher cycle same 1"))
 hl.bind("ALT + SHIFT + grave", hl.dsp.exec_cmd("qs -c sensei ipc call switcher cycle same -1"))
 
--- Keep the former hot surfaces explicit even if another theme enables blur.
-hl.window_rule({ name = "sensei-terminal-render-headroom", match = { class = "^(kitty|Alacritty|sensei-daily-terminal)$" }, no_blur = true })
+-- Keep the bar free of compositor blur.
 hl.layer_rule({ name = "sensei-bar-render-headroom", match = { namespace = "^sensei-bar$" }, blur = false })
 -- Native image/calendar choosers stay above ordinary apps.
 hl.window_rule({ name = "sensei-native-chooser", match = { class = "^(zenity|org\\.gnome\\.Zenity)$" }, float = true, center = true })
@@ -266,7 +277,8 @@ hl.bind("SUPER + CTRL + P", hl.dsp.exec_cmd("qs -c sensei ipc call power toggle"
 -- Global soundtrack controls, independent of the focused application.
 for _, spec in ipairs({{"LEFT", "previous"}, {"RIGHT", "next"}, {"UP", "volume-up"}, {"DOWN", "volume-down"}}) do
     hl.unbind("CTRL + " .. spec[1])
-    hl.bind("CTRL + " .. spec[1], hl.dsp.exec_cmd("qs -c sensei ipc call spotify action " .. spec[2]))
+    local command = (spec[1] == "LEFT" or spec[1] == "RIGHT") and (denMusic .. spec[2]) or ("qs -c sensei ipc call spotify action " .. spec[2])
+    hl.bind("CTRL + " .. spec[1], hl.dsp.exec_cmd(command))
 end
 
 -- Popup content owns its motion; keep its compositor surface free of blur.

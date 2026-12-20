@@ -30,6 +30,9 @@ the Den FM unit. Disconnecting does not leave a restart loop or stuck audio.
 FM is routed through PipeWire at a conservative stream volume; system audio
 controls can move/mute it. RF gain is not speaker volume.
 
+The USB status watcher gives its owned `udevadm` monitor two seconds to exit,
+then kills and reaps that child if needed. It does not stop a receiver or FM stream.
+
 ## Things worth trying
 
 | Job | Tool | What the result means |

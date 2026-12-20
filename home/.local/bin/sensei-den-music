@@ -1,0 +1,96 @@
+#!/usr/bin/python3
+"""Route Den media keys to one authenticated Spotify playback owner."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path.home() / ".local/share/sensei"))
+import spotify_headless
+
+ROOT = Path.home() / ".local/state/homie-control"
+ACTIONS = {"toggle", "play", "pause", "previous", "next"}
+HOST = socket.gethostname().split(".")[0]
+
+
+def local_status():
+    state = spotify_headless.request("/status", _recover=False)
+    return {
+        "id": state["device_id"],
+        "name": state["device_name"],
+        "type": "Den Connect",
+        "active": not state["stopped"],
+        "is_active": not state["stopped"],
+        "playing": not state["stopped"] and not state["paused"],
+        "volume_percent": round(state.get("volume", 0) * 100 / max(1, state.get("volume_steps", 100))),
+    }
+
+
+def remote(host, operation):
+    config, alias, command = (
+        ("client.conf", "homie", f"/home/fh1m/.local/bin/sensei-den-music local {operation}")
+        if host == "homie"
+        else ("master-client.conf", "arete-den-control", f"den-music {operation}")
+    )
+    result = subprocess.run(
+        ["ssh", "-nT", "-o", "BatchMode=yes", "-o", "ConnectTimeout=2",
+         "-F", str(ROOT / config), alias, command],
+        capture_output=True, text=True, timeout=10,
+    )
+    if result.returncode:
+        raise ValueError(f"{host.title()} did not acknowledge Spotify control.")
+    data = json.loads(result.stdout)
+    if data.get("error"):
+        raise ValueError(data["error"])
+    return data
+
+
+def local(operation):
+    return local_status() if operation == "status" else spotify_headless.dispatch([operation])
+
+
+def den(operation):
+    if HOST == "homie":
+        return remote("arete", operation)
+    if HOST != "arete":
+        raise ValueError("Den Spotify routing is configured for Arete and Homie.")
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+    with (runtime / "sensei-den-music.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        states = {}
+        for host in ("arete", "homie"):
+            try:
+                states[host] = dict(local_status() if host == HOST else remote(host, "status"), host=host)
+            except (ValueError, OSError, KeyError, subprocess.SubprocessError):
+                continue
+        if operation == "devices":
+            return {"rows": list(states.values()), "warning": "Choose a playback device in Spotify Connect to transfer."}
+        playing = [host for host, state in states.items() if state["playing"]]
+        active = [host for host, state in states.items() if state["active"]]
+        if len(playing) > 1 or (not playing and len(active) > 1):
+            raise ValueError("Spotify reports two owners. Choose the active device in Spotify Connect.")
+        target = (playing or active or [HOST])[0]
+        if target not in states:
+            raise ValueError("No Den Spotify player is reachable.")
+        # A transport failure is ambiguous. Never replay a key on another player.
+        return local(operation) if target == HOST else remote(target, operation)
+
+
+def main(args):
+    internal = args[:1] == ["local"]
+    args = args[1:] if internal else args
+    allowed = ACTIONS | ({"status"} if internal else {"devices"})
+    if len(args) != 1 or args[0] not in allowed:
+        raise ValueError("Unknown Den Spotify action.")
+    return (local if internal else den)(args[0])
+
+
+if __name__ == "__main__":
+    try:
+        print(json.dumps(main(sys.argv[1:])))
+    except (ValueError, OSError, KeyError, subprocess.SubprocessError) as error:
+        print(json.dumps({"error": str(error)}))
+        sys.exit(1)

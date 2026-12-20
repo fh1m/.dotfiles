@@ -40,7 +40,10 @@ def prepare(spec, state):
 
 
 def _prepare(spec, folder):
-    source = str(Path(spec['source']).resolve(strict=True))
+    try:
+        source = str(Path(spec['source']).resolve(strict=True))
+    except FileNotFoundError as error:
+        raise ValueError('Enrolled protected rootfs source is missing; existing export preserved') from error
     if any(character in source for character in '*?[]'):
         raise ValueError('Protected source cannot contain backup-pattern metacharacters')
     before = inspect_source()

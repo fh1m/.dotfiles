@@ -52,9 +52,14 @@ def remote(args):
 def status():
  prefs=read(CONFIG);out=nodes('sinks');sources=nodes('sources');active=command(['systemctl','--user','is-active',UNIT]).stdout.strip()=='active'
  selected=next((n for n in out if n['name']==prefs.get('output')),None);streams=nodes('sink-inputs')
- stream_name='den-homie-aux' if prefs.get('mode')=='aux' else 'den-homie-audio'
- linked=active and bool(selected) and any(n.get('sink')==selected['index'] and n.get('properties',{}).get('node.name')==stream_name for n in streams)
- data={'active':active,'linked':linked,'mode':prefs.get('mode','lan'),'output':prefs.get('output',''),'outputs':[output_record(n) for n in out],'destination':output_record(selected) if selected else {},'hubAvailable':any(n['name']==HUB for n in sources),'error':'' if active else read(STATE).get('error',''),'note':'Stereo / 48 kHz · encrypted LAN · playback only' if prefs.get('mode','lan')=='lan' else 'PowerCombi microphone input · mono · requires a cable into the input contact'}
+ stream_name='den-homie-aux' if prefs.get('mode')=='aux' else 'den-homie-clear-input' if prefs.get('profile')=='clear' else 'den-homie-audio'
+ profile=prefs.get('profile','reference')
+ def attached(name,sink):
+  return bool(sink) and any(n.get('sink')==sink['index'] and n.get('properties',{}).get('node.name')==name for n in streams)
+ route_sink=next((n for n in out if n['name']=='den-homie-limiter'),None) if profile=='clear' else selected
+ linked=active and attached(stream_name,route_sink) and (profile!='clear' or attached('den-homie-protected',selected))
+ out=[n for n in out if n['name']!='den-homie-limiter']
+ data={'active':active,'linked':linked,'profile':profile,'mode':prefs.get('mode','lan'),'output':prefs.get('output',''),'outputs':[output_record(n) for n in out],'destination':output_record(selected) if selected else {},'hubAvailable':any(n['name']==HUB for n in sources),'error':'' if active else read(STATE).get('error',''),'note':'24-bit PCM / 48 kHz stereo · encrypted LAN · playback only' if prefs.get('mode','lan')=='lan' else 'PowerCombi microphone input · mono · requires a cable into the input contact'}
  if active:
   try:data['source']=remote([])
   except (ValueError,OSError,subprocess.SubprocessError):data['error']='Homie cannot be reached. Check LAN/SSH; Stop and Listen to reconnect.'
@@ -79,12 +84,30 @@ def test_sound():
   fade=min(1,i/2400,(96000-i)/2400);v=int(2200*fade*(math.sin(i*2*math.pi*440/48000)+math.sin(i*2*math.pi*660/48000))*.5);samples.extend((v,v))
  subprocess.run(['pw-play','--raw','--format=s16','--rate=48000','--channels=2','-'],input=samples.tobytes(),check=True,timeout=5,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  return {'ok':True}
-def start(mode,output):
+def limiter_config(output):
+ return {
+  'filter.graph': {'nodes': [{
+   'type': 'lv2', 'name': 'limiter',
+   'plugin': 'http://lsp-plug.in/plugins/lv2/limiter_stereo',
+   'control': {'g_in': 1.58, 'th': .79, 'boost': 0, 'ovs': 22},
+  }], 'inputs': ['limiter:in_l', 'limiter:in_r'], 'outputs': ['limiter:out_l', 'limiter:out_r']},
+  'audio.channels': 2,
+  'audio.position': ['FL', 'FR'],
+  'capture.props': {'node.name': 'den-homie-limiter', 'media.class': 'Audio/Sink',
+                    'priority.session': 1, 'node.virtual': True},
+  'playback.props': {'node.name': 'den-homie-protected', 'target.object': output,
+                     'node.dont-fallback': True, 'node.passive': True},
+ }
+def start(mode,output,profile='reference'):
+ if profile not in ('reference','clear') or (profile=='clear' and mode!='lan'):
+  raise ValueError('Clear & Loud requires stereo LAN playback.')
+ if profile=='clear' and not Path('/usr/lib/lv2/lsp-plugins.lv2/limiter_stereo.ttl').is_file():
+  raise ValueError('The LSP stereo limiter is unavailable.')
  if mode not in ('lan','aux'):raise ValueError('Choose LAN or AUX audio.')
- if output not in {n['name'] for n in nodes('sinks')}:raise ValueError('Select an attached laptop output.')
+ if output=='den-homie-limiter' or output not in {n['name'] for n in nodes('sinks')}:raise ValueError('Select an attached laptop output.')
  if mode=='aux' and HUB not in {n['name'] for n in nodes('sources')}:raise ValueError('PowerCombi capture input is not attached.')
- command(['systemctl','--user','stop',UNIT]);write(CONFIG,{'mode':mode,'output':output});write(STATE,{'error':''})
- r=command(['systemd-run','--user','--unit=sensei-den-audio','--collect','--quiet','--property=Restart=on-failure','--property=RestartSec=3s','--property=StartLimitIntervalSec=60s','--property=StartLimitBurst=3',str(HOME/'.local/bin/sensei-den-audio'),'worker',mode,output])
+ command(['systemctl','--user','stop',UNIT]);write(CONFIG,{'mode':mode,'output':output,'profile':profile});write(STATE,{'error':''})
+ r=command(['systemd-run','--user','--unit=sensei-den-audio','--collect','--quiet','--property=Restart=on-failure','--property=RestartSec=3s','--property=StartLimitIntervalSec=60s','--property=StartLimitBurst=3',str(HOME/'.local/bin/sensei-den-audio'),'worker',mode,output,profile])
  if r.returncode:raise ValueError('Could not start the owned audio route.')
  time.sleep(.6)
  return status()
@@ -95,7 +118,7 @@ def port(output,name):
  if not node or name not in {p['name'] for p in output_record(node)['ports']}:raise ValueError('Select an available output port.')
  if command(['pactl','set-sink-port',output,name]).returncode:raise ValueError('Output port could not be selected.')
  return status()
-def worker(mode,output):
+def worker(mode,output,profile='reference'):
  if mode not in ('lan','aux') or output not in {n['name'] for n in nodes('sinks')}:raise ValueError('Invalid audio route.')
  processes=[];oldmute=None;oldvol=None;stopping=False;failed=False;fifo=None;fifo_fd=None
  def terminate(*_):
@@ -111,7 +134,7 @@ def worker(mode,output):
    processes.append(subprocess.Popen(['pw-loopback','--name','Den Homie AUX','--capture',HUB,'--playback',output,'--playback-props','node.name=den-homie-aux','--channels','1','--latency','50'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL))
   else:
    # Capture the PC's playback monitor, never its microphone. No open audio port.
-   remote='parec --device=@DEFAULT_MONITOR@ --format=s16le --rate=48000 --channels=2 --latency-msec=30 --raw'
+   remote='parec --device=@DEFAULT_MONITOR@ --format=s24le --rate=48000 --channels=2 --latency-msec=30 --raw'
    # PipeWire's pipe tunnel rate-adapts between host clocks; pw-play treats a
    # raw network stream as a file and can accumulate jitter/drift.
    fifo=HOME/'.local/state/sensei-den/homie-audio.pcm'
@@ -121,7 +144,15 @@ def worker(mode,output):
     fifo.unlink()
    os.mkfifo(fifo,0o600)
    fifo_fd=os.open(fifo,os.O_RDWR)
-   props={'tunnel.mode':'playback','tunnel.may-pause':True,'pipe.filename':str(fifo),'audio.format':'S16LE','audio.rate':48000,'audio.channels':2,'stream.props':{'target.object':output,'node.name':'den-homie-audio','node.description':'Homie / Den Audio','application.name':'Homie / Den Audio','node.latency':'2048/48000','stream.is-live':True}}
+   target=output
+   if profile=='clear':
+    processes.append(subprocess.Popen(['pw-cli','-m','load-module','libpipewire-module-filter-chain',json.dumps(limiter_config(output))],stdout=subprocess.DEVNULL))
+    target='den-homie-limiter'
+    for _ in range(20):
+     if any(n['name']==target for n in nodes('sinks')):break
+     time.sleep(.1)
+    else:raise ValueError('The Den limiter did not load. Select Reference playback.')
+   props={'tunnel.mode':'playback','tunnel.may-pause':True,'pipe.filename':str(fifo),'audio.format':'S24LE','audio.rate':48000,'audio.channels':2,'stream.props':{'target.object':target,'node.dont-fallback':profile=='clear','node.name':'den-homie-clear-input' if profile=='clear' else 'den-homie-audio','node.description':'Homie / Den Audio','application.name':'Homie / Den Audio','node.latency':'2048/48000','stream.is-live':True}}
    play=subprocess.Popen(['pw-cli','-m','load-module','libpipewire-module-pipe-tunnel',json.dumps(props)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);processes.append(play)
    ssh=subprocess.Popen(['ssh','-T','-o','BatchMode=yes','-o','ConnectTimeout=4','-o','ServerAliveInterval=5','-o','ServerAliveCountMax=2','-o','Compression=no','-F',str(HOME/'.local/state/homie-control/client.conf'),'homie',remote],stdout=fifo_fd,stderr=subprocess.DEVNULL);processes.append(ssh)
 
@@ -143,13 +174,13 @@ def dispatch(args):
  if args[0]=='peer':return test_sound() if args[1:]==['test'] else peer(args[1:]==['check'])
  if desktop():return forward(args)
  if args[0]=='status':return status()
- if args[0]=='worker':return worker(args[1],args[2])
+ if args[0]=='worker':return worker(*args[1:])
  path=STATE.with_name('audio.lock');path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
  with path.open('a') as lock:
   fcntl.flock(lock,fcntl.LOCK_EX)
   return change(args)
 def change(args):
- if args[0]=='start':return start(args[1],args[2])
+ if args[0]=='start':return start(*args[1:])
  if args[0]=='stop':return stop()
  if args[0]=='port':return port(args[1],args[2])
  if args[0]=='check':return check()

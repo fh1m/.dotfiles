@@ -31,6 +31,8 @@ Rectangle {
             root.brightnessDisplays = [];
             root.pendingBrightness = null;
             root.pendingSearch = "";
+            root.memoryPreview = "";
+            root.pendingMemoryPreview = "";
             root.searchProposal = "";
             root.queuedActions = [];
             root.reminder = null;
@@ -53,6 +55,50 @@ Rectangle {
     }
     property var savedTurns: []
     property var memoryCards: []
+    property var memoryRequest: null
+    property var memoryEdit: null
+    property string memoryPreview: ""
+    property string pendingMemoryPreview: ""
+    onViewingMemoryChanged: memoryEdit = null
+    function manageMemory(request) {
+        if (memoryProcess.running || chat.running || history.running) return;
+        viewingMemory = true;
+        memoryRequest = request;
+        memoryProcess.stdinEnabled = true;
+        memoryProcess.running = true;
+    }
+    Process {
+        id: memoryProcess
+        command: [Quickshell.env("HOME") + "/.local/bin/sensei-zondo", "memory"]
+        onStarted: {
+            write(JSON.stringify(root.memoryRequest) + "\n");
+            stdinEnabled = false;
+        }
+        stdout: StdioCollector { id: memoryResponse }
+        onExited: code => {
+            try {
+                const result = JSON.parse(memoryResponse.text);
+                if (code !== 0 || result.error) throw new Error(result.error || "Memory unavailable.");
+                if (root.memoryRequest.op !== "list") {
+                    if (root.memoryRequest.op === "stage") root.memoryPreview = "";
+                    root.status = root.memoryRequest.op === "stage" ? "Nothing saved. Review the proposal below."
+                        : root.memoryRequest.op === "approve" ? "Memory updated." : "Proposal rejected.";
+                    if (result.warning) root.status += " " + result.warning;
+                    Qt.callLater(() => root.manageMemory({op: "list"}));
+                    return;
+                }
+                root.memoryCards = result.pending.map(row => ({
+                    role: "memory", label: "Review: " + row.payload.action,
+                    text: row.payload.action === "patch" ? "Before: " + row.payload.matched_entry + "\nAfter: " + row.payload.content
+                        : row.payload.matched_entry || row.payload.content,
+                    proposal: row
+                })).concat(result.saved.map(row => ({
+                    role: "memory", label: row.target === "user" ? "Saved preference" : "Saved Den fact",
+                    text: row.text, saved: row
+                })));
+            } catch (error) { root.status = String(error.message); }
+        }
+    }
     property bool viewingMemory: false
     property bool followLatest: true
     component DeskAction: Button {
@@ -210,11 +256,26 @@ Rectangle {
 
     function submit(command = "") {
         const text = command || prompt.text.trim();
-        if (!text || chat.running || history.running || displays.running || calendarAction.running) return;
+        if (!text || chat.running || history.running || displays.running || calendarAction.running || memoryProcess.running) return;
+        if (text.startsWith("/remember ")) {
+            manageMemory({op: "stage", action: "add", content: text.slice(10).trim()});
+            prompt.clear();
+            return;
+        }
+        if (viewingMemory && !command) {
+            const request = memoryEdit ? {op: "stage", action: "patch", target: memoryEdit.target,
+                old_text: memoryEdit.text, content: text} : {op: "stage", action: "add", content: text};
+            manageMemory(request);
+            prompt.clear();
+            memoryEdit = null;
+            return;
+        }
         brightnessPlan = null;
         brightnessDisplays = [];
         pendingBrightness = null;
         pendingSearch = "";
+        pendingMemoryPreview = "";
+        memoryPreview = "";
         searchProposal = "";
         pendingActions = [];
         queuedActions = [];
@@ -258,6 +319,11 @@ Rectangle {
                 root.nextAction();
                 root.status = "Review each proposed action separately.";
             }
+            if (code === 0 && !root.stopping && root.receivedResult && root.pendingMemoryPreview) {
+                root.memoryPreview = root.pendingMemoryPreview;
+                root.status = "Memory proposed, not saved.";
+            }
+            root.pendingMemoryPreview = "";
             root.pendingActions = [];
             root.pendingSearch = "";
             root.pendingBrightness = null;
@@ -273,6 +339,11 @@ Rectangle {
                                 (Number.isInteger(proposal.percent) && proposal.percent >= 10 && proposal.percent <= 100))) {
                             root.pendingBrightness = proposal;
                         }
+                    } else if (event.type === "tool_result" && event.name === "mcp__zondo_tools__propose_memory" && !event.is_error) {
+                        const proposal = JSON.parse(JSON.parse(event.output).result);
+                        if (proposal.ok && proposal.kind === "memory_preview" &&
+                            typeof proposal.content === "string" && proposal.content.length <= 1000)
+                            root.pendingMemoryPreview = proposal.content;
                     } else if (event.type === "tool_result" &&
                             ["mcp__zondo_tools__search_public_sources", "mcp__zondo_tools__propose_public_search"].includes(event.name) && !event.is_error) {
                         const proposal = JSON.parse(JSON.parse(event.output).result);
@@ -310,6 +381,7 @@ Rectangle {
                         if (event.exit_code !== 0) {
                             root.pendingBrightness = null;
                             root.pendingSearch = "";
+                            root.pendingMemoryPreview = "";
                             root.pendingActions = [];
                         }
                         if (typeof event.text === "string" && event.text) root.reply = event.text.slice(0, 16000);
@@ -387,8 +459,15 @@ Rectangle {
         Flow {
             Layout.fillWidth: true
             spacing: 6
-            DeskAction { glyph: "󰭹"; text: "Conversation"; checkable: true; checked: !root.viewingMemory; enabled: !chat.running && !history.running; onClicked: root.loadHistory() }
-            DeskAction { glyph: "󰠮"; text: "Memory"; checkable: true; checked: root.viewingMemory; enabled: !chat.running && !history.running; onClicked: root.loadHistory("memory") }
+            DeskAction {
+                glyph: "󰭹"; text: "Conversation"; checkable: true; checked: !root.viewingMemory
+                enabled: !chat.running && !history.running && !memoryProcess.running
+                onClicked: {
+                    if (root.viewingMemory) prompt.clear();
+                    root.loadHistory();
+                }
+            }
+            DeskAction { glyph: "󰠮"; text: "Memory"; checkable: true; checked: root.viewingMemory; enabled: !chat.running && !history.running && !memoryProcess.running; onClicked: { root.status = "Only approved entries are saved."; root.manageMemory({op: "list"}); } }
             DeskAction { glyph: "󰒓"; text: "Engineering"; enabled: !chat.running; onClicked: ShellState.openDropdownOn("engineering", ShellState.dropdownOriginScreen) }
             DeskAction { glyph: "󰄬"; text: "Check Den"; enabled: !chat.running && !history.running; onClicked: root.submit("/status") }
             DeskAction { glyph: "󰋩"; text: "Attach image"; enabled: !chat.running && !history.running && !displays.running && !calendarAction.running; onClicked: imagePicker.open() }
@@ -423,6 +502,24 @@ Rectangle {
                 glyph: "󰅖"; text: "Cancel"; enabled: !displays.running
                 onClicked: { root.brightnessPlan = null; root.brightnessDisplays = []; root.status = "Brightness unchanged."; }
             }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            visible: root.memoryPreview !== "" && !root.viewingMemory
+            Label {
+                Layout.fillWidth: true
+                text: root.memoryPreview
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                color: Theme.text
+                font.family: Appearance.font.reading
+            }
+            DeskAction {
+                glyph: "󰠮"; text: "Review memory"
+                enabled: !memoryProcess.running
+                onClicked: root.manageMemory({op: "stage", action: "add", content: root.memoryPreview})
+            }
+            DeskAction { glyph: "󰅖"; text: "Dismiss"; onClicked: root.memoryPreview = "" }
         }
         RowLayout {
             Layout.fillWidth: true
@@ -541,6 +638,39 @@ Rectangle {
                                 font.family: Appearance.font.reading
                                 font.pixelSize: Appearance.textSize.body
                             }
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                visible: !!(turn.modelData.proposal || turn.modelData.saved)
+                                DeskAction {
+                                    glyph: "󰄬"; text: "Approve"
+                                    visible: !!turn.modelData.proposal
+                                    enabled: !memoryProcess.running
+                                    onClicked: root.manageMemory({op: "approve", id: turn.modelData.proposal.id, digest: turn.modelData.proposal.digest})
+                                }
+                                DeskAction {
+                                    glyph: "󰅖"; text: "Reject"
+                                    visible: !!turn.modelData.proposal
+                                    enabled: !memoryProcess.running
+                                    onClicked: root.manageMemory({op: "reject", id: turn.modelData.proposal.id, digest: turn.modelData.proposal.digest})
+                                }
+                                DeskAction {
+                                    glyph: "󰏫"; text: "Correct"
+                                    visible: !!turn.modelData.saved
+                                    enabled: !memoryProcess.running
+                                    onClicked: {
+                                        root.memoryEdit = turn.modelData.saved;
+                                        prompt.text = turn.modelData.saved.text;
+                                        prompt.forceActiveFocus();
+                                    }
+                                }
+                                DeskAction {
+                                    glyph: "󰆴"; text: "Propose forgetting"
+                                    visible: !!turn.modelData.saved
+                                    enabled: !memoryProcess.running
+                                    onClicked: root.manageMemory({op: "stage", action: "remove", target: turn.modelData.saved.target, old_text: turn.modelData.saved.text})
+                                }
+                            }
                         }
                     }
                 }
@@ -550,7 +680,7 @@ Rectangle {
                     width: Math.min(parent.width - 16, 330)
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    text: "Tell me what you’re working on, or pick up a thought."
+                    text: root.viewingMemory ? "No saved or pending memories." : "Tell me what you’re working on, or pick up a thought."
                     color: Theme.paperMuted
                     font.family: Appearance.font.reading
                 }
@@ -561,8 +691,8 @@ Rectangle {
             TextField {
                 id: prompt
                 Layout.fillWidth: true
-                placeholderText: "Message Zondo"
-                Accessible.name: "Message Zondo"
+                placeholderText: root.viewingMemory ? (root.memoryEdit ? "Correct the saved entry" : "What should Zondo remember?") : "Message Zondo"
+                Accessible.name: placeholderText
                 maximumLength: 4000
                 implicitHeight: 34
                 leftPadding: 10
@@ -578,12 +708,13 @@ Rectangle {
                     color: Theme.surfaceOne
                     border.color: prompt.activeFocus ? Theme.widgetAccent : Theme.alpha(Theme.text, .22)
                 }
-                enabled: !chat.running
+                enabled: !chat.running && !memoryProcess.running
                 onAccepted: root.submit()
             }
             DeskAction {
                 glyph: "󰍡"
                 text: "Show card"
+                visible: !root.viewingMemory
                 enabled: !chat.running && !speechCard.running && root.reply.trim().length > 0
                 onClicked: {
                     const line = root.reply.trim();
@@ -596,8 +727,8 @@ Rectangle {
             }
             DeskAction {
                 glyph: chat.running ? "󰓛" : "󰒊"
-                text: chat.running ? "Stop" : "Send"
-                enabled: chat.running || !!prompt.text.trim()
+                text: chat.running ? "Stop" : root.viewingMemory ? "Review memory" : "Send"
+                enabled: !memoryProcess.running && (chat.running || !!prompt.text.trim())
                 onClicked: {
                     if (chat.running) { root.stopping = true; chat.running = false; }
                     else root.submit();

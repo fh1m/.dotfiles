@@ -216,25 +216,25 @@
     "detail": "Global playback control"
   },
   {
-    "key": "Print",
+    "key": "Super+Shift+S / Print",
     "title": "Area screenshot",
     "group": "Capture",
     "detail": "Save and copy to clipboard"
   },
   {
-    "key": "Shift+Print",
+    "key": "Super+Ctrl+S / Shift+Print",
     "title": "Display screenshot",
     "group": "Capture",
     "detail": "Focused output"
   },
   {
-    "key": "Alt+Print",
+    "key": "Super+Alt+S / Alt+Print",
     "title": "Window screenshot",
     "group": "Capture",
     "detail": "Focused window"
   },
   {
-    "key": "Ctrl+Print",
+    "key": "Super+Ctrl+Shift+S / Ctrl+Print",
     "title": "Whole-desktop screenshot",
     "group": "Capture",
     "detail": "All connected displays"

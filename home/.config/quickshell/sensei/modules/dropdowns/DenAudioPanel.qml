@@ -38,9 +38,13 @@ Column {
   DeskComboBox {id:output;width:parent.width;height:38;model:root.outputLabels;onActivated:root.chosenOutput=root.route.outputs[currentIndex]?.name||'';Accessible.name:'Laptop output for Homie audio'}
   DeskComboBox {visible:(root.selected.ports||[]).length>1;width:parent.width;height:34;model:(root.selected.ports||[]).map(p=>p.description+(p.available==='not available'?' · unplugged':''));currentIndex:Math.max(0,(root.selected.ports||[]).findIndex(p=>p.name===root.selected.activePort));onActivated:root.run(['port',root.selected.name,root.selected.ports[currentIndex].name]);Accessible.name:'Headphones or speakers port'}
   Row {width:parent.width;spacing:10
-   MusicButton {implicitWidth:190;implicitHeight:36;label:'Stereo LAN';glyph:'\uf0ac';selected:!!root.route.active&&root.route.mode==='lan';enabled:!root.busy&&root.route.outputs?.length>0;onActivated:root.run(['start','lan',root.selected.name])}
    MusicButton {implicitWidth:180;implicitHeight:36;label:'AUX input';glyph:'\uf025';selected:!!root.route.active&&root.route.mode==='aux';enabled:!root.busy&&!!root.route.hubAvailable&&root.route.outputs?.length>0;onActivated:root.run(['start','aux',root.selected.name])}
    MusicButton {implicitWidth:140;implicitHeight:36;label:'Stop';glyph:'\uf04d';enabled:!root.busy&&!!root.route.active;onActivated:root.run(['stop'])}
+  }
+  Row {
+   spacing: 10
+   MusicButton { implicitWidth: 150; implicitHeight: 36; label: 'Reference'; selected: root.route.active && root.route.mode === 'lan' && root.route.profile !== 'clear'; enabled: !root.busy && !!root.selected.name; onActivated: root.run(['start','lan',root.selected.name]) }
+   MusicButton { implicitWidth: 160; implicitHeight: 36; label: 'Clear & Loud'; selected: root.route.active && root.route.profile === 'clear'; enabled: !root.busy && !!root.selected.name; onActivated: root.run(['start','lan',root.selected.name,'clear']) }
   }
   Text {width:parent.width;text:'SOURCE / '+(root.route.source?.description||'Homie default playback')+' · '+(root.route.source?.port||'')+'\n'+(root.route.source?.muted?'Muted':(root.route.source?.volume??0)+'%')+' · '+((root.route.source?.applications||[]).map(a=>a.name+(a.muted?' (muted)':'')).join(', ')||'No application reported');wrapMode:Text.Wrap;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.body;color:Theme.paperMuted}
   Text {width:parent.width;text:'DESTINATION / '+(root.route.destination?.muted?'Muted':(root.route.destination?.volume??0)+'%')+' · '+(root.route.destination?.state||'not selected')+' · '+(root.route.linked?'Playback stream connected':'No connected LAN playback stream')+'\n'+(root.route.destination?.format||'');wrapMode:Text.Wrap;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.body;color:Theme.paperMuted}

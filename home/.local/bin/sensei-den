@@ -923,14 +923,19 @@ def watch():
             presentation=presentation_presence(joined,presentation,now)
             write(STATE/'presence.json',{'host':host(),'peer':peer,'mode':state,'time':now,'presentation':presentation})
             if host()=='arete':
-                active=service('den-input')=='active';paused=(PRIVATE/'input/user-paused').exists()
+                input_state=service('den-input')
+                active=input_state=='active';paused=(PRIVATE/'input/user-paused').exists()
                 usable=peer and state['effective']=='together'
                 topology=topology_signature()
-                if refresh_capture_routes(previous_topology,topology,active,usable):active=service('den-input')=='active'
+                if refresh_capture_routes(previous_topology,topology,active,usable):
+                    input_state=service('den-input')
+                    active=input_state=='active'
                 previous_topology=topology
                 if (not usable or paused) and active:
                     with socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM) as s:s.sendto(b'peer-lost',str(PRIVATE/'cursor.sock'))
-                elif usable and not active and not paused:
+                elif (not usable or paused) and input_state=='activating':
+                    run(['systemctl','--user','stop','den-input'],timeout=10)
+                elif usable and input_state not in ('active','activating') and not paused:
                     run([str(HOME/'.local/bin/den-control'),'start'],timeout=10)
             elif not peer or state['effective']=='homie':
                 with socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM) as s:s.sendto(b'owner-on',str(PRIVATE/'cursor.sock'))

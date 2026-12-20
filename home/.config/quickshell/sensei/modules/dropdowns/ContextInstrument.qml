@@ -222,19 +222,54 @@ Item {
              })[modelData]
              width: telemetry.instrumentWidth
              spacing: 4
-             Text { text:gauge.modelData; color:Theme.paperMuted; font.family:Appearance.font.accent; font.pixelSize:12 }
-             Text { text:Math.round(gauge.value)+"%"; color:Theme.text; font.family:Appearance.font.telemetry; font.pixelSize:30 }
              Row {
                  width: parent.width
-                 spacing: 3
-                 Repeater {
-                     model: 24
-                     Rectangle {
-                         required property int index
-                         width: Math.max(1, (parent.width - 69) / 24)
-                         height: 11
-                         radius: 2
-                         color: index < Math.round(gauge.value / 100 * 24) ? Theme.signalRed : Theme.rule
+                 spacing: 8
+                 Canvas {
+                     width: 46
+                     height: 46
+                     property real fraction: Math.max(0, Math.min(1, gauge.value / 100))
+                     property color track: Theme.rule
+                     property color accent: Theme.signalRed
+                     onFractionChanged: requestPaint()
+                     onTrackChanged: requestPaint()
+                     onAccentChanged: requestPaint()
+                     onPaint: {
+                         const ctx = getContext("2d");
+                         ctx.clearRect(0, 0, width, height);
+                         const start = Math.PI * 0.75;
+                         const sweep = Math.PI * 1.5;
+                         ctx.lineWidth = 4;
+                         ctx.lineCap = "round";
+                         ctx.strokeStyle = track;
+                         ctx.beginPath();
+                         ctx.arc(23, 23, 18, start, start + sweep);
+                         ctx.stroke();
+                         if (fraction > 0) {
+                             ctx.strokeStyle = accent;
+                             ctx.beginPath();
+                             ctx.arc(23, 23, 18, start, start + sweep * fraction);
+                             ctx.stroke();
+                         }
+                     }
+                 }
+                 Column {
+                     width: Math.max(0, parent.width - 54)
+                     Text {
+                         width: parent.width
+                         elide: Text.ElideRight
+                         text: gauge.modelData
+                         color: Theme.paperMuted
+                         font.family: Appearance.font.accent
+                         font.pixelSize: 12
+                     }
+                     Text {
+                         width: parent.width
+                         elide: Text.ElideRight
+                         text: Math.round(gauge.value) + "%"
+                         color: Theme.text
+                         font.family: Appearance.font.telemetry
+                         font.pixelSize: 26
                      }
                  }
              }

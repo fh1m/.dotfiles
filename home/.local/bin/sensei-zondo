@@ -3,8 +3,9 @@ set -euo pipefail
 operation=zondo-chat
 if [[ ${1:-} == history ]]; then operation=zondo-history; shift; fi
 if [[ $# == 1 && $1 == vision ]]; then operation=zondo-vision; shift; fi
-if [[ $operation != zondo-vision ]]; then
-    [[ $# == 1 && ($1 == fast || $1 == deep || ($operation == zondo-history && $1 == memory)) ]] || exit 2
+if [[ $# == 1 && $1 == memory ]]; then operation=zondo-memory; shift; fi
+if [[ $operation != zondo-vision && $operation != zondo-memory ]]; then
+    [[ $# == 1 && ($1 == fast || $1 == deep) ]] || exit 2
 fi
 case $(hostname -s) in
     arete)
