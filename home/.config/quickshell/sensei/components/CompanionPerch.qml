@@ -34,7 +34,7 @@ Item {
         fillMode:Image.PreserveAspectFit;smooth:true;asynchronous:true
         layer.enabled: root.visible
         layer.effect: ShaderEffect {
-            property color accent: Theme.signalRed
+            property color accent: Theme.adaptive.primary ?? "#77aee0"
             fragmentShader: Paths.url(Paths.home + "/.local/share/sensei-companion/palette-accent.qsb")
         }
     }

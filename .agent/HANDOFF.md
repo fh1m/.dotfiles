@@ -346,3 +346,12 @@ Zondo watches the generated wallpaper palette and tints the clipped sprite
 layer and speech card. Rebuild `palette-accent.qsb` beside its GLSL source with
 Qt 6 qsb and GLSL targets `100 es,120,150`. Reload its component via the
 `den-cursor reloadCompanion` IPC without restarting the cursor-sharing service.
+
+The SAUVC revision keeps the installed Night Dive filenames for compatibility.
+It draws competition-inspired pool plates using Pillow and NumPy. For the
+vehicle, Robotics / den-sauvc-wallpaper (`ws_d5b871ff/pj_8803f211`) renders
+`compositions/auv.tsx` with RAEA. Run the Python renderer with
+`--vehicle-render` pointing at that transparent PNG to rebuild the sprite.
+The workspace retains the private source GLB; only the rendered sprite ships
+in dotfiles. Guest visits, the chat portrait and the arrival image use the
+same palette shader as the pet and perch.

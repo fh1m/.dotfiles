@@ -5,13 +5,12 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 ShellRoot {
     id: root
-    // Loader reload refreshes QML only. Restart den-cursor when shared JS changes;
-    // Qt caches imported scripts for the renderer engine lifetime.
-    property real companionRevision:Date.now()
+    // Reload the QML graph to invalidate cached companion imports without
+    // bouncing the input-sharing process.
     Loader {
         id:companionLoader
         asynchronous:true
-        source:"file://"+Quickshell.env("HOME")+"/.local/share/sensei-companion/Companion.qml?v="+root.companionRevision
+        source:"file://"+Quickshell.env("HOME")+"/.local/share/sensei-companion/Companion.qml"
         onLoaded:item.ownerOutput=Qt.binding(()=>root.focusedOutput)
     }
     property bool focusDimming:false
@@ -39,7 +38,7 @@ ShellRoot {
     IpcHandler {
         target: "den-cursor"
         function state(): string { return JSON.stringify({focusedOutput:root.focusedOutput,dimOpacity:root.focusDimming?36/255:0,locatorActive:root.active,focusStyle:"brief-edge",focusMarker:root.focusMarker,cueOpacity:root.markerOpacity}) }
-        function reloadCompanion():void {root.companionRevision=Date.now()}
+        function reloadCompanion():void {Qt.callLater(() => Quickshell.reload(false));}
         function focus(name: string): void {if(name===root.focusedOutput)return;root.focusedOutput=name;if(name)root.showFocusCue();}
         function pulse(name: string, x: real, y: real): void {
             root.output=name; root.px=x; root.py=y; root.active=true;

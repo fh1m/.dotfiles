@@ -10,6 +10,12 @@ import "GuestLogic.js" as Policy
 Item {
     id: root
     property var targetScreen:null
+    property color accent:"#77aee0"
+    property color surface:"#101820"
+    property color foreground:"#e7ecf3"
+    readonly property color outline: Qt.tint(surface,Qt.rgba(accent.r,accent.g,accent.b,.40))
+    readonly property color raised: Qt.tint(surface,Qt.rgba(accent.r,accent.g,accent.b,.16))
+    readonly property color muted: Qt.tint(foreground,Qt.rgba(surface.r,surface.g,surface.b,.29))
     property bool permitted:false
     property bool busy:false
     property bool reducedMotion:false
@@ -102,35 +108,34 @@ Item {
         Item {id:sceneContent;anchors.fill:parent;transform:Translate {id:flight;x:0}
             Rectangle {
                 id:bubble;anchors {left:parent.left;right:parent.right;top:parent.top} height:controls.y+33
-                radius:10;color:'#f509090b';border.width:1;border.color:'#5e65434e'
-                Rectangle {x:0;y:20;width:2;height:34;color:root.listening?'#d84370':'#8fbcc4'}
-                Text {id:heading;x:18;y:14;width:parent.width-80;text:root.card.speaker||'';textFormat:Text.PlainText;font.family:'ZedMono Nerd Font';font.pixelSize:15;font.weight:Font.DemiBold;color:'#eee8e1';elide:Text.ElideRight}
-                Text {x:18;y:38;width:parent.width-36;text:root.card.kind||'';textFormat:Text.PlainText;font.family:'Iosevka Nerd Font';font.pixelSize:11;color:'#a6909a';elide:Text.ElideRight}
+                radius:10;color:root.surface;border.width:1;border.color:root.outline
+                Text {id:heading;x:18;y:14;width:parent.width-80;text:root.card.speaker||'';textFormat:Text.PlainText;font.family:'ZedMono Nerd Font';font.pixelSize:15;font.weight:Font.DemiBold;color:root.accent;elide:Text.ElideRight}
+                Text {x:18;y:38;width:parent.width-36;text:root.card.kind||'';textFormat:Text.PlainText;font.family:'Iosevka Nerd Font';font.pixelSize:11;color:root.muted;elide:Text.ElideRight}
                 Text {id:fullBody;visible:false;width:parent.width-36;text:(root.card.kind==='quotation'?'“':'')+String(root.card.text||'')+(root.card.kind==='quotation'?'”':'');wrapMode:Text.WordWrap;font.family:'Iosevka Nerd Font';font.pixelSize:16;lineHeight:1.2}
-                Text {x:18;y:62;width:parent.width-36;height:Math.max(48,fullBody.implicitHeight);text:(root.card.kind==='quotation'?'“':'')+String(root.card.text||'').slice(0,root.reducedMotion?root.textLength:root.visibleCharacters)+(root.card.kind==='quotation'?'”':'');textFormat:Text.PlainText;wrapMode:Text.WordWrap;font.family:'Iosevka Nerd Font';font.pixelSize:16;lineHeight:1.2;color:'#e8e2da'
+                Text {x:18;y:62;width:parent.width-36;height:Math.max(48,fullBody.implicitHeight);text:(root.card.kind==='quotation'?'“':'')+String(root.card.text||'').slice(0,root.reducedMotion?root.textLength:root.visibleCharacters)+(root.card.kind==='quotation'?'”':'');textFormat:Text.PlainText;wrapMode:Text.WordWrap;font.family:'Iosevka Nerd Font';font.pixelSize:16;lineHeight:1.2;color:root.foreground
                     TapHandler {onTapped:root.visibleCharacters=root.textLength}
                 }
-                Text {id:sourceCredit;x:18;y:72+Math.max(48,fullBody.implicitHeight);width:parent.width-36;text:root.source.title?('↗ '+root.source.title):'Illustrated visit · fictional staging';textFormat:Text.PlainText;font.family:'Iosevka Nerd Font';font.pixelSize:11;color:root.source.url?'#d990a7':'#887c84';elide:Text.ElideRight
+                Text {id:sourceCredit;x:18;y:72+Math.max(48,fullBody.implicitHeight);width:parent.width-36;text:root.source.title?('↗ '+root.source.title):'Illustrated visit · fictional staging';textFormat:Text.PlainText;font.family:'Iosevka Nerd Font';font.pixelSize:11;color:root.source.url?root.accent:root.muted;elide:Text.ElideRight
                     TapHandler {enabled:Boolean(root.source.url)&&(String(root.source.url).startsWith('https://')||String(root.source.url).startsWith('http://number-none.com/'));onTapped:Qt.openUrlExternally(root.source.url)}
                 }
                 Row {id:controls;x:14;y:sourceCredit.y+22;spacing:5
                     Repeater {model:[{text:'‹',act:'back'},{text:root.paused?'▶':'Ⅱ',act:'pause'},{text:'Next ›',act:'next'},{text:'Another guest',act:'guest'},{text:'×',act:'close'}]
-                        Rectangle {required property var modelData;width:modelData.act==='guest'?108:modelData.act==='next'?76:32;height:23;radius:4;color:buttonHover.hovered?'#32202a':'#171217';border.width:1;border.color:'#49313b'
-                            Text {anchors.centerIn:parent;text:modelData.text;font.family:'ZedMono Nerd Font';font.pixelSize:11;color:'#d9c9cf'}
+                        Rectangle {required property var modelData;width:modelData.act==='guest'?108:modelData.act==='next'?76:32;height:23;radius:4;color:buttonHover.hovered?root.outline:root.raised;border.width:1;border.color:root.outline
+                            Text {anchors.centerIn:parent;text:modelData.text;font.family:'ZedMono Nerd Font';font.pixelSize:11;color:root.foreground}
                             HoverHandler {id:buttonHover;cursorShape:Qt.PointingHandCursor}
                             TapHandler {onTapped:{const a=modelData.act;if(a==='back')root.previous();else if(a==='pause'){root.paused=!root.paused;}else if(a==='next')root.next();else if(a==='guest')root.start('',true);else root.finish();}}
                         }
                     }
-                    Text {text:(root.pageIndex+1)+' / '+root.cards.length;leftPadding:5;topPadding:4;font.family:'Iosevka Nerd Font';font.pixelSize:11;color:'#a58d99'}
+                    Text {text:(root.pageIndex+1)+' / '+root.cards.length;leftPadding:5;topPadding:4;font.family:'Iosevka Nerd Font';font.pixelSize:11;color:root.muted}
                 }
-                Rectangle {anchors {right:parent.right;top:parent.top;rightMargin:12;topMargin:12} width:22;height:22;radius:5;color:'#241820'
-                    Text {anchors.centerIn:parent;text:'×';font.family:'ZedMono Nerd Font';color:'#d8c1cb'}
+                Rectangle {anchors {right:parent.right;top:parent.top;rightMargin:12;topMargin:12} width:22;height:22;radius:5;color:root.raised
+                    Text {anchors.centerIn:parent;text:'×';font.family:'ZedMono Nerd Font';color:root.foreground}
                     TapHandler {onTapped:root.finish()}
                 }
             }
             GuestSprite {x:65;y:bubble.height+6;width:150;height:180;source:Qt.resolvedUrl('guests/'+(root.guest.atlas||''));frame:root.frame;reducedMotion:root.reducedMotion}
-            GuestSprite {x:280;y:bubble.height+36;width:130;height:150;source:Qt.resolvedUrl(root.listening?'guests/zondo-listener-side-v1.png':'guests/zondo-listener-v1.png');frame:root.sleepy?3:root.listening?(root.frame%3):1;reducedMotion:root.reducedMotion}
-            Text {x:230;y:bubble.height+190;width:240;text:root.sleepy?'Zondo is processing… with eyes closed.':root.listening?'Zondo · listening':'Zondo · wait, one question';horizontalAlignment:Text.AlignHCenter;font.family:'Iosevka Nerd Font';font.pixelSize:10;color:'#b3a5ac';elide:Text.ElideRight}
+            GuestSprite {x:280;y:bubble.height+36;width:130;height:150;source:Qt.resolvedUrl(root.listening?'guests/zondo-listener-side-v1.png':'guests/zondo-listener-v1.png');frame:root.sleepy?3:root.listening?(root.frame%3):1;reducedMotion:root.reducedMotion;tint:true;accent:root.accent}
+            Text {x:230;y:bubble.height+190;width:240;text:root.sleepy?'Zondo is processing… with eyes closed.':root.listening?'Zondo · listening':'Zondo · wait, one question';horizontalAlignment:Text.AlignHCenter;font.family:'Iosevka Nerd Font';font.pixelSize:10;color:root.muted;elide:Text.ElideRight}
         }
     }
 }

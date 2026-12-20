@@ -1,236 +1,216 @@
 #!/usr/bin/env python3
-"""Draw the Den's night-dive scenes and the separate animated vehicle sprite."""
-import math
-import random
+"""Draw SAUVC-inspired pool plates and pack the separately rendered Mongla sprite."""
+import argparse
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+import numpy as np
+from PIL import Image, ImageDraw
 
-OUT = Path(__file__).resolve().parents[1] / 'home/Pictures/wallpapers/sensei'
-OUT.mkdir(parents=True, exist_ok=True)
+HOME_FILES = Path(__file__).resolve().parents[1] / "home"
+WALLPAPERS = HOME_FILES / "Pictures/wallpapers/sensei"
+ASSETS = HOME_FILES / ".config/quickshell/sensei/assets/night-dive"
 
 
-def scene(name, aspect, seed, chapter):
-    """Four compositions from a single dive, drawn as opaque wallpaper plates."""
-    rng = random.Random(seed)
-    w, h = 1920, round(1920 / aspect)
-    canvas = Image.new('RGB', (w, h))
-    pen = ImageDraw.Draw(canvas)
-    focal_x = {'launch': .29, 'survey': .69, 'dock': .79, 'trace': .58}[chapter]
-    for y in range(h):
-        t = y / h
-        brightness = math.exp(-((t - .37) / .34)**2)
-        pen.line((0,y,w,y), fill=(5+int(12*brightness),12+int(21*brightness),24+int(37*brightness)))
-    def glow(bounds, tint, strength, falloff):
-        mask = Image.new('L', (w,h))
-        ImageDraw.Draw(mask).ellipse(bounds,fill=strength)
-        canvas.paste(tint, (0,0,w,h), mask.filter(ImageFilter.GaussianBlur(falloff)))
-
-    x = w*focal_x
-    glow((x-w*.23,-h*.28,x+w*.23,h*.71),(43,116,200),111,123)
-    glow((x-w*.12,-h*.13,x+w*.14,h*.53),(89,192,229),77,107)
-    glow((x-w*.50,h*.51,x-w*.15,h*1.2),(64,31,111),83,115)
-    if chapter == 'dock':
-        glow((x-150,h*.28,x+290,h*.87),(244,82,118),93,95)
-    if chapter == 'survey':
-        glow((w*.58,h*.50,w*.88,h*.83),(45,191,208),81,75)
-
-    def silhouette(points, color):
-        pen.polygon(points + [(w,h),(0,h)], fill=color)
-
-    def tree(x, y, size):
-        trunk = '#0a1322'
-        canopy = '#111e2b'
-        pen.line((x,y,x-3,y-size*.72,x-17,y-size),fill=trunk,width=5)
-        for end in (-1,-.55,.55,1):
-            pen.line((x,y-size*.43,x+end*size*.26,y-size*.86),fill=trunk,width=3)
-            pen.line((x,y-size*.22,x+end*size*.35,y+size*.03),fill=trunk,width=2)
-        for _ in range(35):
-            a = rng.uniform(-.49,.49)*size
-            b = rng.uniform(-.26,.17)*size
-            if (a/(.5*size))**2 + (b/(.27*size))**2 > 1:
-                continue
-            r = rng.uniform(.07,.15)*size
-            pen.ellipse((x+a-r,y-size+b-r,x+a+r,y-size+b+r),fill=canopy)
-
-    if chapter == 'launch':
-        # Pasur at blue hour. The shoreline ends on the left to leave
-        # the direction of travel legible across the display.
-        waterline = int(h*.27)
-        for y in range(waterline):
-            t = y / waterline
-            pen.line((0,y,w,y),fill=(int(13+13*t),int(24+25*t),int(44+40*t)))
-        moon_x = w*.31
-        pen.ellipse((moon_x-19,waterline-139,moon_x+19,waterline-101),fill='#c6e9e7')
-        for _ in range(90):
-            x = rng.randrange(w)
-            y = rng.randrange(20,waterline-30)
-            pen.point((x,y),fill=rng.choice(('#647b97','#7b91a6','#455e7d')))
-        ridge = [(0,waterline),(120,waterline-32),(255,waterline-21),(408,waterline-4),
-                 (600,waterline+5),(0,waterline+17)]
-        pen.polygon(ridge,fill='#0a1524')
-        for x in (14,56,109,160,219,271,329):
-            tree(x,waterline-5,rng.randrange(36,84))
-        # Small warm blossoms washed by moonlight, following the shoreline
-        # branches instead of distributing accents evenly across the image.
-        for pocket_x,pocket_y,spread in ((28,waterline-67,26),(109,waterline-88,26),
-                                          (168,waterline-65,20),(230,waterline-54,17)):
-            for _ in range(73):
-                px=pocket_x+rng.gauss(0,spread)
-                py=pocket_y+rng.gauss(0,spread*.45)
-                size=rng.uniform(1,5)
-                pen.ellipse((px,py,px+size*1.8,py+size*.7),
-                            fill=rng.choice(('#3a284c','#5b315e','#7d406c','#b5648e')))
-        for i in range(42):
-            y = waterline+3+i*2
-            half_width = rng.randrange(8,32) + i*2.3
-            center = moon_x + rng.randrange(-21,21)
-            pen.line((center-half_width,y,center+half_width,y),fill=rng.choice(('#506f87','#345675','#46677e')))
-        # A narrow survey boat, deck lights and a winch above the dive track.
-        x,y = w*.71,waterline-1
-        pen.polygon([(x-95,y-5),(x+75,y-5),(x+53,y+14),(x-64,y+14)],fill='#09121e')
-        pen.polygon([(x-42,y-5),(x-32,y-28),(x+16,y-28),(x+29,y-5)],fill='#172639')
-        pen.line((x+47,y-5,x+48,y-58,x+72,y-49),fill='#527089',width=2)
-        for px in (-25,-8,9,68):
-            pen.rounded_rectangle((x+px,y-19,x+px+7,y-14),radius=1,fill='#e8bd83')
-        for i in range(7):
-            pen.line((x-63+i*10,y+18+i*3,x+52-i*7,y+18+i*3),fill='#294459')
-
-    if chapter in ('survey','trace'):
-        # A drowned channel. Fine sediment contours describe continuous
-        # terrain under the transect instead of floating geometry.
-        floor = lambda x: h*(.79+.055*math.sin(x/185)+.07*math.cos(x/397))
-        for layer in range(3):
-            shift = layer*h*.078
-            ridge = [(x,floor(x)+shift+h*.019*math.sin(x/51 + layer)) for x in range(0,w+16,16)]
-            silhouette(ridge,('#152d41','#112336','#091725')[layer])
-        for i in range(25):
-            depths = [(x,floor(x)+i*h*.01+h*.011*math.sin(x/66+i*.21)) for x in range(0,w+8,8)]
-            pen.line(depths,fill=('#2b4760' if i%6==0 else '#172e43'))
-        for _ in range(420):
-            x = rng.randrange(w); y = floor(x)+rng.uniform(-h*.006,h*.24)
-            length = rng.uniform(1,8)
-            pen.line((x,y,x+length,y+1),fill=rng.choice(('#1d3245','#254059','#33546a')))
-        x,y = w*.76,h*.705
-        # A moored acoustic transponder and a faint diagonal mooring cable.
-        pen.line((x-96,floor(x-96),x,y+18),fill='#58778b',width=1)
-        pen.rounded_rectangle((x-10,y-12,x+10,y+20),radius=5,fill='#a66c55',outline='#d19e72',width=2)
-        pen.rectangle((x-9,y+1,x+9,y+5),fill='#322c36')
-        pen.ellipse((x-5,y-12,x+5,y-8),fill='#ebca9e')
+def pool_light(width, height, vanishing_x, focus_x, overhead):
+    """Render perspective tiles and refracted light without a fog/noise layer."""
+    x = np.linspace(0, 1, width, dtype=np.float32)[None, :]
+    y = np.linspace(0, 1, height, dtype=np.float32)[:, None]
+    yy = np.maximum(y - .18, .045)
+    if overhead:
+        u = (x + .12 * y) * 31
+        v = (y - .14 * x) * 11
     else:
-        floor = [(x,h*(.81+.04*math.sin(x/201))) for x in range(0,w+16,16)]
-        silhouette(floor,'#101d2b')
-        for i in range(12):
-            profile = [(x,h*(.82+i*.019+.04*math.sin(x/201+i*.19))
-                        +h*.009*math.cos(x/62+i*.51)) for x in range(0,w+12,12)]
-            pen.line(profile,fill=('#1f3548' if i%4==0 else '#142638'))
-        for _ in range(240):
-            x = rng.randrange(w)
-            y = h*(.83+.04*math.sin(x/201)+rng.uniform(0,.18))
-            length = rng.randrange(1,8)
-            pen.line((x,y,x+length,y),fill=rng.choice(('#283d4d','#203140','#192c3c')))
+        u = (x - vanishing_x) * 24 / (yy + .29)
+        v = np.where(y < .42, y * 28, 3.3 / (yy + .13))
+    # Slightly varying tile colors and narrow recessed grout.
+    grid = np.minimum(abs(np.sin(np.pi * u)), abs(np.sin(np.pi * v)))
+    grout = np.clip((.085 - grid) * 15, 0, .71)
+    tiles = np.sin(np.floor(u) * 38.17 + np.floor(v) * 67.19) * .028
 
-    if chapter == 'dock':
-        # Recovery under the blue-hour pier. Trusses, pilings, wet ladders
-        # and hooded lamps give the right-hand frame a grounded scale.
-        deck_y = h*.23
-        pen.polygon([(w*.45,deck_y),(w,deck_y-24),(w,deck_y+52),(w*.45,deck_y+15)],fill='#091522')
-        for i,x in enumerate((w*.57,w*.72,w*.88,w*.975)):
-            foot = h*(.86-i*.029)
-            pen.polygon([(x-16,deck_y),(x+17,deck_y),(x+25,foot),(x-22,foot)], fill='#101e2c')
-            pen.line((x+11,deck_y+30,x+17,foot),fill='#385364',width=4)
-            pen.line((x+5,deck_y+h*.13,x+w*.14,foot-h*.14),fill='#1f3547',width=8)
-            for n in range(5):
-                py = foot-34-n*17
-                pen.line((x-19,py,x+20,py+3),fill='#52636b',width=2)
-        for x in (w*.75,w*.845,w*.93):
-            y = deck_y+44
-            pen.polygon([(x-12,y),(x+14,y),(x+17,y+7),(x-14,y+7)],fill='#7f7067')
-            pen.line((x-9,y+7,x+12,y+7),fill='#e5bf84',width=3)
-        pen.line((w*.64,h*.68,w*.84,h*.70,w*.96,h*.62),fill='#557887',width=5)
-        pen.line((w*.64,h*.72,w*.84,h*.74,w*.96,h*.66),fill='#243748',width=4)
-        for x in (w*.69,w*.79,w*.87):
-            y = h*.73 - max(0,x-w*.84)*.53
-            pen.line((x,y,x-5,h*.86),fill='#31495b',width=4)
-            pen.rounded_rectangle((x-4,y-5,x+6,y+4),radius=2,fill='#bb9b71')
-        for i in range(11):
-            x = w*.49+i*31
-            y = deck_y+(w-x)*-.024
-            pen.line((x,y+21,x+18,y+21),fill='#23384d',width=2)
-
-    # Scatter fine waterborne particles and occasional small schools.
-    minimum = int(h*.29) if chapter=='launch' else 20
-    for _ in range(340):
-        x,y = rng.randrange(w),rng.randrange(minimum,round(h*.91))
-        pen.point((x,y),fill=rng.choice(('#2d455a','#45617b','#213952','#3c5d74')))
-    for _ in range(32 if chapter!='dock' else 15):
-        x,y = w*focal_x+rng.gauss(-112,90),h*.50+rng.gauss(0,h*.055)
-        k = rng.uniform(2,8)
-        pen.polygon([(x-k,y-1),(x,y-k*.28),(x+k,y),(x,y+k*.28)],fill='#567285')
-        pen.line((x-k+1,y,x-k*1.6,y-k*.34),fill='#3f5a72')
-    # Give the illustration fine continuous grain and softly uneven
-    # pigment without creating moving noise or loading another texture.
-    grain_rng = random.Random(seed + 303)
-    grain = Image.frombytes('L', (w,h), bytes(grain_rng.randrange(122,135) for _ in range(w*h)))
-    pigment = Image.frombytes('L', (120,round(h/16)),
-                              bytes(grain_rng.randrange(112,143) for _ in range(120*round(h/16))))
-    pigment = pigment.resize((w,h),Image.Resampling.BICUBIC).filter(ImageFilter.GaussianBlur(3))
-    pigment = Image.blend(Image.new('L',(w,h),127),pigment,.34)
-    master = ImageChops.add(grain,pigment,scale=2.0)
-    canvas = ImageChops.add(canvas,Image.merge('RGB',(master,master,master)),offset=-127)
-    canvas.resize((3840,h*2),Image.Resampling.LANCZOS).save(OUT/name,quality=92,subsampling=0)
+    # Warped ridges approximate crossed caustics. These are narrow light
+    # traces cast onto tiles, so the water reads clear at native resolution.
+    warp = .65 * np.sin(v * 2.1 + .18 * u)
+    ridge = abs(np.sin(1.19 * u + .95 * v + warp))
+    crossed = abs(np.sin(.71 * u - 1.8 * v + .40 * np.sin(u * 1.44 + v)))
+    refracted = np.maximum(0, .26 - np.minimum(ridge, crossed))**2 * 4.8
+    spot = np.exp(-((x - focus_x) / .35)**2 - ((y - .70) / .55)**2)
+    wall = np.where(y < .42, .63 + .19 * y, 1.0)
+    shade = (.39 + spot * .66 + tiles) * wall * (1 - grout * .29)
+    sheen = refracted * (.21 + spot * .57)
+    if overhead:
+        shade *= .89
+    colors = np.stack((4 + shade * 14 + sheen * 29,
+                       14 + shade * 95 + spot**2 * 14 + sheen * 92,
+                       35 + shade * 150 - spot**2 * 9 + sheen * 83), axis=-1)
+    return Image.fromarray(np.clip(colors, 0, 255).astype(np.uint8))
 
 
-def sprite():
-    img=Image.new('RGBA',(480,210))
-    d=ImageDraw.Draw(img)
-    # Open frame with a cylindrical pressure vessel, independent ducted
-    # thrusters, a forward camera and a low-mounted acoustic payload.
-    d.polygon([(54,102),(116,66),(381,67),(446,100),(392,139),(98,146)],
-              fill='#172943',outline='#7595b7',width=3)
-    d.line((54,102,98,146,392,139,446,100),fill='#9daeb7',width=5)
-    d.line((68,92,116,66,381,67,426,92),fill='#627f99',width=3)
-    for x,y in ((98,130),(374,119)):
-        d.ellipse((x-33,y-21,x+33,y+21),fill='#304963',outline='#a3b7ca',width=3)
-        d.ellipse((x-26,y-15,x+26,y+15),fill='#0c1727',outline='#56748e',width=2)
-        for dx,dy in ((-21,-4),(14,-10),(19,7),(-12,9)):
-            d.polygon([(x,y),(x+dx,y+dy),(x+dx-3,y+dy+4),(x-2,y+4)],fill='#57728c')
-        d.ellipse((x-5,y-5,x+5,y+5),fill='#99acc1',outline='#24394d',width=2)
-    d.rounded_rectangle((118,58,366,109),radius=24,fill='#334e69',outline='#95b2c9',width=2)
-    for y in range(64,88):
-        blend = int(38 * (1-(y-64)/24))
-        d.line((140,y,346,y),fill=(61+blend,86+blend,111+blend),width=1)
-    for x in (152,316):
-        d.rounded_rectangle((x,55,x+13,113),radius=5,fill='#354a61',outline='#92a7b9',width=2)
-        d.ellipse((x+3,59,x+8,64),fill='#d1c3ab')
-    d.rounded_rectangle((374,80,421,107),radius=12,fill='#12273d',outline='#a3bfca',width=2)
-    d.ellipse((393,84,411,102),fill='#0a1421',outline='#8ccddc',width=2)
-    d.ellipse((401,87,406,92),fill='#b7eaf1')
-    d.polygon([(196,123),(282,119),(300,135),(282,151),(191,151),(178,135)],
-              fill='#0c1b30',outline='#5d7d99',width=2)
-    for x in range(205,279,10):
-        d.line((x,140,x+4,146),fill='#415c75',width=2)
-    d.line((128,118,178,120,203,108),fill='#b38b70',width=3)
-    d.rounded_rectangle((61,101,77,106),radius=2,fill='#e275a0')
-    d.rounded_rectangle((420,103,437,107),radius=2,fill='#aaf1f8')
-    for x,y in ((100,140),(127,140),(339,132),(357,131),(423,113)):
-        d.ellipse((x,y,x+4,y+4),fill='#c2cbd0')
-    target = Path(__file__).resolve().parents[1] / 'home/.config/quickshell/sensei/assets/night-dive/vehicle.png'
-    target.parent.mkdir(parents=True, exist_ok=True)
-    img.save(target)
+def pool_plate(name, ratio, chapter):
+    w, h = 1920, round(1920 / ratio)
+    overhead = chapter == "trace"
+    focus = {"launch": .32, "gate": .55, "target": .74, "trace": .68}[chapter]
+    vanish = {"launch": .73, "gate": .56, "target": .37, "trace": .42}[chapter]
+    canvas = pool_light(w, h, vanish, focus, overhead)
+    pen = ImageDraw.Draw(canvas)
+    detail = Image.new("RGBA", (w, h))
+    overlay = ImageDraw.Draw(detail)
 
-    lamp = Image.new('RGBA', (256, 92))
-    for x in range(lamp.width):
-        spread = 5 + 36 * x / lamp.width
-        for y in range(lamp.height):
-            distance = abs(y - lamp.height / 2) / spread
-            alpha = 84 * (1 - x / lamp.width)**1.6 * math.exp(-3.6 * distance**2)
-            lamp.putpixel((x, y), (129, 183, 230, int(alpha)))
-    lamp.save(target.with_name('light.png'))
+    def point(x, y):
+        return x*w, y*h
 
-if __name__ == '__main__':
-    scene('night-dive-mangroves.jpg',16/9,731,'launch')
-    scene('night-dive-survey.jpg',16/9,702,'survey')
-    scene('night-dive-dock.jpg',16/9,209,'dock')
-    scene('night-dive-screenpad.jpg',3840/1100,117,'trace')
-    sprite()
+    def line(coords, color, width=1, draw=pen):
+        draw.line([point(x,y) for x,y in coords], fill=color, width=width)
+
+    def polygon(coords, color, draw=pen):
+        draw.polygon([point(x,y) for x,y in coords], fill=color)
+
+    if not overhead:
+        line([(0,.419),(1,.419)], (5,29,66,160), 4, overlay)
+        # Tapered lane stripe paint follows the perspective of the basin.
+        for edge in (-.7,-.14,.43,1.1,1.69):
+            polygon([(vanish+(edge-vanish)*.32,.422),
+                     (vanish+(edge+.021-vanish)*.32,.422),(edge+.048,1.02),(edge,1.02)],
+                    (3,31,81,164), overlay)
+        # The pool edge and narrow surface from the low camera anchor
+        # refraction at the pool boundary. Keep this quiet behind the bar.
+        polygon([(0,0),(1,0),(1,.037),(.70,.041),(.43,.035),(0,.047)],
+                (3,20,48,156),overlay)
+        line([(0,.046),(.43,.035),(.70,.041),(1,.037)],(90,179,209,96),2,overlay)
+        # Surface reflections stay in a slim band at the top of the frame.
+        for i in range(177):
+            x = ((i * 397) % 1951) / 1951
+            y = .02 + (i * 57 % 83) / 830
+            length = .009 + (i * 17 % 37) / 900
+            line([(x,y),(x+length*.44,y+.006),(x+length,y-.003)],
+                 (64,165,210,46+(i%6)*15),1+(i%5==0),overlay)
+    else:
+        for y in (.31,.78):
+            polygon([(0,y),(1,y-.19),(1,y-.164),(0,y+.04)],(3,27,66,176),overlay)
+    canvas.paste(detail, mask=detail.getchannel("A"))
+    pen = ImageDraw.Draw(canvas)
+
+    def floatline(y, start, end):
+        n = round((end-start) * 94)
+        for i in range(n):
+            x = start + (end-start)*i/n
+            y_at = y + .019 * (x - start)
+            style = ("#ff8045","#ce4e2c","#ffd0a2") if i%15 < 5 else ("#86c5e6","#316caa","#ccecff")
+            pen.rounded_rectangle((x*w,(y_at-.004)*h,(x+.009)*w,(y_at+.008)*h),
+                                  radius=3,fill=style[0],outline=style[1],width=1)
+            line([(x+.001,y_at-.004),(x+.007,y_at-.004)],style[2])
+
+    if chapter == "launch":
+        # Starting square marked by floats and a poolside aluminium ladder.
+        floatline(.13, .04, .70)
+        floatline(.16, .05, .43)
+        line([(.05,.13),(.05,.16)],"#80b5ca",4)
+        line([(.43,.15),(.43,.18)],"#80b5ca",4)
+        for x in (.19,.242):
+            line([(x-.024,.045),(x-.003,.064),(x,.095),(x,.55)],"#144273",14)
+            line([(x-.024,.045),(x-.003,.064),(x,.095),(x,.55)],"#b6d8e5",7)
+            line([(x+.001,.10),(x+.001,.54)],"#3275a4",2)
+            for y in (.10,.545):
+                pen.ellipse(((x-.009)*w,(y-.010)*h,(x+.010)*w,(y+.010)*h),
+                            fill="#5c96ae",outline="#b9dbe9",width=2)
+        for y in (.23,.32,.41,.50):
+            line([(.19,y),(.242,y)],"#1b4777",13)
+            line([(.19,y-.002),(.242,y-.002)],"#b7d9e7",6)
+    if chapter == "gate":
+        # Red port and green starboard markings follow the navigation task.
+        x1,x2,y1,y2 = .53,.79,.33,.79
+        for x in (x1,x2):
+            pen.ellipse(((x-.05)*w,(y2-.011)*h,(x+.044)*w,(y2+.024)*h), fill="#075184")
+        for x,color in ((x1,"#fb544e"),(x2,"#5bdaba")):
+            line([(x+.012,y1+.01),(x+.012,y2)],"#0e416c",24)
+            line([(x,y1),(x,y2)],"#79a9c3",24)
+            for j in range(6):
+                y = y1 + j*(y2-y1)/6
+                line([(x,y),(x,y+.037)],color,24)
+            line([(x-.005,y1+.006),(x-.005,y2-.002)],"#cde4ed",3)
+            line([(x-.023,y2),(x+.035,y2)],"#90b1c4",10)
+            for y in (y1+.012,y2-.021):
+                pen.ellipse(((x-.0026)*w,(y-.005)*h,(x+.0026)*w,(y+.005)*h),
+                            fill="#27466a",outline="#dae5ea")
+            for dx in (-.017,.024):
+                pen.ellipse(((x+dx-.002)*w,(y2-.004)*h,(x+dx+.002)*w,(y2+.004)*h),
+                            fill="#325874")
+        line([(x1,y1),(x2,y1)],"#8cb4cf",22)
+        line([(x1,y1-.007),(x2,y1-.007)],"#e4edf0",3)
+        x,y = .32,.83
+        pen.ellipse(((x-.033)*w,(y-.010)*h,(x+.038)*w,(y+.016)*h), fill="#135884")
+        line([(x,y),(x,y-.22)],"#d6532d",17)
+        line([(x-.003,y-.009),(x-.003,y-.216)],"#ffad5e",5)
+        pen.ellipse(((x-.005)*w,(y-.229)*h,(x+.005)*w,(y-.208)*h),fill="#ffd28e")
+
+    if chapter in ("target","trace"):
+        mat = [(.29,.78),(.856,.68),(.954,.82),(.35,.94)]
+        polygon([(x+.012,y+.016) for x,y in mat],"#0b5574")
+        polygon(mat,"#166a70")
+        line(mat+[mat[0]],"#82cc9e",4)
+        for i in range(1,8):
+            x=.29+(.856-.29)*i/8
+            line([(x,.78-.10*i/8),(x+.06,.94-.12*i/8)],"#247e82")
+        for x,y,color,lip,inside,shade in (
+            (.43,.78,"#a92d3c","#ff7560","#42192e","#69253c"),
+            (.57,.753,"#b03042","#ff7d6c","#441a35","#65254a"),
+            (.71,.727,"#c03943","#ff8c70","#4c1a32","#71273f"),
+            (.843,.702,"#225bab","#82cbff","#09264c","#154482"),
+        ):
+            r = .042
+            top = y if overhead else y - .061
+            pen.ellipse(((x-r)*w,(y-.023)*h,(x+r*1.7)*w,(y+.038)*h),fill="#08526e")
+            if not overhead:
+                pen.rectangle(((x-r)*w, top*h,(x+r)*w,y*h),fill=color)
+                pen.ellipse(((x-r)*w,(y-.032)*h,(x+r)*w,(y+.032)*h),fill=color)
+                pen.rectangle(((x+r*.48)*w, top*h,(x+r)*w,y*h),fill=shade)
+                line([(x-r*.68,top),(x-r*.68,y)],lip,4)
+            r_y = .054 if overhead else .033
+            pen.ellipse(((x-r)*w,(top-r_y)*h,(x+r)*w,(top+r_y)*h),
+                        fill=inside,outline=lip,width=6)
+            if not overhead:
+                for band in (.16,.83):
+                    band_y = top + (y-top)*band
+                    pen.arc(((x-r)*w,(band_y-.029)*h,(x+r)*w,(band_y+.029)*h),
+                            0,180,fill=shade,width=3)
+            if x == .71:
+                pen.ellipse(((x-.007)*w,(top-.011)*h,(x+.007)*w,(top+.011)*h),fill="#f8db94")
+
+    full = canvas.resize((3840,h*2),Image.Resampling.LANCZOS)
+    full.save(WALLPAPERS/name, quality=94, subsampling=0)
+    if chapter == "gate":
+        # Foreground post matte lets the vehicle pass behind the near side.
+        clip = (.518,.317,.553,.801)
+        bounds = tuple(round(value * (full.width if i%2==0 else full.height))
+                       for i,value in enumerate(clip))
+        matte = Image.new("L",(w,h))
+        mask = ImageDraw.Draw(matte)
+        mask.line((.542*w,.34*h,.542*w,.79*h), fill=255, width=24)
+        mask.line((.53*w,.33*h,.53*w,.79*h), fill=255, width=24)
+        patch = full.crop(bounds)
+        patch.putalpha(matte.resize(full.size,Image.Resampling.LANCZOS).crop(bounds))
+        patch.save(ASSETS/"gate-front.png",optimize=True)
+
+
+def pack_vehicle(render):
+    """Crop the RAEA alpha mat and leave stable transparent sprite padding."""
+    vehicle = Image.open(render).convert("RGBA")
+    bounds = vehicle.getchannel("A").getbbox()
+    if bounds is None:
+        raise ValueError("RAEA vehicle render is transparent")
+    vehicle = vehicle.crop(bounds)
+    vehicle.thumbnail((858,365),Image.Resampling.LANCZOS)
+    sprite = Image.new("RGBA",(960,420))
+    sprite.alpha_composite(vehicle,((sprite.width-vehicle.width)//2,(sprite.height-vehicle.height)//2))
+    sprite.save(ASSETS/"vehicle.png",optimize=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--vehicle-render",type=Path,help="Transparent RAEA model render")
+    args = parser.parse_args()
+    pool_plate("night-dive-mangroves.jpg",16/9,"launch")
+    pool_plate("night-dive-survey.jpg",16/9,"gate")
+    pool_plate("night-dive-dock.jpg",16/9,"target")
+    pool_plate("night-dive-screenpad.jpg",3840/1100,"trace")
+    if args.vehicle_render:
+        pack_vehicle(args.vehicle_render)

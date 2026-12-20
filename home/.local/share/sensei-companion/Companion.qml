@@ -12,7 +12,7 @@ Item {
     id: root
     property string ownerOutput: ""
     property var wallpaperPalette: ({})
-    readonly property color accent: wallpaperPalette.primary ?? "#f23d70"
+    readonly property color accent: wallpaperPalette.primary ?? "#77aee0"
     readonly property color cardSurface: wallpaperPalette.surface ?? "#141210"
     readonly property color cardText: wallpaperPalette.text ?? "#e8e2da"
     FileView {
@@ -35,6 +35,9 @@ Item {
     GuestVisit {
         id:senseiGuests
         targetScreen:root.speechScreen
+        accent:root.accent
+        surface:root.cardSurface
+        foreground:root.cardText
         permitted:root.eligible&&!root.denDnd&&root.preferences.guestsEnabled!==false
         busy:root.speaking
         reducedMotion:root.reduced
@@ -475,14 +478,20 @@ Item {
         mask:Region {}
         property real progress:0
         NumberAnimation on progress {from:0;to:1;duration:4200;running:root.welcoming&&!root.reduced}
-        Rectangle {id:welcomeCard;anchors.fill:parent;radius:16;color:"#151116";clip:true
-            Image {anchors.fill:parent;source:Qt.resolvedUrl("den-welcome-v2.png");fillMode:Image.PreserveAspectCrop;opacity:.65}
-            Rectangle {anchors.fill:parent;gradient:Gradient {orientation:Gradient.Horizontal;GradientStop {position:0;color:"#ee100e12"} GradientStop {position:1;color:"#00100e12"}}}
+        Rectangle {id:welcomeCard;anchors.fill:parent;radius:16;color:root.cardSurface;clip:true
+            Image {anchors.fill:parent;source:Qt.resolvedUrl("den-welcome-v2.png");fillMode:Image.PreserveAspectCrop;opacity:.65
+                layer.enabled: arrival.visible
+                layer.effect: ShaderEffect {
+                    property color accent: root.accent
+                    fragmentShader: Qt.resolvedUrl("palette-accent.qsb")
+                }
+            }
+            Rectangle {anchors.fill:parent;gradient:Gradient {orientation:Gradient.Horizontal;GradientStop {position:0;color:Qt.rgba(root.cardSurface.r,root.cardSurface.g,root.cardSurface.b,.92)} GradientStop {position:1;color:"transparent"}}}
             Rectangle {anchors {left:parent.left;right:parent.right;bottom:parent.bottom;leftMargin:36;rightMargin:36;bottomMargin:28}height:2;color:"#30ffffff";Rectangle {height:2;width:parent.width*arrival.progress;color:root.accent}}
             Column {anchors {left:parent.left;verticalCenter:parent.verticalCenter;leftMargin:Math.max(36,parent.width*.085)} spacing:22
                 Text {text:"FH1M / DIGITAL DEN";color:root.accent;font.family:"ZedMono Nerd Font";font.pixelSize:Math.max(14,Math.min(22,arrival.width*.014)); font.letterSpacing:3}
-                Text {text:root.welcomeText; color:"#f4e9ee";font.family:"ZedMono Nerd Font";font.pixelSize:Math.max(24,Math.min(52,arrival.width*.032))}
-                Text {text:"Zondo is at the desk.\nMake something that has to work.";color:"#c8b7bf";font.family:"ZedMono Nerd Font";font.pixelSize:Math.max(14,Math.min(21,arrival.width*.014));lineHeight:1.5}
+                Text {text:root.welcomeText; color:root.cardText;font.family:"ZedMono Nerd Font";font.pixelSize:Math.max(24,Math.min(52,arrival.width*.032))}
+                Text {text:"Zondo is at the desk.\nMake something that has to work.";color:Qt.tint(root.cardText,Qt.rgba(root.cardSurface.r,root.cardSurface.g,root.cardSurface.b,.23));font.family:"ZedMono Nerd Font";font.pixelSize:Math.max(14,Math.min(21,arrival.width*.014));lineHeight:1.5}
             }
         }
     }

@@ -6,6 +6,8 @@ Item {
     property url source
     property int frame:0
     property bool reducedMotion:false
+    property bool tint:false
+    property color accent:"#77aee0"
     property int shown:0
     property int previous:0
     property real blend:1
@@ -21,6 +23,11 @@ Item {
     onReducedMotionChanged:if(reducedMotion){fade.stop();blend=1;}
     NumberAnimation {id:fade;target:root;property:'blend';to:1;duration:160;easing.type:Easing.InOutQuad}
     Item {anchors.centerIn:parent;width:root.cellW*root.factor;height:root.cellH*root.factor;clip:true
+        layer.enabled:root.tint
+        layer.effect: ShaderEffect {
+            property color accent:root.accent
+            fragmentShader:Qt.resolvedUrl("palette-accent.qsb")
+        }
         Image {source:root.source;asynchronous:true;cache:true;retainWhileLoading:true;smooth:true;opacity:1-root.blend
             // Bound the 2x2 sheet to physical display pixels, not the full artwork.
             sourceSize:Qt.size(Math.max(2,Math.ceil(root.width*2*Screen.devicePixelRatio)),Math.max(2,Math.ceil(root.height*2*Screen.devicePixelRatio)))

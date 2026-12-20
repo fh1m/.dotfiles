@@ -407,6 +407,11 @@ Rectangle {
                 source: "file://" + Quickshell.env("HOME") + "/.local/share/sensei-companion/zondo-chat-portrait.png"
                 asynchronous: true
                 fillMode: Image.PreserveAspectFit
+                layer.enabled: root.visible
+                layer.effect: ShaderEffect {
+                    property color accent: Theme.adaptive.primary ?? "#77aee0"
+                    fragmentShader: Paths.url(Paths.home + "/.local/share/sensei-companion/palette-accent.qsb")
+                }
             }
             ColumnLayout {
                 spacing: 3
