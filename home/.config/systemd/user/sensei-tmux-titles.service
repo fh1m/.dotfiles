@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh container names in tmux panes
+Requisite=sensei-tmux.service
+After=sensei-tmux.service
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/bin/python3 %h/.config/tmux/container-title.py

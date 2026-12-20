@@ -72,6 +72,15 @@ vim.api.nvim_create_autocmd('BufReadPost', { group = group, callback = function(
     vim.bo[ev.buf].foldmethod = 'manual'
   end
 end })
+vim.api.nvim_create_autocmd({ 'VimEnter', 'BufWinEnter' }, { group = group, callback = function(ev)
+  if vim.v.vim_did_enter == 0 and ev.event ~= 'VimEnter' then return end
+  if vim.b[ev.buf].sensei_restored_cursor or vim.bo[ev.buf].buftype ~= '' then return end
+  vim.b[ev.buf].sensei_restored_cursor = true
+  local mark = vim.api.nvim_buf_get_mark(ev.buf, '"')
+  if vim.api.nvim_win_get_cursor(0)[1] <= 1 and mark[1] > 1 and mark[1] <= vim.api.nvim_buf_line_count(ev.buf) then
+    pcall(vim.api.nvim_win_set_cursor, 0, mark)
+  end
+end })
 vim.api.nvim_create_autocmd({ 'FocusGained', 'BufEnter' }, { group = group, callback = function()
   -- checktime reloads clean buffers; modified buffers get Nvim's conflict prompt.
   if vim.fn.mode() ~= 'c' and vim.fn.getcmdwintype() == '' then vim.cmd('checktime') end

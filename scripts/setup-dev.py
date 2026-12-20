@@ -26,7 +26,7 @@ STAGE = HOME / '.config/sensei-nvim'
 STATE = HOME / '.local/state/sensei-dev'
 BIN = HOME / '.local/bin'
 OPT = HOME / '.local/opt'
-PACKAGES = ['basedpyright', 'ruff', 'clangd', 'lua-language-server', 'typescript-language-server',
+PACKAGES = ['basedpyright', 'ruff', 'clangd', 'actionlint', 'lua-language-server', 'typescript-language-server', 'js-debug-adapter',
     'html-lsp', 'css-lsp', 'json-lsp', 'yaml-language-server', 'bash-language-server',
     'cmake-language-server', 'dockerfile-language-server', 'lemminx', 'debugpy', 'codelldb',
     'clang-format', 'stylua', 'prettier', 'shfmt', 'black', 'shellcheck']
@@ -207,6 +207,15 @@ def setup(activate=False, skip_tools=False):
       vim.cmd('qa')'''
     if not skip_tools:
         nvim_run(executable, "require('mason').setup({PATH='append'}); " + install, timeout=700, extra_path=mason_python())
+        # cmake-language-server 0.1.11 still imports the pygls 1.x server API.
+        cmake_python = HOME / '.local/share/sensei-nvim/mason/packages/cmake-language-server/venv/bin/python'
+        if cmake_python.is_file():
+            version = subprocess.check_output(
+                [str(cmake_python), '-c', 'from importlib.metadata import version; print(version("cmake-language-server"))'],
+                text=True,
+            ).strip()
+            if version == '0.1.11':
+                subprocess.run([str(cmake_python), '-m', 'pip', 'install', 'pygls==1.3.1'], check=True, timeout=90)
         parsers = json.dumps(PARSERS).replace('[', '{').replace(']', '}')
         nvim_run(executable, "require('nvim-treesitter').install(" + parsers + "):wait(300000); "
             + "for _,p in ipairs(" + parsers + ") do assert(vim.uv.fs_stat(vim.fn.stdpath('data')..'/site/parser/'..p..'.so'),'Parser missing: '..p) end; vim.cmd('qa')", timeout=400)
@@ -231,6 +240,7 @@ def setup(activate=False, skip_tools=False):
         snippet.parent.mkdir(parents=True, exist_ok=True)
         host_home = REPO.parent
         snippet.write_text('# User-local development tools; sourced after legacy PATH resets.\n'
+            'export EDITOR=nvim VISUAL=nvim\n'
             'export PATH="$HOME/.local/bin:$HOME/.local/opt/node/bin:$PATH"\n'
             + 'export SENSEI_HOST_HOME=' + __import__('shlex').quote(str(host_home)) + '\n')
         zshrc = HOME / '.zshrc'

@@ -6,7 +6,7 @@ local function configured(buf)
   local root = require('sensei.environment').profile().root
   local dir = vim.fs.dirname(name)
   local markers = { python = { 'ruff.toml', '.ruff.toml' }, cpp = { '.clang-format' }, c = { '.clang-format' },
-    lua = { 'stylua.toml', '.stylua.toml' }, javascript = { '.prettierrc', '.prettierrc.json', 'prettier.config.js', '.prettierrc.yaml' },
+    rust = { 'rustfmt.toml', '.rustfmt.toml' }, lua = { 'stylua.toml', '.stylua.toml' }, javascript = { '.prettierrc', '.prettierrc.json', 'prettier.config.js', '.prettierrc.yaml' },
     typescript = { '.prettierrc', '.prettierrc.json', 'prettier.config.js', '.prettierrc.yaml' } }
   local ft = vim.bo[buf].filetype
   if ft == 'javascriptreact' then ft = 'javascript' elseif ft == 'typescriptreact' then ft = 'typescript' end
@@ -24,7 +24,7 @@ function M.setup()
       local f = io.open(root .. '/pyproject.toml')
       local text = f and f:read('*a') or ''; if f then f:close() end
       return text:find('%[tool%.black%]') and not text:find('%[tool%.ruff') and { 'black' } or { 'ruff_format' }
-    end, c = { 'clang_format' }, cpp = { 'clang_format' }, lua = { 'stylua' },
+    end, c = { 'clang_format' }, cpp = { 'clang_format' }, rust = { 'rustfmt' }, go = { 'gofmt' }, lua = { 'stylua' },
       javascript = { 'prettier' }, javascriptreact = { 'prettier' }, typescript = { 'prettier' },
       typescriptreact = { 'prettier' }, json = { 'prettier' }, yaml = { 'prettier' }, markdown = { 'prettier' }, sh = { 'shfmt' } },
     format_on_save = function(buf)

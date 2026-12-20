@@ -9,6 +9,44 @@ key('<C-j>', '<C-w>j', 'Lower split')
 key('<C-k>', '<C-w>k', 'Upper split')
 key('<C-l>', '<C-w>l', 'Right split')
 key('<leader>cd', vim.diagnostic.open_float, 'Explain diagnostic')
+vim.api.nvim_create_user_command('DevTerminal', function()
+  local root = require('sensei.environment').profile().root
+  vim.cmd('botright 12new')
+  local job = vim.fn.jobstart({ vim.o.shell }, { term = true, cwd = root })
+  if job <= 0 then
+    vim.cmd.close()
+    vim.notify('Could not start a shell in ' .. root, vim.log.levels.ERROR)
+    return
+  end
+  vim.cmd.startinsert()
+end, { desc = 'Open a terminal in the project root' })
+
+key('<leader>pm', function()
+  local project = require('sensei.environment').profile()
+  local actions = {
+    { 'Explorer', 'NvimTreeFocus' },
+    { 'Environment and active language servers', 'DevInfo' },
+    { 'Project terminal', 'DevTerminal' },
+    { 'Run a project task', 'OverseerRun' },
+    { 'Test summary', 'Neotest summary' },
+    { 'Debugger panels', 'DapToggleUI' },
+    { 'Review changes', 'DiffviewOpen' },
+    { 'GitHub issues', 'Octo issue list' },
+    { 'GitHub pull requests', 'Octo pr list' },
+  }
+  vim.ui.select(actions, {
+    prompt = vim.fn.fnamemodify(project.root, ':t') .. ' · ' .. require('sensei.environment').label(),
+    format_item = function(item) return item[1] end,
+  }, function(item)
+    if not item then return end
+    if item[2] == 'DapToggleUI' then
+      require('dap')
+      require('dapui').toggle()
+    else
+      vim.cmd(item[2])
+    end
+  end)
+end, 'Project controls')
 key('<leader>pe', '<cmd>DevEnvironment<cr>', 'Select interpreter')
 key('<leader>pi', '<cmd>DevInfo<cr>', 'Inspect environment')
 local function launcher(args)

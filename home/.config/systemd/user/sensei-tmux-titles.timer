@@ -1,0 +1,11 @@
+[Unit]
+Description=Update tmux container names in the background
+PartOf=sensei-tmux.service
+
+[Timer]
+OnStartupSec=3s
+OnUnitInactiveSec=15s
+AccuracySec=2s
+
+[Install]
+WantedBy=sensei-tmux.service

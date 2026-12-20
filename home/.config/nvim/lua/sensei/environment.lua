@@ -4,7 +4,10 @@ function M.profile()
     local ok, p = pcall(vim.json.decode, vim.env.SENSEI_DEV_PROFILE)
     if ok and type(p) == 'table' then return p end
   end
-  local root = vim.fs.root(0, { '.git', 'colcon.meta', 'package.xml', 'pyproject.toml', 'package.json', 'CMakeLists.txt' }) or vim.fn.getcwd()
+  local root = vim.fs.root(0, {
+    '.git', 'colcon.meta', 'package.xml', 'pyproject.toml', 'package.json',
+    'CMakeLists.txt', 'platformio.ini', 'Cargo.toml', 'go.mod',
+  }) or vim.t.sensei_project_root or vim.fn.getcwd()
   local home = vim.env.SENSEI_HOST_HOME or vim.fn.expand('~')
   local registry = home .. '/.local/state/sensei-dev/projects.json'
   local f = io.open(registry)
@@ -18,7 +21,7 @@ function M.profile()
       if best then return best end
     end
   end
-  return { root = root, container = vim.env.CONTAINER_ID, python = vim.env.VIRTUAL_ENV and (vim.env.VIRTUAL_ENV .. '/bin/python') or vim.fn.exepath('python3') }
+  return { root = root, container = vim.env.CONTAINER_ID }
 end
 function M.python()
   if M.selected_python then return M.selected_python end
@@ -76,6 +79,12 @@ function M.setup()
     p.resolved_python = M.python()
     p.neovim = vim.fn.exepath('nvim')
     p.pythonpath = vim.env.PYTHONPATH
+    p.tools = {}
+    for _, name in ipairs({ 'git', 'gh', 'docker', 'colcon', 'ros2', 'clangd', 'cmake', 'ctest',
+      'gdb', 'codelldb', 'basedpyright-langserver', 'ruff', 'node', 'npm', 'pio', 'cargo', 'go' }) do
+      local path = vim.fn.exepath(name)
+      p.tools[name] = path ~= '' and path or 'unavailable'
+    end
     p.lsp = vim.tbl_map(function(c) return { name = c.name, root = c.config.root_dir, command = c.config.cmd } end, vim.lsp.get_clients())
     vim.notify(vim.inspect(p))
   end, { desc = 'Inspect project and tool environment' })

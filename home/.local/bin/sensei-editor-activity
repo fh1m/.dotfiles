@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Record recent observed editor writes without storing prompts or file contents."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+import time
+
+STATE = Path.home() / ".local/state/sensei-editor/activity"
+
+
+def paths(event):
+    tool = event.get("tool_name", "").rsplit(".", 1)[-1].lower()
+    inputs = event.get("tool_input")
+    if isinstance(inputs, dict) and tool in {"edit", "write", "multiedit", "notebookedit"}:
+        path = inputs.get("file_path") or inputs.get("notebook_path")
+        return [path] if isinstance(path, str) else []
+    if tool == "apply_patch":
+        patch = inputs if isinstance(inputs, str) else (inputs or {}).get("patch", "")
+        return re.findall(r"^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$", patch, re.M)
+    return []
+
+
+def record(agent, event):
+    response = event.get("tool_response")
+    if isinstance(response, dict) and response.get("is_error"):
+        return
+    cwd = Path(event["cwd"])
+    for name in paths(event):
+        path = (cwd / name).resolve()
+        if not path.is_file():
+            continue
+        key = hashlib.sha256(os.fsencode(path)).hexdigest()
+        STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode="w", dir=STATE, delete=False) as output:
+            output.write(agent)
+        os.replace(output.name, STATE / key)
+    # Expiry is enforced by the reader; prune occasionally to bound disk use.
+    if int(time.time()) % 31 == 0 and STATE.is_dir():
+        cutoff = time.time() - 86400
+        for old in STATE.iterdir():
+            if len(old.name) == 64 and old.stat().st_mtime < cutoff:
+                old.unlink(missing_ok=True)
+
+
+if __name__ == "__main__" and sys.argv[1:] in (["claude"], ["codex"]):
+    try:
+        record(sys.argv[1], json.loads(sys.stdin.buffer.read(4 * 1024 * 1024)))
+    except (OSError, KeyError, ValueError, AttributeError, TypeError):
+        pass

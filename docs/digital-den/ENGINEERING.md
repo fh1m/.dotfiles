@@ -84,7 +84,7 @@ Zondo is on Arete's lower external bar and Homie's top bar. Chat defaults to Hom
 
 **Conversation** loads up to twelve recent visible turns from the selected thread when the panel opens or the model changes. The reader is scoped to Zondo's two named threads; it drops internal gateway prompts and does not expose other Hermes sessions or tool records.
 
-**Memory** shows the canonical profile's saved preferences and Den facts, separately from chat history. Opening either view does not run a model or change saved state.
+**Memory** is shared across Arete and Homie, separately from chat history. Ask Zondo to remember something and choose **Review memory**, or enter the exact text directly in **Memory**. Nothing is saved until you select **Approve** on the exact proposal. **Correct** and **Propose forgetting** use the same review step; **Reject** leaves saved memory unchanged. Opening the view does not invoke a model. Ordinary conversation, files, device activity and scheduled work do not automatically create memories.
 
 **Show card** displays an excerpt of the latest reply beside Zondo when that desktop owns his presence and has a safe spot. It respects quiet and Do Not Disturb, does not play sound, and does not put the reply into the cross-host rendering snapshot.
 

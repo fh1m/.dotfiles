@@ -28,7 +28,7 @@ export CUDA_HOME=$CUDA_INSTALL_PATH
 export CUDA_LIB_PATH=$CUDA_INSTALL_PATH/lib64
 export CUDA_BIN_PATH=$CUDA_INSTALL_PATH/bin
 export LD_LIBRARY_PATH=/opt/cuda/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
-[[ -n $SSH_CONNECTION ]] && export EDITOR=vim || export EDITOR=nvim
+export EDITOR=nvim VISUAL=nvim
 export KEYTIMEOUT=1
 export FZF_BASE=/usr/share/doc/fzf/examples
 export FZF_DEFAULT_COMMAND='fd --type file --hidden --no-ignore --follow --exclude .git'
@@ -79,6 +79,14 @@ if command -v atuin >/dev/null 2>&1; then
   eval "$(atuin init zsh --disable-up-arrow)"
 fi
 eval "$(zoxide init zsh)"
+
+# Keep line navigation and completion consistent in both insert keymaps.
+for _keymap in emacs viins; do
+  bindkey -M "$_keymap" '^A' beginning-of-line
+  bindkey -M "$_keymap" '^E' end-of-line
+  bindkey -M "$_keymap" '^I' expand-or-complete
+done
+unset _keymap
 
 # nvm loads on first use, not at shell start (it was most of the startup cost).
 export NVM_DIR="$HOME/.nvm"

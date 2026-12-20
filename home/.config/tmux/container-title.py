@@ -26,30 +26,49 @@ def container(args):
     return args[0] if args and not args[0].startswith("-") else ""
 
 
-def main():
-    tty, fallback = sys.argv[1:]
-    try:
-        result = subprocess.run(
-            ["ps", "-t", tty.removeprefix("/dev/"), "-o", "pid=,pgid=,tpgid="],
-            capture_output=True, text=True, timeout=1,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        print(fallback)
-        return
-    for row in result.stdout.splitlines():
-        pid, group, foreground = row.split()
-        if group != foreground:
-            continue
-        try:
-            args = os.fsdecode(Path(f"/proc/{pid}/cmdline").read_bytes()).rstrip("\0").split("\0")
-        except OSError:
-            continue
-        label = container(args)
-        if label and all(c.isascii() and (c.isalnum() or c in "_.-") for c in label):
-            print(label[:24])
+def refresh():
+    listing = subprocess.run(
+        ["tmux", "list-panes", "-a", "-F", "#{pane_id} #{pane_tty} #{@sensei_container}"],
+        capture_output=True, text=True, timeout=3,
+    )
+    if listing.returncode:
+        if "no sessions" in listing.stderr or "no server running" in listing.stderr:
             return
-    print(fallback)
+        listing.check_returncode()
+    panes = listing.stdout.splitlines()
+    processes = subprocess.run(
+        ["ps", "-eo", "pid=,tty=,pgid=,tpgid="],
+        capture_output=True, text=True, timeout=3, check=True,
+    ).stdout.splitlines()
+    foreground = {}
+    for row in processes:
+        pid, tty, group, tpgid = row.split()
+        if group == tpgid:
+            foreground.setdefault(tty, []).append(pid)
+    changes = []
+    for row in panes:
+        pane, tty, previous = row.split(" ", 2)
+        label = ""
+        for pid in foreground.get(tty.removeprefix("/dev/"), []):
+            try:
+                args = os.fsdecode(Path(f"/proc/{pid}/cmdline").read_bytes()).rstrip("\0").split("\0")
+            except OSError:
+                continue
+            candidate = container(args)
+            if candidate and all(c.isascii() and (c.isalnum() or c in "_.-") for c in candidate):
+                label = candidate[:24]
+                break
+        if label != previous:
+            if changes:
+                changes.append(";")
+            changes.extend(["set-option", "-p", "-t", pane, "@sensei_container", label])
+    if changes:
+        subprocess.run(["tmux", *changes], check=True, timeout=3)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        refresh()
+    except (OSError, subprocess.SubprocessError) as error:
+        print(error, file=sys.stderr)
+        sys.exit(1)

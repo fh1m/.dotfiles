@@ -1,5 +1,6 @@
 [Unit]
 Description=Persistent Sensei tmux server
+Wants=sensei-tmux-titles.timer
 
 [Service]
 Type=simple

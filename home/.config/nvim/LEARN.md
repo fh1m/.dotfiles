@@ -107,3 +107,21 @@ Keep using your existing vaults. Add any extra path in
 `sensei-dev knowledge /project --vault NAME --kind project`.
 Markdown is the common format: editing in either application edits the same file.
 Math, drawings and Canvas remain Obsidian's native features.
+
+## Project explorer and agent edits
+
+Open a folder with `nvim .` or a file with `nvim path/to/file`. The sidebar follows the repository root when one is available. Use `<leader>we` to toggle the sidebar and `-` to edit a directory using Oil. Neovim restores the last saved cursor position for normal files through ShaDa.
+
+`✦ Claude` and `◆ Codex` mark recent writes reported by editor hooks. Badges expire after two minutes. The hooks record the agent name and a hashed path in private local state. Shell commands and agents without these hooks can still change files live, with attribution left unknown. Recent activity doesn’t imply a file is locked or an agent is currently editing it. Use a fresh agent session to load changed hook settings.
+
+External changes reload clean buffers. Unsaved buffers keep your edits. Use `:checktime` to inspect a detected conflict before saving over an external edit.
+
+Use `<leader>pm` for project controls. Use `:DevInfo` to inspect the selected project and active language servers. Run project tasks from `:OverseerRun`. Available tasks include ROS package builds and tests, CMake, npm scripts declared by the project, PlatformIO discovery and builds, and GitHub CI inspection. PlatformIO tasks require `pio` in the current environment. Use `:Octo issue list` and `:Octo pr list` for GitHub work.
+
+On Arete, the `auv-ros2` Distrobox already links to the same Neovim configuration. Keep its native tools and plugin data local to that environment. Other containers need their own Neovim binary, configuration mount and language tools.
+
+If an older container pytest crashes while importing a user-installed plugin, first check `python -m pytest --version` in that environment. For plain tests, select **Python: tests without third-party plugin autoload** in `:OverseerRun`. The setting applies to that test process. For ROS tests that need plugins, select a compatible project interpreter with `<leader>pe` or run the project’s colcon task.
+
+For Go modules, use `:OverseerRun` for build, test and vet. Select the current package or package tests in the DAP launch picker. Formatting uses gofmt. Go, gopls and Delve are installed on Arete and in auv-ros2. Other environments need those executables on their own PATH.
+
+For JavaScript, the debugger picker can launch the current Node file. For TypeScript or an app with a custom dev server, start its Node process with an inspector bound to localhost, then choose **Attach to Node on localhost:9229**. Keep project-specific launch arguments and source-map settings in the project's debug configuration.

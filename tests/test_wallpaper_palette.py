@@ -60,6 +60,9 @@ def test_wallpaper_colors_reach_terminal_and_toolkits_without_rearranging_tmux(t
         rendered_tmux = tmux.read_text()
         assert palette['primary'] in rendered_tmux
         assert normalized(rendered_tmux) == normalized(template)
+        assert 'set -g status-interval 0' in rendered_tmux
+        assert rendered_tmux.count('#{?@sensei_container,#{@sensei_container},#{window_name}}') == 2
+        assert '#(' not in rendered_tmux
         for version in ['gtk-3.0', 'gtk-4.0']:
             assert f"@define-color accent_bg_color {palette['primary']};" in (config / version / 'colors.css').read_text()
         assert palette['primary'] in qt.read_text()

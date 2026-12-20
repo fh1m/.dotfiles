@@ -43,7 +43,10 @@ return {
       require('fzf-lua').setup(opts)
       require('fzf-lua').register_ui_select()
     end },
-  { 'stevearc/oil.nvim', lazy = false, opts = { default_file_explorer = true,
+  { 'nvim-tree/nvim-tree.lua', commit = '017a2e40d926b3a7f6683400696d53a0fdd23a54',
+    lazy = false, dependencies = { 'nvim-tree/nvim-web-devicons' },
+    config = function() require('sensei.explorer').setup() end },
+  { 'stevearc/oil.nvim', lazy = false, opts = { default_file_explorer = false,
     columns = { 'icon' }, view_options = { show_hidden = true },
     skip_confirm_for_simple_edits = false, watch_for_changes = false,
     float = { border = 'single' } }, keys = { map('-', '<cmd>Oil<cr>', 'Parent directory') } },
@@ -101,8 +104,8 @@ return {
     dependencies = { 'mason-org/mason.nvim' },
     opts = { run_on_start = false, ensure_installed = {
       'basedpyright', 'ruff', 'clangd', 'codelldb', 'debugpy', 'lua-language-server', 'stylua',
-      'typescript-language-server', 'html-lsp', 'css-lsp', 'json-lsp', 'yaml-language-server',
-      'bash-language-server', 'shellcheck', 'shfmt', 'cmake-language-server', 'dockerfile-language-server',
+      'typescript-language-server', 'js-debug-adapter', 'html-lsp', 'css-lsp', 'json-lsp', 'yaml-language-server',
+      'bash-language-server', 'shellcheck', 'actionlint', 'shfmt', 'cmake-language-server', 'dockerfile-language-server',
       'lemminx', 'clang-format', 'prettier' } } },
   { 'danymat/neogen', cmd = 'Neogen', opts = { snippet_engine = 'luasnip' },
     keys = { map('<leader>cD', '<cmd>Neogen<cr>', 'Generate a structural docstring') } },

@@ -33,7 +33,9 @@ function M.setup()
     vim.lsp.config(name, config)
     local defaults = vim.lsp.config[name]
     local cmd = config.cmd or (defaults and defaults.cmd)
-    if type(cmd) == 'table' and vim.fn.executable(cmd[1]) == 1 then vim.lsp.enable(name) end
+    if type(cmd) == 'function' or (type(cmd) == 'table' and vim.fn.executable(cmd[1]) == 1) then
+      vim.lsp.enable(name)
+    end
   end
   vim.api.nvim_create_autocmd('LspAttach', { group = vim.api.nvim_create_augroup('SenseiLsp', { clear = true }), callback = function(ev)
     local client = vim.lsp.get_client_by_id(ev.data.client_id)

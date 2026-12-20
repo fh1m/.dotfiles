@@ -38,7 +38,7 @@ while i < len(args):
     explicit_command = True
     break
 # Task commands remain separate. Ordinary terminals attach to daily work;
-# only the explicit new-session action allocates an independent dev session.
+# the explicit new-session action opens another window in dev.
 if not explicit_command:
     if not any(arg in ('--title', '-T') for arg in args):
         out.extend(['--title', 'Sensei · Terminal'])
