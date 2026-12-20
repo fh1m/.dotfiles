@@ -2,6 +2,7 @@
 import hashlib,json,os,re,time,unicodedata,urllib.request,urllib.parse,urllib.error
 from pathlib import Path
 from difflib import SequenceMatcher
+from xml.etree import ElementTree
 CACHE=Path.home()/'.cache/sensei-spotify/lyrics-v2'
 LOCAL=Path.home()/'.local/share/sensei-spotify/lyrics'
 
@@ -15,21 +16,54 @@ def atomic(path,data):
 def normalized(value):
  return ' '.join(re.findall(r'\w+',unicodedata.normalize('NFKC',str(value)).casefold()))
 def clean_title(value):
- return re.sub(r'\s*[-–]\s*(?:\d{4}\s*)?(?:remaster(?:ed)?|radio edit).*$','',re.sub(r'\s*[\[(](?:feat\.?|ft\.?|remaster(?:ed)?)[^\])]*[\])]','',value,flags=re.I),flags=re.I).strip()
+ return re.sub(r'\s*[-–]\s*(?:\d{4}\s*)?remaster(?:ed)?.*$','',re.sub(r'\s*[\[(](?:feat\.?|ft\.?|remaster(?:ed)?)[^\])]*[\])]','',value,flags=re.I),flags=re.I).strip()
+
+TIMESTAMP=re.compile(r'\[(\d+):([0-5]?\d(?:[.:]\d{1,3})?)\]')
+VERSION=re.compile(r'\b(sped up|slowed|live|acoustic|instrumental|karaoke|remix|radio edit|demo|nightcore|reverb)\b')
+
 def parse(data,provider='LRCLIB'):
  if not isinstance(data,dict):data={}
  raw=data.get('syncedLyrics') or '';raw=raw if isinstance(raw,str) else '';lines=[]
- offset=re.search(r'\[offset:([+-]?\d+)\]',raw);shift=int(offset.group(1)) if offset else 0
+ offset=re.search(r'\[offset:\s*([+-]?\d{1,8})\s*\]',raw,re.I);shift=int(offset.group(1)) if offset else 0
  for line in raw.splitlines():
-  words=re.sub(r'\[[^]]*\]','',line).strip()
-  for minute,second in re.findall(r'\[(\d+):(\d+(?:\.\d+)?)\]',line):
-   lines.append({'time':max(0,round((int(minute)*60+float(second))*1000)+shift),'text':words})
+  stamps=list(TIMESTAMP.finditer(line))
+  if not stamps:continue
+  words=re.sub(r'<\d+:[0-5]?\d(?:[.:]\d{1,3})?>','',TIMESTAMP.sub('',line)).strip()
+  for stamp in stamps:
+   minute,second=stamp.groups()
+   lines.append({'time':max(0,round((int(minute)*60+float(second.replace(':','.')))*1000)+shift),'text':words})
  lines.sort(key=lambda v:v['time'])
- return {'lines':lines,'plain':data.get('plainLyrics') or '', 'synced':bool(lines),'instrumental':bool(data.get('instrumental')),'provider':provider,'notice':'Instrumental · no sung lyrics' if data.get('instrumental') else ''}
+ return {'lines':lines,'plain':data.get('plainLyrics') or '', 'synced':any(line['text'] for line in lines),'instrumental':bool(data.get('instrumental')),'provider':provider,'notice':'Instrumental · no sung lyrics' if data.get('instrumental') else ''}
+
+def ttml_time(value):
+ if re.fullmatch(r'\d+(?:\.\d+)?(?:ms|s)',value):
+  return round(float(value[:-2])) if value.endswith('ms') else round(float(value[:-1])*1000)
+ if not re.fullmatch(r'(?:\d+:)?\d{1,2}:[0-5]?\d(?:\.\d+)?',value):return None
+ return round(sum(float(part)*60**i for i,part in enumerate(reversed(value.split(':'))))*1000)
+
+def parse_ttml(raw,duration):
+ if not isinstance(raw,str) or not raw or '<!' in raw:return None
+ try:document=ElementTree.fromstring(raw)
+ except ElementTree.ParseError:return None
+ lines=[]
+ for paragraph in document.findall('.//{*}p'):
+  start=ttml_time(paragraph.get('begin',''))
+  end=ttml_time(paragraph.get('end',''))
+  words=' '.join(''.join(paragraph.itertext()).split())
+  if start is None or not words:continue
+  line={'time':start,'text':words}
+  if end is not None and end>start:line['end']=end
+  lines.append(line)
+ result=dict(parse({},'Better Lyrics'),lines=sorted(lines,key=lambda line:line['time']),synced=bool(lines))
+ return result if fits_duration(result,duration) else None
+
+def fits_duration(result,duration):
+ return result['synced'] and (not duration or result['lines'][-1]['time']<=(duration+3)*1000)
+
 def fetch(url):
  req=urllib.request.Request(url,headers={'User-Agent':'SenseiDen/2.0 (personal lyrics viewer)','Accept':'application/json'})
  try:
-  with urllib.request.urlopen(req,timeout=6) as response:
+  with urllib.request.urlopen(req,timeout=3.5) as response:
    data=response.read(2*1024*1024+1)
    if len(data)>2*1024*1024:raise ValueError('Lyrics response too large')
    return json.loads(data)
@@ -37,18 +71,43 @@ def fetch(url):
   if ex.code==404:return None
   raise
 
-def choose(items,title,artist,duration):
+def choose(items,title,artist,duration,album=''):
  matches=[]
+ wanted=normalized(clean_title(title));versions=set(VERSION.findall(wanted))
+ primary=normalized(re.split(r'\s+(?:feat\.?|ft\.?|featuring)\s+|,',artist,maxsplit=1,flags=re.I)[0])
  for item in items if isinstance(items,list) else []:
   if not isinstance(item,dict):continue
-  ts=SequenceMatcher(None,normalized(clean_title(title)),normalized(clean_title(item.get('trackName','')))).ratio()
-  ar=SequenceMatcher(None,normalized(artist),normalized(item.get('artistName',''))).ratio()
-  delta=abs(float(item.get('duration') or 0)-duration) if duration else 0
-  if ts<.83 or ar<.6 or (duration and delta>max(8,duration*.04)):continue
-  if item.get('syncedLyrics') or item.get('plainLyrics') or item.get('instrumental'):matches.append((ts+ar+(0.15 if item.get('syncedLyrics') else 0)-delta/100,item))
+  name=normalized(clean_title(str(item.get('trackName') or '')))
+  if set(VERSION.findall(name))!=versions:continue
+  ts=SequenceMatcher(None,wanted,name).ratio()
+  credited=normalized(re.split(r'\s+(?:feat\.?|ft\.?|featuring)\s+|,',str(item.get('artistName') or ''),maxsplit=1,flags=re.I)[0])
+  ar=SequenceMatcher(None,primary,credited).ratio()
+  try:delta=abs(float(item.get('duration') or 0)-duration) if duration else 0
+  except (TypeError,ValueError):continue
+  if ts<.88 or ar<.78 or (duration and delta>max(4,duration*.025)):continue
+  if not duration and (ts!=1 or ar!=1):continue
+  timed=fits_duration(parse(item),duration)
+  same_album=bool(album and normalized(album)==normalized(item.get('albumName','')))
+  if timed or item.get('plainLyrics') or item.get('instrumental'):
+   matches.append(((timed,ts+ar+(.10 if same_album else 0)-delta/50),item))
  return max(matches,key=lambda x:x[0])[1] if matches else None
 
-def musixmatch(track):
+def better_lyrics(title,artist,album,duration):
+ if not duration:return None
+ params=urllib.parse.urlencode({'s':title,'a':artist,'al':album,'d':round(duration)})
+ base='https://api.betterlyrics.org/'
+ try:data=fetch(base+'getLyrics?'+params)
+ except urllib.error.HTTPError as ex:
+  if ex.code!=401:raise
+  data=None  # Uncached TTML may require a key. Kugou has a documented public endpoint.
+ if isinstance(data,dict) and (data.get('score') is None or float(data['score'])>=.85):
+  result=parse_ttml(data.get('ttml'),duration)
+  if result:return result
+ data=fetch(base+'kugou/getLyrics?'+params)
+ result=parse({'syncedLyrics':data.get('lyrics') if isinstance(data,dict) else None},'Kugou via Better Lyrics')
+ return result if fits_duration(result,duration) else None
+
+def musixmatch(track,timed=False):
  # Only a user-provided licensed API key; never reuse a web client's token.
  key=os.environ.get('MUSIXMATCH_API_KEY','').strip()
  if not key:
@@ -56,7 +115,13 @@ def musixmatch(track):
   except OSError:return None
  if not key:return None
  params={'q_track':str(track.get('title',''))[:250],'q_artist':str(track.get('artist','')).split(',')[0][:200],'apikey':key,'format':'json'}
- data=fetch('https://api.musixmatch.com/ws/1.1/matcher.lyrics.get?'+urllib.parse.urlencode(params))
+ duration=float(track.get('duration') or 0)/1000
+ if timed:
+  if not duration:return None
+  params.update(subtitle_format='lrc',f_subtitle_length=round(duration),f_subtitle_length_max_deviation=3)
+ kind='subtitle' if timed else 'lyrics'
+ data=fetch(f'https://api.musixmatch.com/ws/1.1/matcher.{kind}.get?'+urllib.parse.urlencode(params))
+ if data is None:return None
  if not isinstance(data,dict):raise ValueError('Invalid Musixmatch response')
  message=data.get('message',{})
  if not isinstance(message,dict):raise ValueError('Invalid Musixmatch response')
@@ -66,13 +131,14 @@ def musixmatch(track):
  if code==404:return None
  if code!=200:raise ValueError('Musixmatch is unavailable or requires authorization')
  body=message.get('body',{})
- lyrics=body.get('lyrics',{}) if isinstance(body,dict) else {}
+ lyrics=body.get(kind,{}) if isinstance(body,dict) else {}
  if not isinstance(lyrics,dict):return None
  if lyrics.get('restricted'):return None
- text=str(lyrics.get('lyrics_body') or '').strip()
+ text=str(lyrics.get('subtitle_body' if timed else 'lyrics_body') or '').strip()
  if not text:return None
- result=parse({'plainLyrics':text},'Musixmatch')
- result['notice']=str(lyrics.get('lyrics_copyright') or 'Musixmatch · licensed lyrics')
+ result=parse({'syncedLyrics' if timed else 'plainLyrics':text},'Musixmatch')
+ if timed and not fits_duration(result,duration):return None
+ result['notice']=str(lyrics.get('lyrics_copyright') or lyrics.get('subtitle_copyright') or 'Musixmatch · licensed lyrics')
  result['attribution_url']=str(lyrics.get('backlink_url') or 'https://www.musixmatch.com/')
  return result
 
@@ -95,35 +161,59 @@ def lookup(track,refresh=False):
  try:saved=json.loads(path.read_text())
  except (OSError,ValueError):pass
  if not isinstance(saved,dict):saved={}
- positive=bool(saved.get('synced') or saved.get('plain') or saved.get('instrumental'))
- if saved and not refresh and time.time()-path.stat().st_mtime<(30*86400 if positive else 900):return dict(saved,offset=offset)
- duration=max(0,float(track.get('duration') or 0)/1000);data=None;unavailable=False
- for candidate in dict.fromkeys((title,clean_title(title))):
-  params={'track_name':candidate,'artist_name':artist}
-  if duration:params['duration']=round(duration)
-  try:data=fetch('https://lrclib.net/api/get?'+urllib.parse.urlencode(params))
-  except (OSError,ValueError,TimeoutError):unavailable=True;break
-  if isinstance(data,dict) and (data.get('syncedLyrics') or data.get('plainLyrics') or data.get('instrumental')):break
-  data=None
- if not data and not unavailable:
-  try:data=choose(fetch('https://lrclib.net/api/search?'+urllib.parse.urlencode({'track_name':clean_title(title),'artist_name':artist})),title,artist,duration)
-  except (OSError,ValueError,TimeoutError):unavailable=True
- if data:result=parse(data)
- else:
-  # Independent plain-text fallback; never invent synchronized timestamps.
+ stable=bool(saved.get('synced') or (saved.get('instrumental') and saved.get('lookupRevision')==3))
+ ttl=30*86400 if stable else 3600 if saved.get('plain') else 900
+ if saved and not refresh and (stable or saved.get('lookupRevision')==3):
   try:
-   other=fetch('https://api.lyrics.ovh/v1/'+urllib.parse.quote(artist,safe='')+'/'+urllib.parse.quote(clean_title(title),safe=''))
-   result=parse({'plainLyrics':other.get('lyrics','') if isinstance(other,dict) else ''},'lyrics.ovh')
-  except (OSError,ValueError,TimeoutError):result=dict(empty);unavailable=True
- if not (result['synced'] or result['plain'] or result.get('instrumental')):
-  try:result=musixmatch(track) or result
-  except (OSError,ValueError,TimeoutError,TypeError):unavailable=True
- if not (result['synced'] or result['plain'] or result.get('instrumental')):
-  if positive:return dict(saved,offset=offset,notice='Saved lyrics · providers unavailable' if unavailable else 'Saved lyrics')
-  result=dict(empty,notice='Lyrics providers are unavailable. Retry later or add a local lyric file.' if unavailable else 'No reliable lyrics matched this recording. Try Search or add a local lyric file.')
-  # Temporary outages must not become a cached permanent miss.
-  if unavailable:return dict(result,offset=offset)
- atomic(path,result);return dict(result,offset=offset)
+   if time.time()-path.stat().st_mtime<ttl:return dict(saved,offset=offset)
+  except OSError:pass
+
+ duration=max(0,float(track.get('duration') or 0)/1000)
+ album=str(track.get('album') or '').strip()[:250]
+ unavailable=False
+
+ def attempt(operation):
+  nonlocal unavailable
+  try:return operation()
+  except (OSError,ValueError,TypeError,TimeoutError):
+   unavailable=True
+   return None
+
+ def finish(result):
+  atomic(path,dict(result,lookupRevision=3))
+  return dict(result,offset=offset)
+
+ def usable(data):
+  result=parse(data)
+  if result['synced'] and not fits_duration(result,duration):
+   return dict(result,synced=False,lines=[])
+  return result
+
+ params={'track_name':title,'artist_name':artist,'album_name':album,'duration':round(duration)}
+ exact=usable(attempt(lambda:fetch('https://lrclib.net/api/get?'+urllib.parse.urlencode(params))) if duration else None)
+ if exact['synced']:return finish(exact)
+
+ if not unavailable:
+  query=urllib.parse.urlencode({'track_name':clean_title(title),'artist_name':artist})
+  items=attempt(lambda:fetch('https://lrclib.net/api/search?'+query))
+  match=usable(choose(items,title,artist,duration,album))
+  if match['synced']:return finish(match)
+  if not exact['plain'] and (match['plain'] or not exact['instrumental']):exact=match
+
+ for provider in (lambda:better_lyrics(title,artist,album,duration),lambda:musixmatch(track,timed=True)):
+  timed=attempt(provider)
+  if timed:return finish(timed)
+
+ # A refresh or temporary provider failure must never downgrade saved timing to plain text.
+ if stable:return dict(saved,offset=offset)
+ if exact['plain'] or exact['instrumental']:return finish(exact)
+ other=attempt(lambda:fetch('https://api.lyrics.ovh/v1/'+urllib.parse.quote(artist,safe='')+'/'+urllib.parse.quote(clean_title(title),safe='')))
+ result=parse({'plainLyrics':other.get('lyrics','') if isinstance(other,dict) else ''},'lyrics.ovh')
+ if not result['plain']:result=attempt(lambda:musixmatch(track)) or result
+ if result['plain']:return finish(result)
+ if saved.get('plain'):return dict(saved,offset=offset,notice=saved.get('notice') or 'Saved lyrics')
+ result=dict(empty,notice='Lyrics providers are unavailable. Retry later or add a local lyric file.' if unavailable else 'No reliable lyrics matched this recording. Try Search or add a local lyric file.')
+ return dict(result,offset=offset) if unavailable else finish(result)
 
 def save_offset(track,value):
  offset=max(-60000,min(60000,int(value)));atomic(LOCAL/(identity(track)+'.offset.json'),{'offset':offset});return {'ok':True,'offset':offset}

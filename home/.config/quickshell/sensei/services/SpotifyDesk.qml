@@ -165,18 +165,18 @@ Singleton {
  property bool lyricsLoading:false
  property string lyricsError:''
  property string activeLyricsKey:''
- readonly property string lyricsKey:title+'|'+artist
- property real lyricPosition:0
+ readonly property string lyricsKey:JSON.stringify([playback.track?.uri||'',title,artist,album])
+ readonly property real lyricPosition:positionMs
  property int lyricOffset:0
  readonly property int lyricIndex:{let index=-1;const position=lyricPosition+lyricOffset;for(let i=0;i<(lyricsData.lines||[]).length;i++){if(lyricsData.lines[i].time>position)break;index=i;}return index;}
  function lyricTrack(){return {title:title,artist:artist,album:album,duration:playback.track?.duration||player?.length*1000||0};}
  function adjustLyrics(delta){lyricOffset=Math.max(-60000,Math.min(60000,lyricOffset+delta));action('lyric-offset',[JSON.stringify(lyricTrack()),String(lyricOffset)]);}
- function loadLyrics(refresh){if(!wantsLyrics||lyricsFetch.running||title==='Spotify')return;activeLyricsKey=lyricsKey;lyricPosition=positionMs;lyricsLoading=true;lyricsError='';const track={title:title,artist:artist,album:album,duration:playback.track?.duration||player?.length*1000||0};lyricsFetch.command=['@HOME@/.local/bin/sensei-spotify','synced-lyrics',JSON.stringify(track)].concat(refresh?['refresh']:[]);lyricsFetch.running=true;}
+ function loadLyrics(refresh){if(!wantsLyrics||lyricsFetch.running||title==='Spotify')return;activeLyricsKey=lyricsKey;lyricsLoading=true;lyricsError='';lyricsFetch.command=['@HOME@/.local/bin/sensei-spotify','synced-lyrics',JSON.stringify(lyricTrack())].concat(refresh?['refresh']:[]);lyricsFetch.running=true;}
  onLyricsOpenChanged:if(lyricsOpen){lyricsData={lines:[],plain:'',synced:false};lyricsDelay.restart();}
  onLyricsKeyChanged:{videoData={rows:[]};videosOpen=false;lyricsData={lines:[],plain:'',synced:false};lyricOffset=0;publishLyric();if(wantsLyrics)lyricsDelay.restart();}
  Timer {id:lyricsDelay;interval:250;onTriggered:root.loadLyrics()}
  Process {id:lyricsFetch;stdout:StdioCollector {onStreamFinished:{if(root.activeLyricsKey!==root.lyricsKey)return;try{const d=JSON.parse(text);root.lyricsError=d.error||'';if(!d.error){root.lyricsData=d;root.lyricOffset=d.offset||0;}}catch(e){root.lyricsError='Sensei, lyrics could not be loaded.';}}}onExited:{root.lyricsLoading=false;if(root.wantsLyrics&&root.activeLyricsKey!==root.lyricsKey)lyricsDelay.restart();}}
- Timer {interval:root.lyricsVisible?250:1000;repeat:true;running:(root.lyricsVisible||root.lyricsData.synced)&&root.playing;triggeredOnStart:true;onTriggered:{root.positionClock=Date.now();root.lyricPosition=root.positionMs;}}
+ Timer {interval:root.lyricsVisible?120:1000;repeat:true;running:root.lyricsData.synced&&root.playing&&(root.lyricsVisible||root.wantsLyrics);triggeredOnStart:true;onTriggered:root.positionClock=Date.now()}
  function artworkUrl(value){const url=String(value||'');if(/^spotify:image:[a-f0-9]{40}$/i.test(url))return 'https://i.scdn.co/image/'+url.slice(14);return /^(https:\/\/|file:\/\/)/.test(url)?url:'';}
  function fmt(ms){let s=Math.floor(Math.max(0,ms)/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,'0');}
  function dispatch(name,args){if(name==='status'){if(!statusProc.running)statusProc.running=true;return;}if(name==='queue'){requestQueue();return;}let job=[name].concat(args||[]);if(fetch.running){let key=JSON.stringify(job);let q=requests.filter(j=>JSON.stringify(j)!==key);q.push(job);requests=q.slice(-8);return;}op=name;opArgs=args||[];activeQuery=name==='search'?String((args||[])[0]||''):query;loading=true;fetch.command=["@HOME@/.local/bin/sensei-spotify"].concat(job);fetch.running=true;}
@@ -207,7 +207,7 @@ Singleton {
  onQueryChanged:if(page===4){if(query.trim().length<3){searchDelay.stop();searchResults={tracks:[],albums:[],artists:[],playlists:[]};}else searchDelay.restart();}
  function loadArt(){if(YouTubeDesk.ownsAudio){albumArt=artSource;return;}if(!artSource||art.running)return;activeArtSource=artSource;art.command=["@HOME@/.local/bin/sensei-spotify-transport","art",artSource];art.running=true;}
  onArtSourceChanged:{if(artSource)loadArt();}
- Connections {target:root.player;ignoreUnknownSignals:true;function onVolumeChanged(){root.dispatch("status");}function onPositionChanged(){root.lyricPosition=root.positionMs;}function onTrackTitleChanged(){root.dispatch('status');}function onIsPlayingChanged(){if(root.pendingPlaying===(root.actualPlaying?1:0))root.pendingPlaying=-1;root.dispatch('status');}}
+ Connections {target:root.player;ignoreUnknownSignals:true;function onVolumeChanged(){root.dispatch("status");}function onTrackTitleChanged(){root.dispatch('status');}function onIsPlayingChanged(){if(root.pendingPlaying===(root.actualPlaying?1:0))root.pendingPlaying=-1;root.dispatch('status');}}
  Connections {target:ShellState;function onDropdownChanged(){if(ShellState.dropdown==='spotify'){root.dispatch('status');if(!root.contextItem.id)root.refresh(false);else if(!root.contextRows.length)root.dispatch('context',[root.contextItem.kind,root.contextItem.id]);if(root.lyricsOpen)lyricsDelay.restart();}else if(!root.fullscreen){root.videosOpen=false;if(root.videoMode==='inline')root.videoSource='';}}}
  Timer {id:queueRefresh;interval:180;onTriggered:{interval=180;root.requestQueue();}}
  Process {id:queueProc;command:["@HOME@/.local/bin/sensei-spotify","queue"]
@@ -232,7 +232,7 @@ Singleton {
  Timer {id:sliderDelay;interval:90;onTriggered:root.sendAction(root.sliderAction[0],root.sliderAction.slice(1))}
  Timer {id:actionRefresh;interval:120;onTriggered:{root.dispatch('status');if(root.musicVisible&&(root.fullscreen||root.page===0||root.page===1))root.dispatch('queue');}}
  Timer {id:searchDelay;interval:500;onTriggered:if(root.query.trim().length>=3)root.dispatch('search',[root.query,root.searchKind])}
- Timer {interval:1000;repeat:true;running:root.musicVisible&&root.playing;onTriggered:{root.positionClock=Date.now();root.lyricPosition=root.positionMs;}}
+ Timer {interval:1000;repeat:true;running:root.musicVisible&&root.playing;onTriggered:root.positionClock=Date.now()}
  Timer {interval:5000;repeat:true;running:root.musicVisible&&root.playback.localReleased===true;onTriggered:root.dispatch('status')}
  Timer {interval:15000;repeat:true;running:root.musicVisible&&(root.fullscreen||root.page===0||root.page===1)&&root.playing;onTriggered:{root.dispatch('queue');if(root.fullscreen)root.dispatch('devices');}}
  Timer {interval:5000;repeat:true;running:root.musicVisible&&root.cataloguePending;onTriggered:{if(++root.catalogueAttempts>20){root.cataloguePending=false;root.warning='Track names are taking longer than expected. Saved rows remain available; refresh when ready.';return;}if(root.contextItem.id)root.dispatch('context',[root.contextItem.kind,root.contextItem.id]);else if(root.page===0)root.dispatch('home');else if(root.page===3)root.dispatch('library',[root.libraryKind]);}}

@@ -305,6 +305,14 @@ def dispatch(args):
           'warning':notice,'current':row(snapshot['track']) if snapshot.get('track') else {},
           'context':snapshot.get('context_uri') or '', 'deviceId':snapshot.get('device_id') or ''}
  if name=='devices':
+  import subprocess
+  executable=Path.home()/'.local/bin/sensei-den-music'
+  if executable.is_file():
+   try:
+    result=subprocess.run([str(executable),'devices'],capture_output=True,text=True,timeout=12,check=True)
+    listing=json.loads(result.stdout)
+    if listing.get('rows'):return listing
+   except (OSError,ValueError,subprocess.SubprocessError):pass
   d=raw_status();return {'rows':[{'id':d['device_id'],'name':d['device_name'],'active':not d['stopped'],'is_active':not d['stopped'],'type':'Headless Connect','volume_percent':round(d.get('volume',0)*100/max(1,d.get('volume_steps',100)))}],'warning':'This headless player is local. Choose remote devices from a Spotify Connect controller.'}
  if name=='search':
   kind=a[1] if len(a)>1 and a[1] in ('tracks','albums','artists','playlists') else 'tracks'

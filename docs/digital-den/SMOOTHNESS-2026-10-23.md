@@ -45,9 +45,14 @@ Do not swapoff or terminate applications under this pressure.
 
 ## Lyrics ownership and availability
 
-Existing local LRC/plain files, LRCLIB and lyrics.ovh remain supported. Optional
-Musixmatch uses its official `matcher.lyrics.get` API, preserving restricted and
-copyright fields; plain lyrics never receive invented synchronization.
+Local LRC and plain files take priority. LRCLIB checks the album and duration,
+then searches for a timed copy if the exact entry is plain or flagged as
+instrumental. Better Lyrics TTML and its public Kugou endpoint supply additional
+timing when available. Optional Musixmatch checks `matcher.subtitle.get` for
+timed lines and `matcher.lyrics.get` for plain text, preserving restrictions and
+copyright. lyrics.ovh remains a plain-text fallback. Plain text has no playback
+timing. In the Lyrics view, `+ 0.25s` brings the lyrics forward and `− 0.25s`
+delays them. The offset is saved per recording.
 
 Set `MUSIXMATCH_API_KEY` in a private environment, or store the licensed key at
 `~/.config/sensei-spotify/musixmatch.key` (mode 0600). No key is shipped or copied

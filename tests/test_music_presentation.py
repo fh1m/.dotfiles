@@ -59,15 +59,14 @@ lyricsData={instrumental:true,plain:'metadata'};assert.equal(has(),false);
 
     def test_focus_art_centers_without_lyrics_on_each_display_shape(self):
         source=(ROOT/'home/.config/quickshell/sensei/modules/dropdowns/SpotifyFullscreen.qml').read_text()
-        expression=next(line.strip()[2:] for line in source.splitlines() if line.strip().startswith('x:!window.showLyrics||focusRoom.stacked?'))
+        expression=next(line.strip()[2:] for line in source.splitlines() if line.strip().startswith('x: (focusRoom.split ?'))
         script=r"""
-const assert=require('assert');let window,focusRoom,parent,width;
+const assert=require('assert');let focusRoom,parent,width;
 const x=()=>EXPR;
 for(const screen of [1920,1080,3840,720]){
- window={showLyrics:false};focusRoom={stacked:false,margin:60};parent={width:screen};width=300;
+ focusRoom={split:false,half:screen/2};parent={width:screen};width=300;
  assert.equal(x()+width/2,screen/2);
- window.showLyrics=true;assert.equal(x(),60);
- focusRoom.stacked=true;assert.equal(x()+width/2,screen/2);
+ focusRoom.split=true;assert.equal(x()+width/2,screen/4);
 }
 """.replace('EXPR',expression)
         subprocess.run(['node','-e',script],check=True,capture_output=True,text=True)
