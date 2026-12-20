@@ -1,6 +1,5 @@
 import QtQuick
 import qs.config
-import qs.services
 
 Item {
     id: root
@@ -8,7 +7,7 @@ Item {
     readonly property bool launch: sourceName.endsWith("night-dive-mangroves.jpg")
     readonly property bool trace: sourceName.endsWith("night-dive-screenpad.jpg")
     readonly property bool targetZone: sourceName.endsWith("night-dive-dock.jpg")
-    readonly property bool animate: visible && !Theme.reducedMotion && !StoryWallpapers.reduced
+    readonly property bool animate: visible && !Theme.reducedMotion
     readonly property real craftWidth: Math.min(width * .165, height * .43)
     property real phase: 0.34
     readonly property bool underway: phase > 0 && phase < 1

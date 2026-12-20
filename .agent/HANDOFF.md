@@ -355,3 +355,5 @@ vehicle, Robotics / den-sauvc-wallpaper (`ws_d5b871ff/pj_8803f211`) renders
 The workspace retains the private source GLB; only the rendered sprite ships
 in dotfiles. Guest visits, the chat portrait and the arrival image use the
 same palette shader as the pet and perch.
+Night Dive honors the shell-wide reduced-motion setting. The separate companion
+preference may still reduce Zondo motion on Homie while the pool animates.
