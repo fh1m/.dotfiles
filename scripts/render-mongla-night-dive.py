@@ -4,7 +4,7 @@ import math
 import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 OUT = Path(__file__).resolve().parents[1] / 'home/Pictures/wallpapers/sensei'
 OUT.mkdir(parents=True, exist_ok=True)
@@ -27,11 +27,13 @@ def scene(name, aspect, seed, chapter):
         canvas.paste(tint, (0,0,w,h), mask.filter(ImageFilter.GaussianBlur(falloff)))
 
     x = w*focal_x
-    glow((x-w*.29,-h*.44,x+w*.29,h*.81),(69,132,167),52,115)
+    glow((x-w*.23,-h*.28,x+w*.23,h*.71),(43,116,200),111,123)
+    glow((x-w*.12,-h*.13,x+w*.14,h*.53),(89,192,229),77,107)
+    glow((x-w*.50,h*.51,x-w*.15,h*1.2),(64,31,111),83,115)
     if chapter == 'dock':
-        glow((x-150,h*.28,x+290,h*.87),(183,109,63),57,94)
+        glow((x-150,h*.28,x+290,h*.87),(244,82,118),93,95)
     if chapter == 'survey':
-        glow((w*.58,h*.50,w*.88,h*.83),(65,145,167),43,68)
+        glow((w*.58,h*.50,w*.88,h*.83),(45,191,208),81,75)
 
     def silhouette(points, color):
         pen.polygon(points + [(w,h),(0,h)], fill=color)
@@ -59,7 +61,7 @@ def scene(name, aspect, seed, chapter):
             t = y / waterline
             pen.line((0,y,w,y),fill=(int(13+13*t),int(24+25*t),int(44+40*t)))
         moon_x = w*.31
-        pen.ellipse((moon_x-19,waterline-139,moon_x+19,waterline-101),fill='#becbc8')
+        pen.ellipse((moon_x-19,waterline-139,moon_x+19,waterline-101),fill='#c6e9e7')
         for _ in range(90):
             x = rng.randrange(w)
             y = rng.randrange(20,waterline-30)
@@ -69,6 +71,16 @@ def scene(name, aspect, seed, chapter):
         pen.polygon(ridge,fill='#0a1524')
         for x in (14,56,109,160,219,271,329):
             tree(x,waterline-5,rng.randrange(36,84))
+        # Small warm blossoms washed by moonlight, following the shoreline
+        # branches instead of distributing accents evenly across the image.
+        for pocket_x,pocket_y,spread in ((28,waterline-67,26),(109,waterline-88,26),
+                                          (168,waterline-65,20),(230,waterline-54,17)):
+            for _ in range(73):
+                px=pocket_x+rng.gauss(0,spread)
+                py=pocket_y+rng.gauss(0,spread*.45)
+                size=rng.uniform(1,5)
+                pen.ellipse((px,py,px+size*1.8,py+size*.7),
+                            fill=rng.choice(('#3a284c','#5b315e','#7d406c','#b5648e')))
         for i in range(42):
             y = waterline+3+i*2
             half_width = rng.randrange(8,32) + i*2.3
@@ -156,7 +168,17 @@ def scene(name, aspect, seed, chapter):
         k = rng.uniform(2,8)
         pen.polygon([(x-k,y-1),(x,y-k*.28),(x+k,y),(x,y+k*.28)],fill='#567285')
         pen.line((x-k+1,y,x-k*1.6,y-k*.34),fill='#3f5a72')
-    canvas.resize((3840,h*2),Image.Resampling.LANCZOS).save(OUT/name,quality=93,subsampling=0)
+    # Give the illustration fine continuous grain and softly uneven
+    # pigment without creating moving noise or loading another texture.
+    grain_rng = random.Random(seed + 303)
+    grain = Image.frombytes('L', (w,h), bytes(grain_rng.randrange(122,135) for _ in range(w*h)))
+    pigment = Image.frombytes('L', (120,round(h/16)),
+                              bytes(grain_rng.randrange(112,143) for _ in range(120*round(h/16))))
+    pigment = pigment.resize((w,h),Image.Resampling.BICUBIC).filter(ImageFilter.GaussianBlur(3))
+    pigment = Image.blend(Image.new('L',(w,h),127),pigment,.34)
+    master = ImageChops.add(grain,pigment,scale=2.0)
+    canvas = ImageChops.add(canvas,Image.merge('RGB',(master,master,master)),offset=-127)
+    canvas.resize((3840,h*2),Image.Resampling.LANCZOS).save(OUT/name,quality=92,subsampling=0)
 
 
 def sprite():
@@ -189,8 +211,8 @@ def sprite():
     for x in range(205,279,10):
         d.line((x,140,x+4,146),fill='#415c75',width=2)
     d.line((128,118,178,120,203,108),fill='#b38b70',width=3)
-    d.rounded_rectangle((61,101,77,106),radius=2,fill='#e79c88')
-    d.rounded_rectangle((420,103,437,107),radius=2,fill='#c0e4eb')
+    d.rounded_rectangle((61,101,77,106),radius=2,fill='#e275a0')
+    d.rounded_rectangle((420,103,437,107),radius=2,fill='#aaf1f8')
     for x,y in ((100,140),(127,140),(339,132),(357,131),(423,113)):
         d.ellipse((x,y,x+4,y+4),fill='#c2cbd0')
     target = Path(__file__).resolve().parents[1] / 'home/.config/quickshell/sensei/assets/night-dive/vehicle.png'

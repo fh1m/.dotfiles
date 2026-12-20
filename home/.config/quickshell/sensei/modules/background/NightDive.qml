@@ -34,7 +34,7 @@ Item {
     // A slow approach, a pause to survey, and a departure through the edge.
     // Time is shared without asking either computer to send animation frames.
     Timer {
-        interval: root.underway ? 48 : root.onStation ? 135 : 200
+        interval: root.trace ? 145 : root.underway ? 48 : root.onStation ? 135 : 200
         running: root.animate
         repeat: true
         triggeredOnStart: true
