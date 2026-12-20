@@ -11,6 +11,27 @@ import "SpeechLayout.js" as Speech
 Item {
     id: root
     property string ownerOutput: ""
+    property var wallpaperPalette: ({})
+    readonly property color accent: wallpaperPalette.primary ?? "#f23d70"
+    readonly property color cardSurface: wallpaperPalette.surface ?? "#141210"
+    readonly property color cardText: wallpaperPalette.text ?? "#e8e2da"
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/sensei/wallpaper-palette.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const palette = JSON.parse(text());
+                const valid = {};
+                for (const key of ["primary", "surface", "text"])
+                    if (/^#[0-9a-f]{6}$/i.test(palette[key] ?? "")) valid[key] = palette[key];
+                root.wallpaperPalette = valid;
+            } catch (error) {
+                console.warn("Zondo: wallpaper palette could not be read", error);
+            }
+        }
+    }
     GuestVisit {
         id:senseiGuests
         targetScreen:root.speechScreen
@@ -19,8 +40,8 @@ Item {
         reducedMotion:root.reduced
         obstacles:root.occupied
         preferences:root.preferences
-        onBegan:{root.speaking=false;root.publish();}
-        onEnded:root.publish()
+        onBegan:{root.speaking=false;root.updateSpeech();root.publish();}
+        onEnded:{root.updateSpeech();root.publish();}
     }
 
     property var journey: ({})
@@ -126,7 +147,7 @@ Item {
     property int activityTicks:0
     readonly property int extraPose:Logic.extendedPose(activity,frame)
     readonly property int pose: activity==="walk" ? (walkingRight?8:4)+frame%4 : activity==="wave" ? 13 : activity==="celebrate" ? 14 : activity==="think" ? 12 : activity==="sleep" ? 15 : frame%4
-    IpcHandler {target:"companion";function guest(id:string):bool{return senseiGuests.start(id,true);}function guestNext():void{senseiGuests.next();}function guestPause():void{senseiGuests.paused=!senseiGuests.paused;}function guestClose():void{senseiGuests.finish();}function state():string{return JSON.stringify({name:"Zondo",musicPlaying:root.denMusic,guest:{active:senseiGuests.active,visible:senseiGuests.sceneVisible,id:senseiGuests.guest.id||"",page:senseiGuests.pageIndex,pages:senseiGuests.cards.length,kind:senseiGuests.card.kind||"",paused:senseiGuests.paused,revealed:senseiGuests.visibleCharacters,textLength:senseiGuests.textLength},allowed:root.allowed,speaking:root.speaking,speechVisible:speechWindow.visible,frame:root.frame,unread:root.pendingUnread,phonePending:root.phonePending,noticeAcks:root.noticeSeen.length,dnd:root.denDnd,output:root.target,fullscreen:root.fullscreen,pose:root.pose,size:root.preferences.size??96,reducedMotion:root.reduced,travel:root.deliberateTravel,placement:root.placement,obstacles:root.occupied,bubble:{x:speechWindow.margins.left,y:speechWindow.margins.top,width:speechWindow.width,height:speechWindow.height},activity:root.activity,extraPose:root.extraPose,welcome:root.welcoming,message:root.message,kind:root.messageKind,sprite:{status:character.status,sourceWidth:character.sourceSize.width,clip:character.sourceClipRect,viewport:{width:frameViewport.width,height:frameViewport.height,clipped:frameViewport.clip},scale:character.renderScale},panel:{x:pet.margins.left,y:pet.margins.top,width:pet.width,height:pet.height}});}}
+    IpcHandler {target:"companion";function guest(id:string):bool{return senseiGuests.start(id,true);}function guestNext():void{senseiGuests.next();}function guestPause():void{senseiGuests.paused=!senseiGuests.paused;}function guestClose():void{senseiGuests.finish();}function state():string{return JSON.stringify({name:"Zondo",accent:String(root.accent),musicPlaying:root.denMusic,guest:{active:senseiGuests.active,visible:senseiGuests.sceneVisible,id:senseiGuests.guest.id||"",page:senseiGuests.pageIndex,pages:senseiGuests.cards.length,kind:senseiGuests.card.kind||"",paused:senseiGuests.paused,revealed:senseiGuests.visibleCharacters,textLength:senseiGuests.textLength},allowed:root.allowed,speaking:root.speaking,speechVisible:speechWindow.visible,frame:root.frame,unread:root.pendingUnread,phonePending:root.phonePending,noticeAcks:root.noticeSeen.length,dnd:root.denDnd,output:root.target,fullscreen:root.fullscreen,pose:root.pose,size:root.preferences.size??96,reducedMotion:root.reduced,travel:root.deliberateTravel,placement:root.placement,obstacles:root.occupied,bubble:{x:speechWindow.margins.left,y:speechWindow.margins.top,width:speechWindow.width,height:speechWindow.height},activity:root.activity,extraPose:root.extraPose,welcome:root.welcoming,message:root.message,kind:root.messageKind,sprite:{status:character.status,sourceWidth:character.sourceSize.width,clip:character.sourceClipRect,viewport:{width:frameViewport.width,height:frameViewport.height,clipped:frameViewport.clip},scale:character.renderScale},panel:{x:pet.margins.left,y:pet.margins.top,width:pet.width,height:pet.height}});}}
     IpcHandler {
         target: "companion-chat"
         function present(text: string): bool { return root.presentChatCard(text); }
@@ -358,9 +379,9 @@ Item {
             anchors.fill:parent
 
             visible:true
-            radius:9;color:root.messageKind==='phone post'?"#f211181b":"#f2171311";border.color:root.messageKind==='phone post'?"#788fbcc4":"#6244323a";border.width:1
-            Text {id:caption;anchors {left:parent.left;top:parent.top;leftMargin:speechWindow.cardPadding;topMargin:speechWindow.cardPadding} text:root.noticeHeading?((root.messageKind==='phone post'?'▣ ':'')+root.noticeHeading):(root.singingCard?'♪ SING WITH ME':'ZONDO / '+root.messageKind.toUpperCase());textFormat:Text.PlainText;width:parent.width-2*speechWindow.cardPadding;elide:Text.ElideRight;font.family:"ZedMono Nerd Font";font.pixelSize:root.noticeHeading?13:11;font.weight:Font.DemiBold;font.letterSpacing:root.noticeHeading?0:.8;color:root.messageKind==='phone post'?"#8fbcc4":"#f23d70"}
-            Text {id:body;anchors {left:parent.left;right:parent.right;top:caption.bottom;leftMargin:speechWindow.cardPadding;rightMargin:speechWindow.cardPadding;topMargin:8} text:root.message;textFormat:Text.PlainText;wrapMode:Text.Wrap;font.family:/[\u0980-\u09ff]/.test(text)?"Noto Sans Bengali":/[\u0900-\u097f]/.test(text)?"Noto Sans Devanagari":/[\u0600-\u06ff]/.test(text)?"Noto Sans Arabic":"Iosevka Nerd Font";font.pixelSize:root.singingCard?20:13;lineHeight:1.3;font.weight:root.singingCard?Font.Medium:Font.Normal;color:"#e8e2da"}
+            radius:9;color:root.messageKind==='phone post'?"#f211181b":Qt.rgba(root.cardSurface.r,root.cardSurface.g,root.cardSurface.b,.95);border.color:root.messageKind==='phone post'?"#788fbcc4":Qt.rgba(root.accent.r,root.accent.g,root.accent.b,.38);border.width:1
+            Text {id:caption;anchors {left:parent.left;top:parent.top;leftMargin:speechWindow.cardPadding;topMargin:speechWindow.cardPadding} text:root.noticeHeading?((root.messageKind==='phone post'?'▣ ':'')+root.noticeHeading):(root.singingCard?'♪ SING WITH ME':'ZONDO / '+root.messageKind.toUpperCase());textFormat:Text.PlainText;width:parent.width-2*speechWindow.cardPadding;elide:Text.ElideRight;font.family:"ZedMono Nerd Font";font.pixelSize:root.noticeHeading?13:11;font.weight:Font.DemiBold;font.letterSpacing:root.noticeHeading?0:.8;color:root.messageKind==='phone post'?"#8fbcc4":root.accent}
+            Text {id:body;anchors {left:parent.left;right:parent.right;top:caption.bottom;leftMargin:speechWindow.cardPadding;rightMargin:speechWindow.cardPadding;topMargin:8} text:root.message;textFormat:Text.PlainText;wrapMode:Text.Wrap;font.family:/[\u0980-\u09ff]/.test(text)?"Noto Sans Bengali":/[\u0900-\u097f]/.test(text)?"Noto Sans Devanagari":/[\u0600-\u06ff]/.test(text)?"Noto Sans Arabic":"Iosevka Nerd Font";font.pixelSize:root.singingCard?20:13;lineHeight:1.3;font.weight:root.singingCard?Font.Medium:Font.Normal;color:root.cardText}
         }
     }
     PanelWindow {
@@ -421,6 +442,11 @@ Item {
             // Clip the scaled frame itself, not the square pet surface: tall
             // frames otherwise expose the adjacent characters at either side.
             Item {id:frameViewport;anchors.centerIn:parent;width:character.frameRect.width*character.renderScale;height:character.frameRect.height*character.renderScale;clip:true
+                layer.enabled: root.allowed
+                layer.effect: ShaderEffect {
+                    property color accent: root.accent
+                    fragmentShader: Qt.resolvedUrl("palette-accent.qsb")
+                }
                 Image {id:atlas;source:character.atlasSource;cache:true;asynchronous:true;retainWhileLoading:true;smooth:true
                     width:implicitWidth*character.renderScale;height:implicitHeight*character.renderScale
                     x:-character.frameRect.x*character.renderScale;y:-character.frameRect.y*character.renderScale
@@ -452,9 +478,9 @@ Item {
         Rectangle {id:welcomeCard;anchors.fill:parent;radius:16;color:"#151116";clip:true
             Image {anchors.fill:parent;source:Qt.resolvedUrl("den-welcome-v2.png");fillMode:Image.PreserveAspectCrop;opacity:.65}
             Rectangle {anchors.fill:parent;gradient:Gradient {orientation:Gradient.Horizontal;GradientStop {position:0;color:"#ee100e12"} GradientStop {position:1;color:"#00100e12"}}}
-            Rectangle {anchors {left:parent.left;right:parent.right;bottom:parent.bottom;leftMargin:36;rightMargin:36;bottomMargin:28}height:2;color:"#30ffffff";Rectangle {height:2;width:parent.width*arrival.progress;color:"#ff4297"}}
+            Rectangle {anchors {left:parent.left;right:parent.right;bottom:parent.bottom;leftMargin:36;rightMargin:36;bottomMargin:28}height:2;color:"#30ffffff";Rectangle {height:2;width:parent.width*arrival.progress;color:root.accent}}
             Column {anchors {left:parent.left;verticalCenter:parent.verticalCenter;leftMargin:Math.max(36,parent.width*.085)} spacing:22
-                Text {text:"FH1M / DIGITAL DEN";color:"#ff4297";font.family:"ZedMono Nerd Font";font.pixelSize:Math.max(14,Math.min(22,arrival.width*.014)); font.letterSpacing:3}
+                Text {text:"FH1M / DIGITAL DEN";color:root.accent;font.family:"ZedMono Nerd Font";font.pixelSize:Math.max(14,Math.min(22,arrival.width*.014)); font.letterSpacing:3}
                 Text {text:root.welcomeText; color:"#f4e9ee";font.family:"ZedMono Nerd Font";font.pixelSize:Math.max(24,Math.min(52,arrival.width*.032))}
                 Text {text:"Zondo is at the desk.\nMake something that has to work.";color:"#c8b7bf";font.family:"ZedMono Nerd Font";font.pixelSize:Math.max(14,Math.min(21,arrival.width*.014));lineHeight:1.5}
             }

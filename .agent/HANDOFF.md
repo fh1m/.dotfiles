@@ -335,3 +335,14 @@ Full intended-source native acceptance for #77:788passed/57subtests/0skip,
 the snapshot was exported through a private Git index, not retained tar bytes.
 Do not confuse test-worker memory with a desktop improvement measurement.
 
+
+## Night Dive art and companion palette
+
+Regenerate the four text-free plates, vehicle and lamp with
+`python3 scripts/render-mongla-night-dive.py`. NightDive loads one still per
+output and moves small sprites from the wall-clock phase. Preserve the existing
+reduced-motion path and avoid replacing this with full-screen video decoding.
+Zondo watches the generated wallpaper palette and tints the clipped sprite
+layer and speech card. Rebuild `palette-accent.qsb` beside its GLSL source with
+Qt 6 qsb and GLSL targets `100 es,120,150`. Reload its component via the
+`den-cursor reloadCompanion` IPC without restarting the cursor-sharing service.
