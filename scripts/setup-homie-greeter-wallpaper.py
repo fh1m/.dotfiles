@@ -11,12 +11,13 @@ from pathlib import Path
 
 
 TARGET = Path('/var/lib/noctalia-greeter/greeter.toml')
-WALLPAPER = TARGET.with_name('deep-watch.jpg')
-SOURCE = Path(__file__).resolve().parents[1] / 'home/Pictures/wallpapers/sensei/deep-watch.jpg'
+WALLPAPER = TARGET.with_name('mongla-sonar.jpg')
+SOURCE = Path(__file__).resolve().parents[1] / 'home/Pictures/wallpapers/sensei' / WALLPAPER.name
 OLD_SETTINGS = {'path': 'color:#000000', 'fill_color': '#000000'}
 SETTINGS = f'[appearance.wallpaper]\npath = "{WALLPAPER}"\nfill_mode = "crop"\nfill_color = "#000000"\n'
-PREVIOUS_SETTINGS = dict(tomllib.loads(SETTINGS)['appearance']['wallpaper'],
-                         path=str(WALLPAPER.with_suffix('.webp')))
+CURRENT_SETTINGS = tomllib.loads(SETTINGS)['appearance']['wallpaper']
+PREVIOUS_SETTINGS = tuple(dict(CURRENT_SETTINGS, path=str(TARGET.with_name(name)))
+                          for name in ('deep-watch.jpg', 'deep-watch.webp'))
 
 
 def render(text):
@@ -26,14 +27,14 @@ def render(text):
         raise ValueError('Preserving explicit per-display greeter wallpapers; remove them intentionally first.')
     if 'wallpaper' in appearance:
         wallpaper = appearance['wallpaper']
-        if wallpaper == tomllib.loads(SETTINGS)['appearance']['wallpaper']:
+        if wallpaper == CURRENT_SETTINGS:
             return text
-        if wallpaper not in (OLD_SETTINGS, PREVIOUS_SETTINGS):
+        if wallpaper not in (OLD_SETTINGS, *PREVIOUS_SETTINGS):
             raise ValueError('Preserving an existing administrator-controlled wallpaper.')
         after, count = re.subn(r'(?m)^\[appearance\.wallpaper\][^\S\n]*\n(?:[^\[\n][^\n]*\n|\n)*',
                                SETTINGS + '\n', text + ('' if text.endswith('\n') else '\n'), count=1)
         updated = tomllib.loads(after)
-        current['appearance']['wallpaper'] = tomllib.loads(SETTINGS)['appearance']['wallpaper']
+        current['appearance']['wallpaper'] = CURRENT_SETTINGS
         if count != 1 or updated != current:
             raise ValueError('Could not safely replace the old Den greeter default.')
         return after
@@ -55,10 +56,10 @@ def main():
     asset = SOURCE.read_bytes()
     asset_matches = WALLPAPER.is_file() and WALLPAPER.read_bytes() == asset
     if before == after and asset_matches:
-        print('Homie greeter already uses Deep Watch.')
+        print('Homie greeter already uses the Mongla wallpaper.')
         return
     if not args.apply:
-        print('Would install Deep Watch and select it under [appearance.wallpaper].')
+        print('Would install the Mongla wallpaper under [appearance.wallpaper].')
         return
     if os.geteuid() != 0:
         parser.error('--apply requires root; no files changed.')
@@ -87,7 +88,7 @@ def main():
         replacement.replace(TARGET)
     finally:
         replacement.unlink(missing_ok=True)
-    print(f'Deep Watch greeter background scheduled for the next login. Backup: {backup}')
+    print(f'Mongla greeter background scheduled for the next login. Backup: {backup}')
 
 
 if __name__ == '__main__':

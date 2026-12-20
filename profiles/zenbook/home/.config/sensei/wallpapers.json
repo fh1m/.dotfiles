@@ -1,0 +1,12 @@
+{
+  "dynamic": false,
+  "folder": "@HOME@/Pictures/wallpapers/sensei",
+  "lockedFile": "@HOME@/Pictures/wallpapers/sensei/mongla-sonar.jpg",
+  "pools": {},
+  "displays": {
+    "DP-2": {
+      "file": "@HOME@/Pictures/wallpapers/sensei/mongla-screenpad-profile.jpg",
+      "mode": 2
+    }
+  }
+}

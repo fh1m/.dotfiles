@@ -106,7 +106,8 @@ RETIRED_WALLPAPERS = {
     'net-redline.png': '59e434c918031f8d36f540d1ff5601d80bf0a4c30cef433dd63644a606e5fc8f',
     'net-sodium.png': '4a10ce38cb8715a5def0c19bd79d3fa281c6b2b37b5edb9d17eef80d93e5c0fa',
 }
-DEN_WALLPAPER = Path('Pictures/wallpapers/sensei/deep-watch.jpg')
+DEN_WALLPAPER = Path('Pictures/wallpapers/sensei/mongla-sonar.jpg')
+SUPERSEDED_DEN_WALLPAPERS = {'deep-watch.jpg', 'deep-watch.webp', 'mongla-blue.jpg', 'mongla-screenpad.jpg'}
 
 
 def retire_wallpapers(home, backup, apply=False):
@@ -146,8 +147,7 @@ def migrate_wallpaper_state(target, home):
         if not isinstance(value, str):
             return False
         asset = Path(value)
-        if asset == (home / DEN_WALLPAPER).with_suffix('.webp'):
-            # The first Deep Watch rollout used a codec absent on some PCs.
+        if asset.parent == (home / DEN_WALLPAPER).parent and asset.name in SUPERSEDED_DEN_WALLPAPERS:
             return True
         expected = RETIRED_WALLPAPERS.get(asset.name)
         if asset.parent != old_folder or not expected or asset.is_symlink():
@@ -183,8 +183,8 @@ def install(home, apply=False, hardware='generic'):
     # FileView reloads the wallpaper selection as soon as it is replaced.
     # Install the image first so Qt never caches a failed load for the new URL.
     home_sources = ROOT / 'home'
-    wallpaper_source = home_sources / DEN_WALLPAPER
-    for source in sorted(home_sources.rglob('*'), key=lambda path: (path != wallpaper_source, path)):
+    wallpaper_dir = home_sources / DEN_WALLPAPER.parent
+    for source in sorted(home_sources.rglob('*'), key=lambda path: (path.parent != wallpaper_dir, path)):
         if not source.is_file() or source.name.endswith('.example'):
             continue
         relative = source.relative_to(ROOT / 'home')

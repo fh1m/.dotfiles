@@ -59,6 +59,13 @@ with tempfile.TemporaryDirectory(prefix='dotfiles-test-') as directory:
     assert current['displays']['personal'] == original_state['displays']['personal']
     assert not old_wallpaper.exists() and not m.install(home)['changed']
     m.RETIRED_WALLPAPERS[old_wallpaper.name] = expected
+    current['lockedFile'] = str((home/m.DEN_WALLPAPER).with_name('deep-watch.jpg'))
+    current['displays']['external']['file'] = str((home/m.DEN_WALLPAPER).with_name('deep-watch.webp'))
+    wallpaper_state.write_text(json.dumps(current))
+    m.install(home, True)
+    migrated = json.loads(wallpaper_state.read_text())
+    assert migrated['lockedFile'] == migrated['displays']['external']['file'] == str(home/m.DEN_WALLPAPER)
+    assert migrated['displays']['personal'] == original_state['displays']['personal']
     for name in ['hyprland.lua', 'custom-setup.lua']:
         for ref in re.findall(r'dofile\("([^"]+)"\)', (home/'.config/hypr'/name).read_text()):
             assert Path(ref).is_file(), (name, ref)
@@ -106,8 +113,10 @@ with tempfile.TemporaryDirectory(prefix='dotfiles-test-') as directory:
     assert '.config/hypr/zenbook-controls.json' not in m.install(home, True)['changed']
     assert state.read_text() == '{"touchpad": false}\n'
     fresh = Path(tempfile.mkdtemp(prefix='dotfiles-seed-'))
-    m.install(fresh, True)
+    m.install(fresh, True, 'zenbook')
     assert (fresh/'.config/hypr/zenbook-controls.json').is_file()
+    screenpad = json.loads((fresh/'.config/sensei/wallpapers.json').read_text())['displays']['DP-2']
+    assert Path(screenpad['file']).is_file() and Path(screenpad['file']).name == 'mongla-screenpad-profile.jpg'
 print('PASS: dry run, home rendering, backup, generic monitors, helper links, idempotence, seed-only state, no caches')
 # --apply needs an explicit hardware choice; the CLI refuses an implicit one.
 import subprocess, sys

@@ -86,7 +86,7 @@ For NVIDIA containers, install/configure the NVIDIA runtime and regenerate CDI. 
 
 ## 7. Restore preferences, not credentials from Git
 
-New installs use **Deep Watch**, the Den’s original underwater robotics wallpaper. Choose a separate image or crop for the ScreenPad through the wallpaper picker. External displays follow the primary display. The installer keeps existing personal selections and archives byte-identical stock images from the retired wallpaper library. [Artwork credits](../THIRD_PARTY.md)
+New installs use **Mongla in Blue**, the Den’s wallpaper based on the Mongla vehicle. Choose a separate image or crop for the ScreenPad through the wallpaper picker. External displays follow the primary display. The installer keeps existing personal selections and archives byte-identical stock images from the retired wallpaper library. [Artwork credits](../THIRD_PARTY.md)
 
 Re-pair Bluetooth devices. Sign into Spotify. Join Tailscale on both devices, pair KDE Connect and install Termux on the phone. Configure Syncthing devices and folders anew. Do not copy someone else’s host keys, pairing certificates, token files or device IDs from a public repository.
 
