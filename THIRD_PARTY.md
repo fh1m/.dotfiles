@@ -18,7 +18,9 @@ The shell began with **[Wrayth](https://github.com/bowenbride/wrayth)** by **bow
 
 Desktop screenshots show fh1m’s actual setup. Wallpaper references: [main](https://wallhaven.cc/w/w5q8px), [ScreenPad](https://wallhaven.cc/w/6lqvql). The original artwork belongs to its creators and is not redistributed here. Inherited wallpapers have been removed from the current distribution. The optional Digital Den signal field is generated locally from the selected profile colors.
 
-**Mongla in Blue** is original, non-generative artwork for the Den. The vehicle was rasterized from the local STEP assembly with OpenCascade and OpenGL, then composed with drawn chart graphics and typography. The palette follows the project’s nautical charts. The published assets are finished JPEGs. Homie uses the sonar composition at login. Historical captures may show earlier artworks. [Mongla project](https://fh1m.github.io/mongla_ws/)
+**Night Dive** is original hand-directed artwork drawn in Python and animated with Qt Quick. Its small vehicle borrows Mongla’s hull proportions and thruster openings. The distinct scenes explore the mangrove launch, survey gate and dock. The supplied STEP and personal wallpaper references are private and are not part of the package. [Artwork source](scripts/render-mongla-night-dive.py) · [Mongla project](https://fh1m.github.io/mongla_ws/)
+
+**Mongla in Blue** is original, non-generative artwork for the Den. The vehicle was rasterized from the local STEP assembly with OpenCascade and OpenGL, then composed with drawn chart graphics and typography. The palette follows the project’s nautical charts. The published assets are finished JPEGs. Historical captures may show earlier artworks. [Mongla project](https://fh1m.github.io/mongla_ws/)
 
 The custom setup, experiments and documentation were developed by fh1m with coding assistance. Hardware findings are observations on Arete and Homie, not upstream promises. Original source notices are retained rather than replaced.
 

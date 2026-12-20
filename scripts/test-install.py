@@ -116,7 +116,7 @@ with tempfile.TemporaryDirectory(prefix='dotfiles-test-') as directory:
     m.install(fresh, True, 'zenbook')
     assert (fresh/'.config/hypr/zenbook-controls.json').is_file()
     screenpad = json.loads((fresh/'.config/sensei/wallpapers.json').read_text())['displays']['DP-2']
-    assert Path(screenpad['file']).is_file() and Path(screenpad['file']).name == 'mongla-screenpad-profile.jpg'
+    assert Path(screenpad['file']).is_file() and Path(screenpad['file']).name == 'night-dive-screenpad.jpg'
 print('PASS: dry run, home rendering, backup, generic monitors, helper links, idempotence, seed-only state, no caches')
 # --apply needs an explicit hardware choice; the CLI refuses an implicit one.
 import subprocess, sys

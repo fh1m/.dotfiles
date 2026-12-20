@@ -30,7 +30,7 @@ Variants {
         }
 
         Wallpaper {
-            visible:!wallpaperWindow.story
+            visible:!wallpaperWindow.story && !nightDive.active
             decodeInBackground: true
             // A previous login's thumbnail must not take over before settings load.
             source: Wallpapers.loaded ? Wallpapers.displaySource(modelData.name) : ""
@@ -39,6 +39,15 @@ Variants {
 
             // Crisp wallpaper with a mild static dim behind workspaces.
             dim: 0.2
+        }
+
+        Loader {
+            id: nightDive
+            anchors.fill: parent
+            readonly property string selected: String(Wallpapers.displaySource(modelData.name))
+            active: !wallpaperWindow.story && Wallpapers.loaded &&
+                ["mangroves", "survey", "dock", "screenpad"].some(name => selected.endsWith("/night-dive-" + name + ".jpg"))
+            sourceComponent: NightDive {sourceName: nightDive.selected}
         }
 
         Repeater {model:wallpaperWindow.story&&!StoryWallpapers.panorama&&!StoryWallpapers.reduced?3:0

@@ -19,7 +19,7 @@ Read the active machine profile with `sensei-machine`; the PC overlay lives unde
 
 ## Desktop behavior
 
-Digital Den owns the desktop and lock wallpapers. On Homie, `sudo python3 scripts/setup-homie-greeter-wallpaper.py --apply` migrates the earlier managed login backgrounds to **Mongla in Blue**, the image shipped with the desktop. The greeter setup prints its backup path. Existing custom administrator wallpapers take precedence.
+Digital Den owns the desktop and lock wallpapers. On Homie, `sudo python3 scripts/setup-homie-greeter-wallpaper.py --apply` migrates the earlier managed login backgrounds to **Night Dive**, using the dock chapter shipped with the desktop. The greeter setup prints its backup path. Existing custom administrator wallpapers take precedence.
 
 `sensei-chrome` is the default browser launcher. Native Wayland renders on NVIDIA. Experimental decoder settings are used only while the saved kernel/driver/browser fingerprint matches the actual successful local test; updates automatically fall back to standard rendering until retested. No browser sandbox is disabled. mpv uses the desktop NVDEC path; screen recording first tries NVENC and retains software fallback.
 

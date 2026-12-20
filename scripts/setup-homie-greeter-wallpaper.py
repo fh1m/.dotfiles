@@ -11,13 +11,13 @@ from pathlib import Path
 
 
 TARGET = Path('/var/lib/noctalia-greeter/greeter.toml')
-WALLPAPER = TARGET.with_name('mongla-sonar.jpg')
+WALLPAPER = TARGET.with_name('night-dive-dock.jpg')
 SOURCE = Path(__file__).resolve().parents[1] / 'home/Pictures/wallpapers/sensei' / WALLPAPER.name
 OLD_SETTINGS = {'path': 'color:#000000', 'fill_color': '#000000'}
 SETTINGS = f'[appearance.wallpaper]\npath = "{WALLPAPER}"\nfill_mode = "crop"\nfill_color = "#000000"\n'
 CURRENT_SETTINGS = tomllib.loads(SETTINGS)['appearance']['wallpaper']
 PREVIOUS_SETTINGS = tuple(dict(CURRENT_SETTINGS, path=str(TARGET.with_name(name)))
-                          for name in ('deep-watch.jpg', 'deep-watch.webp'))
+                          for name in ('deep-watch.jpg', 'deep-watch.webp', 'mongla-sonar.jpg'))
 
 
 def render(text):
@@ -56,10 +56,10 @@ def main():
     asset = SOURCE.read_bytes()
     asset_matches = WALLPAPER.is_file() and WALLPAPER.read_bytes() == asset
     if before == after and asset_matches:
-        print('Homie greeter already uses the Mongla wallpaper.')
+        print('Homie greeter already uses the Night Dive wallpaper.')
         return
     if not args.apply:
-        print('Would install the Mongla wallpaper under [appearance.wallpaper].')
+        print('Would install the Night Dive wallpaper under [appearance.wallpaper].')
         return
     if os.geteuid() != 0:
         parser.error('--apply requires root; no files changed.')
@@ -88,7 +88,7 @@ def main():
         replacement.replace(TARGET)
     finally:
         replacement.unlink(missing_ok=True)
-    print(f'Mongla greeter background scheduled for the next login. Backup: {backup}')
+    print(f'Night Dive greeter background scheduled for the next login. Backup: {backup}')
 
 
 if __name__ == '__main__':

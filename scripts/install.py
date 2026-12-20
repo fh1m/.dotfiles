@@ -106,8 +106,8 @@ RETIRED_WALLPAPERS = {
     'net-redline.png': '59e434c918031f8d36f540d1ff5601d80bf0a4c30cef433dd63644a606e5fc8f',
     'net-sodium.png': '4a10ce38cb8715a5def0c19bd79d3fa281c6b2b37b5edb9d17eef80d93e5c0fa',
 }
-DEN_WALLPAPER = Path('Pictures/wallpapers/sensei/mongla-sonar.jpg')
-SUPERSEDED_DEN_WALLPAPERS = {'deep-watch.jpg', 'deep-watch.webp', 'mongla-blue.jpg', 'mongla-screenpad.jpg'}
+DEN_WALLPAPER = Path('Pictures/wallpapers/sensei/night-dive-mangroves.jpg')
+SUPERSEDED_DEN_WALLPAPERS = {'deep-watch.jpg', 'deep-watch.webp', 'mongla-blue.jpg', 'mongla-screenpad.jpg', 'mongla-sonar.jpg', 'mongla-screenpad-profile.jpg'}
 
 
 def retire_wallpapers(home, backup, apply=False):

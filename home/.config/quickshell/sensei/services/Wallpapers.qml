@@ -38,7 +38,19 @@ Singleton {
     // default `Wallpaper` takes this, so a surface with no explicit source (the power
     // menu, the EFFECTS tiles) shows the same image as the picker and the lock.
     readonly property url displayed: displays[MachineProfile.primaryOutput]?.file ? Paths.url(displays[MachineProfile.primaryOutput].file) : profileImage
-    function displaySource(output: string): url { const name=ShellState.isExternalOutput(output)?MachineProfile.primaryOutput:output; const path=displays[name]?.file; return path ? Paths.url(path) : profileImage; }
+    function displaySource(output: string): url {
+        const primary = MachineProfile.primaryOutput;
+        const external = ShellState.isExternalOutput(output) && output !== primary;
+        const path = displays[external ? primary : output]?.file;
+        const selected = path ? Paths.url(path) : profileImage;
+        const scene = String(displayed);
+        if (!scene.endsWith("/night-dive-mangroves.jpg") && !scene.endsWith("/night-dive-dock.jpg"))
+            return selected;
+        const folder = scene.slice(0, scene.lastIndexOf("/") + 1);
+        if (external) return folder + "night-dive-survey.jpg";
+        if (output === primary && MachineProfile.desktop) return folder + "night-dive-dock.jpg";
+        return selected;
+    }
     function displayMode(output: string): int { const name=ShellState.isExternalOutput(output)?MachineProfile.primaryOutput:output;return displays[name]?.mode ?? Image.PreserveAspectCrop; }
     // Arrow-key changes and rotations share one serialized palette writer.
     property bool palettePending: false
