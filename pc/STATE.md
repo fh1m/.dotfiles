@@ -532,3 +532,9 @@ greeter installer backed up the prior configuration and passed its idempotence
 check. The active login was preserved, so the new pre-login screens were checked
 on disk. The initial WebP did not decode on Homie, and the installer now
 installs the JPEG before loading its wallpaper selection.
+
+The subsequent Mongla pass replaced that default with a non-generative render
+of the vehicle CAD. Both Homie outputs were checked in live compositor captures.
+The boot and greeter files use the sonar composition, with their previous files
+backed up. Arete and Homie reported the same wallpaper-derived blue accent.
+The LCD login and firmware menu were checked on disk during the running session.
