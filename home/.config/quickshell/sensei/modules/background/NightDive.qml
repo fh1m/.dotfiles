@@ -6,6 +6,7 @@ Item {
     id: root
     required property string sourceName
     readonly property bool launch: sourceName.endsWith("night-dive-mangroves.jpg")
+    readonly property bool trace: sourceName.endsWith("night-dive-screenpad.jpg")
     readonly property bool dock: sourceName.endsWith("night-dive-dock.jpg")
     readonly property bool animate: visible && !Theme.reducedMotion && !StoryWallpapers.reduced
     readonly property real craftWidth: Math.min(width * .165, height * .43)
@@ -38,8 +39,9 @@ Item {
         repeat: true
         triggeredOnStart: true
         onTriggered: {
-            const offset = root.launch ? 0 : root.dock ? 25000 : 12000;
-            root.phase = ((Date.now() - offset) % 38000) / 38000;
+            const passTime = Date.now() % 54000;
+            const startsAt = root.launch ? 0 : root.dock ? 36000 : 18000;
+            root.phase = Math.max(0, Math.min(1, (passTime - startsAt) / 18000));
         }
     }
 
@@ -51,7 +53,7 @@ Item {
         readonly property real pulse: (root.phase * 6) % 1
         width: 9 + pulse * Math.min(126, root.height * .2)
         height: width * .54
-        x: (root.width - root.paintedWidth) / 2 + root.paintedWidth * (1445 / 1920) - width / 2
+        x: (root.width - root.paintedWidth) / 2 + root.paintedWidth * .76 - width / 2
         y: (root.height - root.paintedHeight) / 2 + root.paintedHeight * .705 - height / 2
         radius: height / 2
         border.color: "#e485a4"
@@ -62,16 +64,16 @@ Item {
 
     Item {
         id: vehicle
-        visible: root.phase >= .025 && root.phase < .97
+        visible: !root.trace && root.phase >= .025 && root.phase < .97
         width: root.craftWidth
         height: width * .4375
         readonly property real approach: root.ease((root.phase - .03) / .31)
         readonly property real departure: root.ease((root.phase - .72) / .28)
-        readonly property real targetY: root.launch ? .56 : root.dock ? .57 : .60
+        readonly property real targetY: root.launch ? .53 : root.dock ? .67 : .60
         readonly property real survey: root.ease((root.phase - .32) / .39)
         x: root.width * (-.18 + (root.targetX + .18) * approach
             + .035 * survey + (1.165 - root.targetX) * departure) - width / 2
-        y: root.height * (targetY - .19 * (1 - approach) - .14 * departure)
+        y: root.height * (targetY - (root.launch ? .27 : .11) * (1 - approach) - (root.dock ? .02 : .11) * departure)
             - height / 2 + (root.animate ? 4 * Math.sin(root.phase * Math.PI * 8) : 0)
         rotation: -9 + 7 * approach - 4 * departure
             + (root.animate ? 2 * Math.sin(root.phase * Math.PI * 8) * survey * (1 - departure) : 0)
