@@ -11,10 +11,12 @@ from pathlib import Path
 
 
 TARGET = Path('/var/lib/noctalia-greeter/greeter.toml')
-WALLPAPER = TARGET.with_name('deep-watch.webp')
-SOURCE = Path(__file__).resolve().parents[1] / 'home/Pictures/wallpapers/sensei/deep-watch.webp'
+WALLPAPER = TARGET.with_name('deep-watch.jpg')
+SOURCE = Path(__file__).resolve().parents[1] / 'home/Pictures/wallpapers/sensei/deep-watch.jpg'
 OLD_SETTINGS = {'path': 'color:#000000', 'fill_color': '#000000'}
 SETTINGS = f'[appearance.wallpaper]\npath = "{WALLPAPER}"\nfill_mode = "crop"\nfill_color = "#000000"\n'
+PREVIOUS_SETTINGS = dict(tomllib.loads(SETTINGS)['appearance']['wallpaper'],
+                         path=str(WALLPAPER.with_suffix('.webp')))
 
 
 def render(text):
@@ -26,7 +28,7 @@ def render(text):
         wallpaper = appearance['wallpaper']
         if wallpaper == tomllib.loads(SETTINGS)['appearance']['wallpaper']:
             return text
-        if wallpaper != OLD_SETTINGS:
+        if wallpaper not in (OLD_SETTINGS, PREVIOUS_SETTINGS):
             raise ValueError('Preserving an existing administrator-controlled wallpaper.')
         after, count = re.subn(r'(?m)^\[appearance\.wallpaper\][^\S\n]*\n(?:[^\[\n][^\n]*\n|\n)*',
                                SETTINGS + '\n', text + ('' if text.endswith('\n') else '\n'), count=1)
