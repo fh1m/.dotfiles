@@ -23,7 +23,9 @@ with tempfile.TemporaryDirectory(prefix='dotfiles-test-') as directory:
     # Every file the desktop loads by path must exist after install.
     import re,json
     external=json.loads((ROOT/'scripts/service-dependencies.json').read_text())
-    assert json.loads((home/'.config/sensei/wallpapers.json').read_text())['lockedFile'] == ''
+    wallpaper_state = home/'.config/sensei/wallpapers.json'
+    assert json.loads(wallpaper_state.read_text())['lockedFile'] == str(home/m.DEN_WALLPAPER)
+    assert (home/m.DEN_WALLPAPER).is_file()
     assert not list((home/'Pictures/wallpapers/sensei').glob('*.png'))
     # Retire the known stock copy, but never a user's same-named art.
     from hashlib import sha256
@@ -39,6 +41,24 @@ with tempfile.TemporaryDirectory(prefix='dotfiles-test-') as directory:
     assert not stock.exists() and (Path(retired['backup'])/stock.relative_to(home)).read_bytes() == b'fixture-stock-art'
     assert original.read_bytes() == b'user replacement' and not m.install(home, True)['changed']
     m.RETIRED_WALLPAPERS[stock.name] = expected
+    legacy_folder = home/'Pictures/wallpapers/wrayth'
+    legacy_folder.mkdir()
+    old_wallpaper = legacy_folder/'net-circuit.png'
+    old_wallpaper.write_bytes(b'fixture-stock-art')
+    m.RETIRED_WALLPAPERS[old_wallpaper.name] = sha256(old_wallpaper.read_bytes()).hexdigest()
+    original_state = dict(folder=str(legacy_folder), lockedFile=str(old_wallpaper), dynamic=False,
+                          displays={'external': {'file': str(old_wallpaper), 'mode': 2},
+                                    'personal': {'file': str(original), 'mode': 1}})
+    wallpaper_state.write_text(json.dumps(original_state))
+    assert str(wallpaper_state.relative_to(home)) in m.install(home)['changed']
+    retired = m.install(home, True)
+    assert json.loads((Path(retired['backup'])/wallpaper_state.relative_to(home)).read_text()) == original_state
+    current = json.loads(wallpaper_state.read_text())
+    assert current['folder'] == str((home/m.DEN_WALLPAPER).parent)
+    assert current['lockedFile'] == current['displays']['external']['file'] == str(home/m.DEN_WALLPAPER)
+    assert current['displays']['personal'] == original_state['displays']['personal']
+    assert not old_wallpaper.exists() and not m.install(home)['changed']
+    m.RETIRED_WALLPAPERS[old_wallpaper.name] = expected
     for name in ['hyprland.lua', 'custom-setup.lua']:
         for ref in re.findall(r'dofile\("([^"]+)"\)', (home/'.config/hypr'/name).read_text()):
             assert Path(ref).is_file(), (name, ref)

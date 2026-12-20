@@ -106,12 +106,14 @@ RETIRED_WALLPAPERS = {
     'net-redline.png': '59e434c918031f8d36f540d1ff5601d80bf0a4c30cef433dd63644a606e5fc8f',
     'net-sodium.png': '4a10ce38cb8715a5def0c19bd79d3fa281c6b2b37b5edb9d17eef80d93e5c0fa',
 }
+DEN_WALLPAPER = Path('Pictures/wallpapers/sensei/deep-watch.webp')
 
 
 def retire_wallpapers(home, backup, apply=False):
     """Archive only byte-identical shipped copies; never touch altered art."""
     changes = []
-    for directory in ('.config/quickshell/sensei/assets/wallpapers', 'Pictures/wallpapers/sensei'):
+    for directory in ('.config/quickshell/sensei/assets/wallpapers', 'Pictures/wallpapers/sensei',
+                      'Pictures/wallpapers/wrayth'):
         for filename, expected in RETIRED_WALLPAPERS.items():
             relative = Path(directory) / filename
             asset = home / relative
@@ -125,6 +127,46 @@ def retire_wallpapers(home, backup, apply=False):
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 asset.rename(dest)
     return changes
+
+
+def migrate_wallpaper_state(target, home):
+    """Replace selections which point at the retired bundled library."""
+    if target.is_symlink() or not target.is_file():
+        return None
+    try:
+        state = json.loads(target.read_text())
+    except (ValueError, OSError):
+        return None
+    if not isinstance(state, dict):
+        return None
+    old_folder = home / 'Pictures/wallpapers/wrayth'
+    new_image = str(home / DEN_WALLPAPER)
+
+    def retired(value):
+        if not isinstance(value, str):
+            return False
+        asset = Path(value)
+        expected = RETIRED_WALLPAPERS.get(asset.name)
+        if asset.parent != old_folder or not expected or asset.is_symlink():
+            return False
+        return not asset.exists() or (asset.is_file() and hashlib.sha256(asset.read_bytes()).hexdigest() == expected)
+
+    changed = False
+    if state.get('folder') == str(old_folder):
+        state['folder'] = str((home / DEN_WALLPAPER).parent)
+        if state.get('dynamic') is True:
+            state.update(dynamic=False, lockedFile=new_image)
+        changed = True
+    if retired(state.get('lockedFile')):
+        state['lockedFile'] = new_image
+        changed = True
+    displays = state.get('displays')
+    if isinstance(displays, dict):
+        for entry in displays.values():
+            if isinstance(entry, dict) and retired(entry.get('file')):
+                entry['file'] = new_image
+                changed = True
+    return (json.dumps(state, indent=2) + '\n').encode() if changed else None
 
 def install(home, apply=False, hardware='generic'):
     home = home.resolve()
@@ -150,16 +192,19 @@ def install(home, apply=False, hardware='generic'):
             continue
         data = None
         if relative.as_posix() in SEED_ONLY and (dest.exists() or dest.is_symlink()):
-            if relative.as_posix() != '.config/gtk-3.0/colors.css' or dest.is_symlink() or not dest.is_file():
+            if relative.as_posix() == '.config/sensei/wallpapers.json':
+                data = migrate_wallpaper_state(dest, home)
+                if data is None:
+                    continue
+            elif relative.as_posix() != '.config/gtk-3.0/colors.css' or dest.is_symlink() or not dest.is_file():
                 continue
-            # Old releases shipped a GTK4 variable block at the end of this
-            # generated GTK3 file. Preserve the live palette, without importing
-            # the exact incompatible block into GTK3.
-            current = dest.read_bytes()
-            data = re.sub(
-                rb'\n/\*\n adw-gtk-theme colors\n Generated with Matugen\n\n GTK 4\.16\+\n[^*]*\*/\n\n:root \{[^}]*\}\n?',
-                b'\n', current, count=1,
-            )
+            else:
+                # Strip the GTK4-only block from older generated GTK3 palettes.
+                current = dest.read_bytes()
+                data = re.sub(
+                    rb'\n/\*\n adw-gtk-theme colors\n Generated with Matugen\n\n GTK 4\.16\+\n[^*]*\*/\n\n:root \{[^}]*\}\n?',
+                    b'\n', current, count=1,
+                )
         if data is None:
             overlay = ROOT / 'profiles' / hardware / 'home' / relative
             selected = overlay if overlay.is_file() else source

@@ -156,4 +156,4 @@ python3 -m pytest -q tests
 
 The public repo contains configuration and curated examples. Accounts, pairing credentials, research, actual clipboard history, and study records stay with the machines that own them. Automated tests cover the software contracts. The validation log distinguishes those from physical checks such as display handoff and input recovery. [Install guide](docs/installation.md) · [Validation ledger](docs/digital-den/VALIDATION.md) · [Homie boot checks](pc/BOOT-EXPERIENCE.md) · [Older gallery](docs/gallery.md)
 
-The original shell drew inspiration from [Wrayth by bowenbride](https://github.com/bowenbride/wrayth). [Third-party credits and licenses](THIRD_PARTY.md) · [Workflow animation source](scripts/render-den-workflow.py).
+The default wallpaper, **Deep Watch**, is an original Digital Den underwater robotics scene. [Artwork, third-party credits, and licenses](THIRD_PARTY.md) · [Workflow animation source](scripts/render-den-workflow.py)

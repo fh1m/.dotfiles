@@ -3,6 +3,7 @@
 import argparse
 import datetime
 import os
+import re
 import stat
 import tempfile
 import tomllib
@@ -10,7 +11,10 @@ from pathlib import Path
 
 
 TARGET = Path('/var/lib/noctalia-greeter/greeter.toml')
-SETTINGS = '[appearance.wallpaper]\npath = "color:#000000"\nfill_color = "#000000"\n'
+WALLPAPER = TARGET.with_name('deep-watch.webp')
+SOURCE = Path(__file__).resolve().parents[1] / 'home/Pictures/wallpapers/sensei/deep-watch.webp'
+OLD_SETTINGS = {'path': 'color:#000000', 'fill_color': '#000000'}
+SETTINGS = f'[appearance.wallpaper]\npath = "{WALLPAPER}"\nfill_mode = "crop"\nfill_color = "#000000"\n'
 
 
 def render(text):
@@ -19,9 +23,18 @@ def render(text):
     if 'wallpapers' in appearance:
         raise ValueError('Preserving explicit per-display greeter wallpapers; remove them intentionally first.')
     if 'wallpaper' in appearance:
-        if appearance['wallpaper'] == tomllib.loads(SETTINGS)['appearance']['wallpaper']:
+        wallpaper = appearance['wallpaper']
+        if wallpaper == tomllib.loads(SETTINGS)['appearance']['wallpaper']:
             return text
-        raise ValueError('Preserving an existing administrator-controlled wallpaper.')
+        if wallpaper != OLD_SETTINGS:
+            raise ValueError('Preserving an existing administrator-controlled wallpaper.')
+        after, count = re.subn(r'(?m)^\[appearance\.wallpaper\][^\S\n]*\n(?:[^\[\n][^\n]*\n|\n)*',
+                               SETTINGS + '\n', text + ('' if text.endswith('\n') else '\n'), count=1)
+        updated = tomllib.loads(after)
+        current['appearance']['wallpaper'] = tomllib.loads(SETTINGS)['appearance']['wallpaper']
+        if count != 1 or updated != current:
+            raise ValueError('Could not safely replace the old Den greeter default.')
+        return after
     return text.rstrip() + '\n\n' + SETTINGS
 
 
@@ -35,14 +48,24 @@ def main():
         parser.error('No regular administrator-controlled greeter.toml; leaving login configuration unchanged.')
     before = TARGET.read_text()
     after = render(before)
-    if before == after:
-        print('Homie greeter already uses a black background.')
+    if WALLPAPER.is_symlink():
+        parser.error('Refusing to overwrite a symlink at the greeter image path.')
+    asset = SOURCE.read_bytes()
+    asset_matches = WALLPAPER.is_file() and WALLPAPER.read_bytes() == asset
+    if before == after and asset_matches:
+        print('Homie greeter already uses Deep Watch.')
         return
     if not args.apply:
-        print('Would add a black background under [appearance.wallpaper].')
+        print('Would install Deep Watch and select it under [appearance.wallpaper].')
         return
     if os.geteuid() != 0:
         parser.error('--apply requires root; no files changed.')
+    if not asset_matches:
+        with tempfile.NamedTemporaryFile(dir=TARGET.parent, delete=False) as stream:
+            image = Path(stream.name)
+            os.fchmod(stream.fileno(), 0o644)
+            stream.write(asset)
+        image.replace(WALLPAPER)
     original = TARGET.stat()
     stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     backup = TARGET.with_name(f'{TARGET.name}.bak-{stamp}')
@@ -62,7 +85,7 @@ def main():
         replacement.replace(TARGET)
     finally:
         replacement.unlink(missing_ok=True)
-    print(f'Black greeter background scheduled for the next login. Backup: {backup}')
+    print(f'Deep Watch greeter background scheduled for the next login. Backup: {backup}')
 
 
 if __name__ == '__main__':
