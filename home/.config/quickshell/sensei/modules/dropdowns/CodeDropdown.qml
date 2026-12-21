@@ -28,14 +28,45 @@ DropdownFrame {
         if(number>=1000)return (number/1000).toFixed(1)+"k";
         return text;
     }
-    // A measurement keeps its actual capture time; reading a cache is not a provider refresh.
-    function windowLeft(w) {if(w?.resets_at&&Date.parse(w.resets_at)<=Date.now())return "Reset passed · refresh";return w&&w.used_percentage!=null?Math.max(0,100-w.used_percentage).toFixed(0)+"% remaining":"Not reported";}
-    function fillOf(w) {return w&&w.used_percentage!=null&&!(w.resets_at&&Date.parse(w.resets_at)<=Date.now())?Math.max(0,Math.min(1,(100-w.used_percentage)/100)):0;}
-    function resetText(iso) {if(!iso)return "Reset not reported";const t=new Date(iso);return t<new Date()?"Reset passed · refresh limits":"Resets "+t.toLocaleString(Qt.locale(),"ddd d MMM · hh:mm AP");}
+    property double claudeNow: Date.now()
+    Timer {
+        interval: 10000
+        repeat: true
+        triggeredOnStart: true
+        running: root.visible && CodeDesk.opened && CodeDesk.tab === 1 && CodeDesk.provider === 2
+        onTriggered: root.claudeNow = Date.now()
+    }
+    function claudeHistorical(receipt) {
+        return !!receipt?.stale || claudeNow - receipt?.measurementAt * 1000 >= 300000;
+    }
+    function claudeWindow(window, receipt) {
+        const when = window?.resets_at ? Date.parse(window.resets_at) : null;
+        if (Number.isFinite(when) && when <= claudeNow)
+            return {text: "Reset passed", fraction: 0};
+        const used = window?.used_percentage;
+        const stamp = receipt?.measurementAt;
+        if (!Number.isFinite(stamp) || stamp <= 0 || stamp * 1000 > claudeNow + 60000
+                || !Number.isFinite(used) || used < 0 || used > 100
+                || (when !== null && !Number.isFinite(when)))
+            return {text: "Not reported", fraction: 0};
+        const left = 100 - used;
+        const percent = left > 0 && left < 1 ? "<1%" : left.toFixed(0) + "%";
+        return claudeHistorical(receipt)
+            ? {text: "Last seen " + percent, fraction: 0}
+            : {text: percent + " remaining", fraction: left / 100};
+    }
+    function resetText(iso) {
+        const when = Date.parse(iso ?? "");
+        if (!Number.isFinite(when)) return "Reset not reported";
+        if (when <= claudeNow) return "Reset passed · refresh limits";
+        return "Resets " + new Date(when).toLocaleString(Qt.locale(), "ddd d MMM · hh:mm AP");
+    }
     function claudeStamp() {
-        const usage=CodeDesk.claudeUsage,limits=usage.limits;
+        const usage = CodeDesk.claudeUsage;
+        const limits = usage.limits;
         return usage.error || (limits?.measurementAt
-            ? "Measured "+new Date(limits.measurementAt*1000).toLocaleString(Qt.locale(),"ddd d MMM · hh:mm AP")+(limits.stale?" · Stale":"")+(limits.sourceHost?" · "+limits.sourceHost:"")
+            ? "Measured " + new Date(limits.measurementAt * 1000).toLocaleString(Qt.locale(), "ddd d MMM · hh:mm AP")
+                + (claudeHistorical(limits) ? " · Stale" : "") + (limits.sourceHost ? " · " + limits.sourceHost : "")
             : "Waiting for a native account measurement");
     }
     readonly property var selectedCodex: CodexAccounts.accounts.find(account => account.id === CodexAccounts.selected)
@@ -376,8 +407,8 @@ DropdownFrame {
                                 x:12;y:10;width:parent.width-24;spacing:6
                                 NrLabel {tracked:false;font.capitalization:Font.MixedCase;width:parent.width;elide:Text.ElideRight;text:modelData.name+(modelData.identity?.plan?" · "+modelData.identity.plan:"");pixelSize:Appearance.textSize.control;color:Theme.paper}
                                 NrLabel {tracked:false;font.capitalization:Font.MixedCase;width:parent.width;elide:Text.ElideRight;text:modelData.identity?.signedIn?modelData.identity.email:modelData.identity?.state||"Sign-in required";pixelSize:Appearance.textSize.caption;color:Theme.paperMuted}
-                                NrLabel {tracked:false;font.capitalization:Font.MixedCase;width:parent.width;text:"5 hours   "+root.windowLeft(modelData.limits?.fiveHour);pixelSize:Appearance.textSize.caption;color:Theme.signalRed}
-                                NrLabel {tracked:false;font.capitalization:Font.MixedCase;width:parent.width;text:"Weekly    "+root.windowLeft(modelData.limits?.sevenDay);pixelSize:Appearance.textSize.caption;color:Theme.paperMuted}
+                                NrLabel {tracked:false;font.capitalization:Font.MixedCase;width:parent.width;text:"5 hours   "+root.claudeWindow(modelData.limits?.fiveHour, modelData.limits).text;pixelSize:Appearance.textSize.caption;color:Theme.signalRed}
+                                NrLabel {tracked:false;font.capitalization:Font.MixedCase;width:parent.width;text:"Weekly    "+root.claudeWindow(modelData.limits?.sevenDay, modelData.limits).text;pixelSize:Appearance.textSize.caption;color:Theme.paperMuted}
                             }
                         }
                     }
@@ -403,10 +434,10 @@ DropdownFrame {
                                 width:(parent.width-28)/2;spacing:8
                                 Item {width:parent.width;height:20
                                     NrLabel {tracked:false;font.capitalization:Font.MixedCase;text:modelData.name;pixelSize:11;color:Theme.paperMuted}
-                                    NrLabel {tracked:false;font.capitalization:Font.MixedCase;anchors.right:parent.right;text:root.windowLeft(modelData.value);pixelSize:13;color:Theme.signalRed}
+                                    NrLabel {tracked:false;font.capitalization:Font.MixedCase;anchors.right:parent.right;text:root.claudeWindow(modelData.value, CodeDesk.claudeUsage.limits).text;pixelSize:13;color:Theme.signalRed}
                                 }
                                 Rectangle {width:parent.width;height:3;radius:1;color:Theme.surfaceTwo
-                                    Rectangle {width:parent.width*root.fillOf(modelData.value);height:3;radius:1;color:Theme.signalRed}
+                                    Rectangle {width:parent.width*root.claudeWindow(modelData.value, CodeDesk.claudeUsage.limits).fraction;height:3;radius:1;color:Theme.signalRed}
                                 }
                                 NrLabel {tracked:false;font.capitalization:Font.MixedCase;text:root.resetText(modelData.value?.resets_at);pixelSize:11;color:Theme.paperMuted}
                             }

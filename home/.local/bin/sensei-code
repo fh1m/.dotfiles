@@ -405,9 +405,10 @@ def peer_claude_quotas():
         result=subprocess.run(command,capture_output=True,text=True,timeout=5)
         if result.returncode:raise ValueError('Peer unavailable')
         data=json.loads(result.stdout)
-        if data.get('version')!=2 or not isinstance(data.get('rows'),list):raise ValueError('Invalid quota receipt')
+        if not isinstance(data, dict) or data.get('version')!=2 or not isinstance(data.get('rows'),list):raise ValueError('Invalid quota receipt')
         rows=[r for r in data['rows'] if isinstance(r,dict) and isinstance(r.get('key'),str)
-              and isinstance(r.get('snapshot'),dict) and r['snapshot'].get('source')==claude_quota.SOURCE]
+              and claude_quota.valid_measurement(r.get('snapshot'))
+              and r['snapshot'].get('source')==claude_quota.SOURCE]
         old={'checkedAt':time.time(),'host':data.get('host',peer),'rows':rows,'available':True}
     except (OSError,ValueError,subprocess.TimeoutExpired):
         old=dict(old,checkedAt=time.time(),available=False)
@@ -424,7 +425,7 @@ def claude_limits(directory,identity=None,local=None):
         remote=peer_claude_quotas()
         for row in remote.get('rows',[]):
             snap=row.get('snapshot',{})
-            if row.get('key')==key and snap.get('source')==claude_quota.SOURCE:
+            if row.get('key')==key and claude_quota.valid_measurement(snap) and snap.get('source')==claude_quota.SOURCE:
                 candidates.append(dict(snap,sourceHost=remote.get('host','peer'),
                                        stale=bool(snap.get('stale')) or remote.get('available') is False
                                        or time.time()-snap.get('measurementAt',0)>=claude_quota.CACHE_SECONDS))
@@ -498,7 +499,7 @@ def claude_snapshot(days=30,ident=None,refresh=False,activity=False):
     if ident and ident.startswith('peer:'):
         peer=peer_claude_quotas()
         row=next((r for r in peer.get('rows',[]) if 'peer:'+r.get('key','')==ident),None)
-        if not row or row.get('snapshot',{}).get('source')!=claude_quota.SOURCE:
+        if not row or not claude_quota.valid_measurement(row.get('snapshot')) or row['snapshot'].get('source')!=claude_quota.SOURCE:
             raise RuntimeError('Remote native quota observation unavailable; retry when the peer is online')
         limits=dict(row['snapshot'],sourceHost=peer.get('host'),
                     stale=peer.get('available') is False or bool(row['snapshot'].get('stale'))
@@ -539,7 +540,7 @@ def claude_accounts_snapshot(days=7):
     peer=peer_claude_quotas()
     for row in peer.get('rows',[]):
         snap=row.get('snapshot',{})
-        if row.get('key') in keys or snap.get('source')!=claude_quota.SOURCE:continue
+        if row.get('key') in keys or not claude_quota.valid_measurement(snap) or snap.get('source')!=claude_quota.SOURCE:continue
         limits=dict(snap,sourceHost=peer.get('host'),stale=peer.get('available') is False
                     or bool(snap.get('stale')) or time.time()-snap.get('measurementAt',0)>=claude_quota.CACHE_SECONDS)
         rows.append({'id':'peer:'+row['key'],'name':peer.get('host','Peer')+' account',

@@ -177,7 +177,13 @@ def collect(directory,identity,force=False):
         return limits
 
 
+def valid_measurement(value):
+    stamp = value.get('measurementAt') if isinstance(value, dict) else None
+    return (type(stamp) in (int, float) and math.isfinite(stamp)
+            and 0 < stamp <= time.time() + 60)
+
+
 def cached_limits(directory,identity):
     value=read(cache_path(directory,identity))
-    if value.get('source')!=SOURCE or type(value.get('measurementAt')) not in (int,float) or not math.isfinite(value['measurementAt']):return None
+    if value.get('source')!=SOURCE or not valid_measurement(value):return None
     return dict(value,stale=bool(value.get('error')) or time.time()-value.get('measurementAt',0)>=CACHE_SECONDS)

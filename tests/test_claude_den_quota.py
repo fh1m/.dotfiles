@@ -35,4 +35,16 @@ class Quotas(unittest.TestCase):
   self.assertNotEqual(key(identity={'email':'a@example.invalid','organizationId':'one'}),key(identity={'email':'a@example.invalid','organizationId':'two'}))
   self.assertEqual(key(identity={'email':'A@EXAMPLE.INVALID','organizationId':'one'}),key(identity={'email':'a@example.invalid','organizationId':'one'}))
 
+ def test_corrupt_or_future_peer_measurements_cannot_replace_local_quota(self):
+  f=g['claude_limits'];ns=f.__globals__;now=time.time()
+  local={'source':'native-claude-cli','measurementAt':now-20,'fiveHour':{'used_percentage':17}}
+  for stamp in (None, 'later', float('inf'), now+3600):
+   remote=dict(local,measurementAt=stamp,fiveHour={'used_percentage':99})
+   with self.subTest(stamp=stamp),patch.dict(ns,{
+    'claude_quota_key':lambda **kw:'same',
+    'peer_claude_quotas':lambda:{'host':'homie','rows':[{'key':'same','snapshot':remote}]}
+   }):
+    result=f('/tmp/account',{'email':'learner@example.invalid'},local)
+    self.assertEqual(result['fiveHour']['used_percentage'],17)
+
 if __name__=='__main__':unittest.main()
