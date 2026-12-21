@@ -35,7 +35,7 @@ Column {
    }
    Rectangle {width:parent.width;height:66;color:Theme.surfaceOne;border.color:Theme.rule;radius:5
     Rectangle {anchors.centerIn:parent;width:Math.min(parent.width-40,240);height:52;color:Theme.ink;border.color:Theme.widgetMuted
-     Rectangle {anchors.centerIn:parent;width:parent.width; height:parent.height*((root.snapshot.area?.Height||152.4)/152.4);color:"#22f23d70";border.color:Theme.widgetAccent}
+     Rectangle {anchors.centerIn:parent;width:parent.width; height:parent.height*((root.snapshot.area?.Height||152.4)/152.4);color:Qt.alpha(Theme.widgetAccent,.14);border.color:Theme.widgetAccent}
     }
     Text {anchors.centerIn:parent;text:(root.snapshot.area?.Width||0).toFixed(1)+" × "+(root.snapshot.area?.Height||0).toFixed(1)+" mm";font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.body;color:Theme.widgetText}
    }
@@ -51,7 +51,7 @@ Column {
  }
  Rectangle {id:pad;width:parent.width;height:root.testing?170:0;visible:root.testing;color:Theme.ink;border.color:Theme.rule;radius:6
   property var points:[];property real pressure:0;property int samples:0
-  Canvas {id:ink;anchors.fill:parent;onPaint:{const c=getContext("2d");c.clearRect(0,0,width,height);const p=pad.points;for(let i=1;i<p.length;i++){if(p[i].start)continue;c.beginPath();c.moveTo(p[i-1].x,p[i-1].y);c.lineTo(p[i].x,p[i].y);c.lineWidth=1+p[i].p*7;c.strokeStyle="#f23d70";c.lineCap="round";c.stroke();}}}
+  Canvas {id:ink;anchors.fill:parent;property color inkColor:Theme.widgetAccent;onInkColorChanged:requestPaint();onPaint:{const c=getContext("2d");c.clearRect(0,0,width,height);const p=pad.points;for(let i=1;i<p.length;i++){if(p[i].start)continue;c.beginPath();c.moveTo(p[i-1].x,p[i-1].y);c.lineTo(p[i].x,p[i].y);c.lineWidth=1+p[i].p*7;c.strokeStyle=inkColor;c.lineCap="round";c.stroke();}}}
   PointHandler {acceptedDevices:PointerDevice.Stylus|PointerDevice.Airbrush;onActiveChanged:if(active)pad.points=pad.points.concat([{x:point.position.x,y:point.position.y,p:point.pressure,start:true}]);onPointChanged:if(active){pad.pressure=point.pressure;pad.samples++;pad.points=pad.points.concat([{x:point.position.x,y:point.position.y,p:point.pressure}]).slice(-2000);ink.requestPaint();}}
   Text {anchors {left:parent.left;top:parent.top;margins:10}text:"PEN TEST · "+Math.round(pad.pressure*100)+"% · "+pad.samples+" samples · memory only";font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.secondary;color:Theme.widgetMuted}
  }

@@ -363,3 +363,25 @@ flare localization and surfacing. Arete's external output shows launch;
 Homie's secondary shows acquisition and its primary shows surfacing. The
 ScreenPad plots the same run's baked world-space route and depth. These
 positions are illustration data and do not come from a robot or recorder.
+
+## Den desktop maintenance
+
+Spotify uses the local MPRIS position only while the managed player and
+displayed track agree. Quiet or remotely retained state uses the control
+snapshot. Keep track offsets and the explicit no-timed-lyrics states. Live
+Arete playback advanced the lyric index, then the previous position and pause
+were restored. Homie's stopped player reported no MPRIS metadata as expected.
+
+The wallpaper picker separates independent per-output images from legacy
+Night Dive role aliases. Manual changes also take precedence over a running
+story background. Both hosts passed a temporary external override and primary
+wallpaper advance, then returned to their original settings. Homie's DP-3
+DDC readback changed from 100% to 98% and back to 100%. Apply the display helper
+together with the bar changes. The per-host deployment rollback files live
+under `~/.local/state/den-polish-*`.
+
+Arete's protected-backup reader fails because its enrolled Jetson SDK rootfs
+is absent. Keep existing backup history and the reader's safety checks. Recover
+the original path or verify the relocated SDK before changing enrollment.
+The installed Qt/Mesa compatibility guard rejected a stale Mesa build after
+the library upgrade. It did not load the rejected build.

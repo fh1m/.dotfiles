@@ -14,7 +14,8 @@ Variants {
         required property ShellScreen modelData
 
         screen: modelData
-        readonly property bool story:StoryWallpapers.outputs.includes(modelData.name)
+        readonly property bool story: StoryWallpapers.outputs.includes(modelData.name)
+            && !Wallpapers.displays[modelData.name]?.independent
         visible:!story||!StoryWallpapers.nativePlayback
         color: story?"transparent":Theme.deep
 

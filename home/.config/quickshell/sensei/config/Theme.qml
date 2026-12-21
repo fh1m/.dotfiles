@@ -59,7 +59,7 @@ Singleton {
     readonly property color ink: adaptive.ground ?? "#090807"
     readonly property color paper: adaptive.text ?? "#e8e2da"
     readonly property color paperMuted: adaptive.muted ?? "#a9a29a"
-    readonly property color signalRed: adaptive.primary ?? "#f23d70"
+    readonly property color signalRed: adaptive.primary ?? "#71bfe4"
     readonly property color semanticCyan: adaptive.secondary ?? "#76bcc0"
     readonly property color semanticAmber: "#d6a65e"
     readonly property color surfaceOne: adaptive.surface ?? "#141210"
