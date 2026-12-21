@@ -10,7 +10,8 @@ class Continuity(unittest.TestCase):
     def setUp(self):
         self.t=tempfile.TemporaryDirectory();self.root=Path(self.t.name)
         self.p=patch.object(m,'CONFIG',self.root/'config');self.p.start()
-    def tearDown(self):self.p.stop();self.t.cleanup()
+        self.state=patch.object(m,'STATE',self.root/'state');self.state.start()
+    def tearDown(self):self.state.stop();self.p.stop();self.t.cleanup()
     def test_offline_modes_keep_local_host_usable(self):
         with patch.object(m,'host',return_value='homie'):self.assertEqual(m.current_mode(False)['effective'],'homie')
         with patch.object(m,'host',return_value='arete'):self.assertEqual(m.current_mode(False)['effective'],'away')

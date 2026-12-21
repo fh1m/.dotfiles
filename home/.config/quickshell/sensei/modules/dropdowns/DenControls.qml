@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import Quickshell
+import Quickshell.Io
 import qs.components
 import qs.config
 import qs.services
@@ -10,6 +11,52 @@ WidgetSection {
     title: "Digital Den"
     subtitle: Den.online ? ((Den.data.peer?.host ?? "Peer") + " · connected") : "Peer offline"
     glyph: "\uf233"
+    property var syncReport: null
+    property string syncError: ""
+    property string syncAction: ""
+
+    function checkSync(action: string): void {
+        if (syncWorker.running) return;
+        syncAction = action;
+        syncError = "";
+        syncWorker.command = [Quickshell.env("HOME") + "/.local/bin/sensei-den", "sync", action];
+        syncWorker.running = true;
+    }
+
+    function syncMessage(summary: var): string {
+        if (!summary) return "Status unavailable";
+        if (summary.service !== "active") return "Syncthing " + (summary.service || "unavailable");
+        if (!summary.folders) return "No configured folders";
+        const details = [];
+        if (summary.belowReserve) details.push(summary.belowReserve + " below reserve");
+        if (summary.unavailableFolders) details.push(summary.unavailableFolders + " unavailable");
+        if (summary.pullErrors) details.push(summary.pullErrors + " pull errors");
+        if (summary.neededFiles) details.push(summary.neededFiles.toLocaleString() + " pending");
+        return details.length ? details.join(" · ") : summary.healthy ? "Up to date" : "Checking or transferring";
+    }
+
+    Process {
+        id: syncWorker
+        stdout: StdioCollector { id: syncOutput }
+        onExited: code => {
+            if (code !== 0) {
+                root.syncReport = null;
+                root.syncError = root.syncAction === "scan" ? "Could not start a local scan" : "Could not read sync status";
+                return;
+            }
+            if (root.syncAction === "scan") {
+                Qt.callLater(root.checkSync, "report");
+                return;
+            }
+            try {
+                root.syncReport = JSON.parse(syncOutput.text);
+            } catch (error) {
+                root.syncReport = null;
+                root.syncError = "Could not read sync status";
+            }
+        }
+    }
+
     Column {
         width: parent.width
         spacing: 8
@@ -31,8 +78,33 @@ WidgetSection {
             width:parent.width;spacing:8
             ControlTile {implicitWidth:(parent.width-24)/4;implicitHeight:34;label:"Zondo";glyph:"\uf1b0";selected:Den.data.companion!==false;onActivated:Den.companion("toggle","")}
             ControlTile {implicitWidth:(parent.width-24)/4;implicitHeight:34;label:"Bring here";enabled:Den.data.role!=="receiver"||!Den.online;glyph:"\uf124";onActivated:Den.companion("here","")}
-            ControlTile {implicitWidth:(parent.width-24)/4;implicitHeight:34;label:"Sync files";glyph:"\uf021";onActivated:Quickshell.execDetached([Quickshell.env("HOME")+"/.local/bin/sensei-den","sync","scan"])}
+            ControlTile {implicitWidth:(parent.width-24)/4;implicitHeight:34;label:"Sync status";glyph:"\uf021";enabled:!syncWorker.running;onActivated:root.checkSync("report")}
             ControlTile {implicitWidth:(parent.width-24)/4;implicitHeight:34;label:["away","homie"].includes(Den.data.mode)?"Return home":"Away mode";glyph:"\uf0b1";enabled:Den.data.role!=="receiver"&&!Den.working;onActivated:Den.setMode(["away","homie"].includes(Den.data.mode)?"auto":"away")}
+        }
+        Row {
+            width: parent.width
+            spacing: 8
+            visible: syncWorker.running || root.syncReport !== null || root.syncError !== ""
+            Text {
+                width: Math.max(0, parent.width - 104)
+                anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                text: syncWorker.running ? "Checking sync…" : root.syncError || (
+                    "Here · " + root.syncMessage(root.syncReport?.local)
+                    + (root.syncReport?.host === "arete" ? "\nHomie · " + root.syncMessage(root.syncReport?.peer) : ""))
+                font.family: Appearance.font.reading
+                font.pixelSize: Appearance.textSize.secondary
+                color: root.syncError ? Theme.signalRed : Theme.widgetMuted
+            }
+            ControlTile {
+                implicitWidth: 96
+                implicitHeight: 34
+                label: "Scan here"
+                glyph: "\uf021"
+                enabled: !syncWorker.running
+                onActivated: root.checkSync("scan")
+            }
         }
         Text {width:parent.width;visible:!!Den.data.modePeerPending;text:"Mode applied locally · waiting for peer acknowledgement"+(Den.data.modePeerPending?.reason?"\n"+Den.data.modePeerPending.reason:"");wrapMode:Text.Wrap;font.family:Appearance.font.reading;font.pixelSize:Appearance.textSize.secondary;color:Theme.widgetMuted}
         Row {

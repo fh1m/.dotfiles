@@ -358,8 +358,14 @@ def sync_status():
     cfg=read(CONFIG/'sync.json')
     result=[]
     for f in cfg.get('folders',[]):
-        p=Path(f['path']);disk=shutil.disk_usage(p if p.exists() else p.parent)
-        result.append({'label':f['label'],'path':str(p),'exists':p.exists(),'freeGiB':round(disk.free/2**30,1),'floorGiB':f.get('floorGiB',20)})
+        p=Path(f['path'])
+        floor=f.get('floorGiB',20)
+        exists=p.is_dir()
+        try:free=shutil.disk_usage(p).free if exists else None
+        except OSError:free=None
+        result.append({'label':f['label'],'path':str(p),'exists':exists,
+                       'freeGiB':round(free/2**30,1) if free is not None else None,
+                       'floorGiB':floor,'reserveOk':free>=floor*2**30 if free is not None else None})
     api=[]
     sync_service=service('syncthing')
     if result and sync_service=='active':
@@ -368,10 +374,34 @@ def sync_status():
             d=sync_api('GET','db/status?'+urlencode({'folder':f['id']}))
             api.append({'label':f['label'],'state':d.get('state'),'neededFiles':d.get('needFiles'),
                         'neededBytes':d.get('needBytes'),'localFiles':d.get('localFiles'),
-                        'pullErrors':d.get('pullErrors',0)})
+                        'pullErrors':d.get('pullErrors')})
     return {'folders':result,'service':sync_service,'completion':api,'healthScope':'local folders',
-            'healthy':bool(api) and all(row['state']=='idle' and row['pullErrors']==0 and row['neededFiles']==0 for row in api),
+            'healthy':bool(api) and all(row['reserveOk'] is True for row in result)
+                      and all(row['state']=='idle' and row['pullErrors']==0 and row['neededFiles']==0 for row in api),
             'contentPolicy':'Personal files mirrored; Git repositories and application state use separate handoffs.'}
+
+
+def sync_summary(status):
+    def total(field):
+        values=[row.get(field) for row in status['completion']]
+        return sum(values) if values and all(type(value) is int and value>=0 for value in values) else None
+    return {'service':status['service'],'healthy':status['healthy'],
+            'folders':len(status['folders']),'neededFiles':total('neededFiles'),
+            'neededBytes':total('neededBytes'),'pullErrors':total('pullErrors'),
+            'belowReserve':sum(row['reserveOk'] is False for row in status['folders']),
+            'unavailableFolders':sum(row['reserveOk'] is None for row in status['folders'])}
+
+
+def sync_report():
+    report={'host':host(),'local':sync_summary(sync_status())}
+    if report['host']=='arete':
+        try:
+            data=json.loads(remote([str(HOME/'.local/bin/sensei-den'),'sync','status'],
+                                   timeout=20,control_path=PRIVATE/'sync-%C'))
+            report['peer']=sync_summary(data)
+        except (OSError,ValueError,TypeError,AttributeError,KeyError,subprocess.SubprocessError):
+            report['peer']=None
+    return report
 
 
 def sync_api(method,path,body=None):
@@ -968,7 +998,7 @@ def main():
     for n in ['status','doctor','watch']:s.add_parser(n)
     q=s.add_parser('mode');q.add_argument('value',nargs='?',choices=['auto','together','away','homie'])
     q=s.add_parser('companion');q.add_argument('action',nargs='?',default='status',choices=['status','activity','activity-hide','activity-favorite','talk','remember','toggle','show','hide','quiet','suspended','here','follow','size','wave','celebrate','think','sleep','walk','dance','read','sip','stretch','stargaze','juggle','robot','plane','sketch','explore','garden','guitar','say','chatter','motion','tip','more','less','roam','tour','hide-seek','found','pulse','dim','grant','protocol','guest','guests','guest-mode','guest-frequency']);q.add_argument('value',nargs='?')
-    q=s.add_parser('sync');q.add_argument('action',nargs='?',default='status',choices=['status','scan','pause','resume'])
+    q=s.add_parser('sync');q.add_argument('action',nargs='?',default='status',choices=['status','report','scan','pause','resume'])
     q=s.add_parser('backup');q.add_argument('action',nargs='?',default='status',choices=['status','run','check','restore-test','retain','retain-preview','peer-copy'])
     q=s.add_parser('workbench');q.add_argument('action',nargs='?',default='open',choices=['open','start','stop','status'])
     q=s.add_parser('job');q.add_argument('action',choices=['run','list','status','logs','cancel','artifacts','fetch','export-log','brief']);q.add_argument('--host');q.add_argument('--project');q.add_argument('--id');q.add_argument('--input',action='append');q.add_argument('--artifact',action='append');q.add_argument('--file');q.add_argument('--output');q.add_argument('--memory-mib',type=int);q.add_argument('--cpu-percent',type=int);q.add_argument('--log-mib',type=int);q.add_argument('--timeout',type=int)
@@ -985,6 +1015,7 @@ def main():
     if a.command_name=='workbench':return workbench(a.action)
     if a.command_name=='job':return job(a)
     if a.command_name=='sync':
+        if a.action=='report':return sync_report()
         if a.action=='scan':sync_api('POST','db/scan')
         elif a.action in ('pause','resume'):sync_api('POST','system/'+a.action)
         return sync_status()
