@@ -44,7 +44,7 @@ def main():
     paths += [str(HOME/p) for p in private_paths if (HOME/p).exists()]
     exclude=['**/node_modules','**/__pycache__','**/.venv','**/venv','**/.git','**/build','**/install','**/log','**/target','**/.obsidian/workspace*','**/.obsidian/cache','**/.stversions','*.iso','*.AppImage','*.crdownload','*.zip','*.tar','*.tar.gz','*.tgz','*.mkv','*.mp4','*.avi','*.webm','*.bag','*.mcap','*.npy','*.pt','*.pth','*.onnx']
     cfg={'schema':1,'repository':'sftp:homie:/mnt/homie/Datasets/Den-backups/arete','passwordFile':str(akey),
-        'sftpCommand':shlex.join(['ssh','-F',str(PRIVATE/'client.conf'),'homie','-s','sftp']),
+        'sftpCommand':shlex.join(['ssh','-F',str(PRIVATE/'client.conf'),'-S',str(PRIVATE/'backup-%C'),'homie','-s','sftp']),
         'paths':paths,'exclude':exclude,'remoteMinimumFreeGiB':20,'remoteTarget':'/mnt/homie/Datasets/Den-backups/arete',
         'requiredMount':'/mnt/homie/Datasets','scope':'local machines only',
         'peerCopy':{'repository':str(HOME/'Den/Backups/Homie'),'fromRepository':'sftp:homie:/mnt/homie/Datasets/Den-backups/homie',
