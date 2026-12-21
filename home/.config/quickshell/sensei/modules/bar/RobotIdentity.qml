@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import qs.config
 import qs.services
@@ -17,6 +18,11 @@ Item {
         anchors.horizontalCenter:parent.horizontalCenter
         width: 24; height: 24
         source: Qt.resolvedUrl("../../assets/fh1m-autonomy.svg")
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            colorization: 1
+            colorizationColor: Theme.signalRed
+        }
         opacity: badgeHover.containsMouse || ShellState.dropdown === "code" ? 1 : .86
         Behavior on opacity {NumberAnimation {duration:100}}
     }

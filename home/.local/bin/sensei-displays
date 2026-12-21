@@ -86,13 +86,22 @@ def selector(name):
     return json.dumps(name)
 
 
+def brightness_output(name):
+    # Desktop primary outputs still use DDC. Workspace allocation and
+    # screenpad backlight each have their own ownership rules.
+    if not name.startswith(('HDMI-','DP-','DVI-')):
+        return False
+    current=globals().get('_role_monitors')
+    return not (role_for and current and role_for(name,current)=='screenpad')
+
+
 def connected():
     result={}
     for node in DRM.glob('card*-*'):
         try:
             if (node/'status').read_text().strip()!='connected':continue
             name=re.sub(r'^card\d+-','',node.name)
-            if not external(name):continue
+            if not brightness_output(name):continue
             edid=(node/'edid').read_bytes()
             result[name]={'id':hashlib.sha256(edid).hexdigest(),'label':name}
             for start in (54,72,90,108):
@@ -111,7 +120,7 @@ def ddc_devices(text):
         bus=re.search(r'I2C bus:\s+/dev/i2c-(\d+)',line)
         output=re.search(r'DRM connector:\s+card\d+-((?:HDMI|DP|DVI)-[A-Za-z0-9_-]+)',line)
         if bus:record['bus']=int(bus[1])
-        if output and external(output[1]):record['output']=output[1]
+        if output and brightness_output(output[1]):record['output']=output[1]
     return devices
 
 
@@ -179,7 +188,7 @@ def configure(outputs):
 
 
 def sync(layout=True,notify=True):
-    previous=read_state();physical=connected();outputs=monitors()
+    previous=read_state();outputs=monitors()
     if layout:
         configure(outputs)
         STATE.mkdir(parents=True,exist_ok=True,mode=0o700)
@@ -187,6 +196,7 @@ def sync(layout=True,notify=True):
             fcntl.flock(lock,fcntl.LOCK_EX)
             reconcile()
         outputs=monitors()
+    physical=connected()
     old={d['output']:d for d in previous.get('displays',[])}
     session=os.environ.get('HYPRLAND_INSTANCE_SIGNATURE','')
     buses={name:old[name]['bus'] for name,record in physical.items()
@@ -200,7 +210,7 @@ def sync(layout=True,notify=True):
         except (OSError,subprocess.SubprocessError):buses={}
     data={'workspaceSlots':workspace_slots(),'displays':[],'session':os.environ.get('HYPRLAND_INSTANCE_SIGNATURE',''),'outputs':[m['name'] for m in outputs if external(m['name'])]}
     for name,record in physical.items():
-        record=dict(record,output=name,bus=buses.get(name),ready=False,active=name in data['outputs'],barEdge=bar_edge(name))
+        record=dict(record,output=name,bus=buses.get(name),ready=False,active=any(m['name']==name for m in outputs),barEdge=bar_edge(name))
         monitor=next((m for m in outputs if m['name']==name),None)
         if monitor:
             record.update(width=monitor['width'],height=monitor['height'],refresh=monitor.get('refreshRate',60),scale=monitor.get('scale',1),format=monitor.get('currentFormat','Unknown'))
@@ -228,6 +238,7 @@ def set_brightness(output,percent,expected_id=None):
     selector(output)
     if not math.isfinite(percent) or not 0<=percent<=100:raise ValueError('Brightness must be between 0 and 100')
     data=read_state();record=next((d for d in data.get('displays',[]) if d['output']==output),None)
+    monitors()
     actual=connected().get(output)
     if not record or not record.get('ready') or not actual or actual['id']!=record.get('id'):
         data=sync(layout=False,notify=False);record=next((d for d in data['displays'] if d['output']==output),None)

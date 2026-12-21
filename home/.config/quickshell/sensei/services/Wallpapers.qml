@@ -38,14 +38,21 @@ Singleton {
     // default `Wallpaper` takes this, so a surface with no explicit source (the power
     // menu, the EFFECTS tiles) shows the same image as the picker and the lock.
     readonly property url displayed: displays[MachineProfile.primaryOutput]?.file ? Paths.url(displays[MachineProfile.primaryOutput].file) : profileImage
+    function missionImage(path: string): bool {
+        return /(?:^|\/)night-dive-(mangroves|survey|dock|screenpad|surface)\.jpg$/.test(path);
+    }
+
     function displaySource(output: string): url {
         const primary = MachineProfile.primaryOutput;
-        const external = ShellState.isExternalOutput(output) && output !== primary;
-        const path = displays[external ? primary : output]?.file;
-        const selected = path ? Paths.url(path) : profileImage;
+        const own = displays[output];
+        // Previously deployed mission paths on every connector were generated
+        // aliases. An explicit choice from the picker has independent ownership.
+        if (output !== primary && own?.file && (own.independent || !missionImage(own.file)))
+            return Paths.url(own.file);
+
         const scene = String(displayed);
-        if (!/\/night-dive-(mangroves|survey|dock|screenpad|surface)\.jpg$/.test(scene))
-            return selected;
+        if (!missionImage(scene))
+            return displayed;
 
         const folder = scene.slice(0, scene.lastIndexOf("/") + 1);
         if (MachineProfile.desktop)
@@ -53,7 +60,10 @@ Singleton {
         if (MachineProfile.role(output) === "screenpad") return folder + "night-dive-screenpad.jpg";
         return folder + (output === primary ? "night-dive-survey.jpg" : "night-dive-mangroves.jpg");
     }
-    function displayMode(output: string): int { const name=ShellState.isExternalOutput(output)?MachineProfile.primaryOutput:output;return displays[name]?.mode ?? Image.PreserveAspectCrop; }
+
+    function displayMode(output: string): int {
+        return displays[output]?.mode ?? displays[MachineProfile.primaryOutput]?.mode ?? Image.PreserveAspectCrop;
+    }
     // Arrow-key changes and rotations share one serialized palette writer.
     property bool palettePending: false
     function updatePalette(): void {
@@ -75,7 +85,41 @@ Singleton {
     onLoadedChanged: updatePalette()
     onDisplayedChanged: updatePalette()
     Connections { target:MachineProfile; function onFactsChanged(){root.updatePalette()} }
-    function setDisplay(output: string, path: string, mode: int): void { const next=Object.assign({},displays); next[output]={file:path,mode:mode};displays=next;write(); }
+    function setDisplay(output: string, path: string, mode: int): void {
+        const next = Object.assign({}, displays);
+        next[output] = {file:path, mode:mode, independent: !!path};
+        displays = next;
+        write();
+    }
+
+    function setMode(output: string, mode: int): void {
+        const next = Object.assign({}, displays);
+        next[output] = Object.assign({file: ""}, next[output], {mode: mode});
+        displays = next;
+        write();
+    }
+
+    function followTheme(output: string): void {
+        setDisplay(output, "", displayMode(output));
+        if (output === MachineProfile.primaryOutput) setDynamic(true);
+    }
+
+    function nextWallpaper(): string {
+        const primary = MachineProfile.primaryOutput;
+        if (dynamic && !displays[primary]?.file && tickedOf(poolFor(cyclingProfile)).length > 1) {
+            advance(cyclingProfile);
+        } else {
+            const choices = library.map(entry => absolute(entry.file)).filter(path =>
+                path && (!missionImage(path) || path.endsWith("/night-dive-mangroves.jpg")));
+            if (!choices.length) return "Wallpaper library is empty";
+            const current = displays[primary]?.file || displayedPath;
+            const at = choices.findIndex(path => path === current ||
+                (missionImage(path) && missionImage(current)));
+            if (choices.length === 1 && at === 0) return "Only one wallpaper is available";
+            setDisplay(primary, choices[(at + 1) % choices.length], displayMode(primary));
+        }
+        return decodeURIComponent(String(displaySource(primary)).replace(/^file:\/\//, ""));
+    }
 
     // name -> { mode, every, fade, items: [{ file, on, star }] }
     property var pools: ({})
@@ -223,6 +267,8 @@ Singleton {
     readonly property int fadeDuration: Math.max(120, Math.round((root.poolFor(Theme.profile).fade ?? Appearance.duration.wallpaper / 1000) * 1000))
 
     function setDynamic(on: bool): void {
+        if (on && displays[MachineProfile.primaryOutput]?.file)
+            setDisplay(MachineProfile.primaryOutput, "", displayMode(MachineProfile.primaryOutput));
         if (on === dynamic)
             return;
         // Going off locks in whatever is on screen at this moment; going on

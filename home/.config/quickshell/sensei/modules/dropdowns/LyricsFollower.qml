@@ -105,7 +105,7 @@ Column {
        height:words.height
        clip:true
        visible:line.current&&!!line.lyric&&(!root.focusWindow||words.lineCount===1)
-       Behavior on width {enabled:root.visible&&SpotifyDesk.playing&&!Theme.reducedMotion;NumberAnimation {duration:120;easing.type:Easing.Linear}}
+       Behavior on width {enabled:root.visible&&SpotifyDesk.playing&&!Theme.reducedMotion;NumberAnimation {duration:75;easing.type:Easing.Linear}}
        Text {x:-parent.offset;width:words.width;text:words.text;textFormat:Text.PlainText;horizontalAlignment:words.horizontalAlignment;wrapMode:words.wrapMode;maximumLineCount:words.maximumLineCount;elide:words.elide;font:words.font;color:Theme.paper;renderType:Text.QtRendering}
      }
      MouseArea {anchors.fill:parent;enabled:!!line.lyric;cursorShape:Qt.PointingHandCursor;onClicked:{root.follow=true;SpotifyDesk.action('seek-to',[String(Math.max(0,line.start-SpotifyDesk.lyricOffset))]);}}

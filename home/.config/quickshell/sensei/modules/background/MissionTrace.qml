@@ -55,7 +55,7 @@ Item {
 
             for (let x = -9; x <= 9; ++x) {
                 const px = root.mapX(x);
-                line(px, root.mapY(.1), px, root.mapY(5.2), x % 3 === 0 ? "#233849" : "#142632",1);
+                line(px, root.mapY(.1), px, root.mapY(5.2), x % 3 === 0 ? "#2a4251" : "#182b38",1);
             }
             for (let y = 0; y <= 5; ++y)
                 line(root.mapX(-9),root.mapY(y+.1),root.mapX(9),root.mapY(y+.1),"#1a2d3b",1);
@@ -79,8 +79,8 @@ Item {
                 const ink = root.portable ? root.inks[1] : root.inks[i];
                 if (last < 1) continue;
                 g.strokeStyle = ink;
-                g.globalAlpha = .45;
-                g.lineWidth = 1.65;
+                g.globalAlpha = .62;
+                g.lineWidth = 2.05;
                 g.beginPath();
                 for (let j=0; j<=last; ++j) {
                     const p = points[j];
@@ -125,7 +125,7 @@ Item {
             x: root.mapX(point[7] ?? 0) - width/2
             y: root.mapY(point[8] ?? 0) - height/2
             width: Math.max(2, 5-index*.65); height: width; radius: width/2
-            color: root.signal; opacity: .55-index*.075
+            color: root.signal; opacity: .65-index*.090
         }
     }
 
@@ -166,8 +166,10 @@ Item {
         visible: root.pose.length > 9
         x: root.depthLeft + root.depthWidth*root.run.cycle - width/2
         y: root.depthY(root.pose[9] ?? 0) - height/2
-        width: 8; height: 8; radius: 4
+        width: 10; height: 10; radius: 5
         color: root.signal
+        border.width: 1
+        border.color: "#f0fffa"
     }
 
     Row {

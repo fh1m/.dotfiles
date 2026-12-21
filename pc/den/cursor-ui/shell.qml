@@ -16,6 +16,22 @@ ShellRoot {
     property bool focusDimming:false
     property bool focusMarker:true
     property bool reducedMotion:false
+    property color cueAccent: "#71bfe4"
+    property color cuePaper: "#f0f5fa"
+    FileView {
+        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config")
+            + "/sensei/wallpaper-palette.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const palette = JSON.parse(text());
+                if (/^#[0-9a-f]{6}$/i.test(palette.primary)) root.cueAccent = palette.primary;
+                if (/^#[0-9a-f]{6}$/i.test(palette.text)) root.cuePaper = palette.text;
+            } catch (error) {}
+        }
+    }
     FileView {path:Quickshell.env("HOME")+"/.config/sensei-den/companion.json";watchChanges:true;printErrors:false;onFileChanged:reload();onLoaded:{try{const p=JSON.parse(text());root.focusDimming=false;root.focusMarker=p.focusMarker!==false;root.reducedMotion=p.reducedMotion===true;}catch(e){}}}
     property string output: ""
     property string focusedOutput: ""
@@ -72,11 +88,11 @@ ShellRoot {
                     property real diameter: 30 + root.phase*140 + index*22
                     x: root.px-diameter/2; y: root.py-diameter/2
                     width: diameter; height: diameter; radius: diameter/2
-                    color: "transparent"; border.width: index===0?3:2; border.color: "#f91b84"
+                    color: "transparent"; border.width: index===0?3:2; border.color: root.cueAccent
                     opacity: (1-root.phase)*(1-index*.2)
                 }
             }
-            Rectangle { x:root.px-3; y:root.py-3; width:6; height:6; radius:3; color:"#fff0f8"; opacity:1-root.phase }
+            Rectangle { x:root.px-3; y:root.py-3; width:6; height:6; radius:3; color:root.cuePaper; opacity:1-root.phase }
         }
     }
     // Localised switch acknowledgement. Never tint the screen or keep a label.
@@ -108,7 +124,7 @@ ShellRoot {
             WlrLayershell.namespace:"den-focus-marker"
             WlrLayershell.keyboardFocus:WlrKeyboardFocus.None
             mask:Region {}
-            Rectangle {anchors.horizontalCenter:parent.horizontalCenter;width:180;height:4;radius:2;color:"#e6d7bb";opacity:root.markerOpacity}
+            Rectangle {anchors.horizontalCenter:parent.horizontalCenter;width:180;height:4;radius:2;color:root.cueAccent;opacity:root.markerOpacity}
         }
     }
 }

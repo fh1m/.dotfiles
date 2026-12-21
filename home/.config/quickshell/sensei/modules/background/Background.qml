@@ -55,7 +55,7 @@ Variants {
         }
 
         Repeater {model:wallpaperWindow.story&&!StoryWallpapers.panorama&&!StoryWallpapers.reduced?3:0
-            Rectangle {required property int index;width:2;height:2;x:parent.width*(.24+index*.27);y:parent.height*(.16+index*.08);color:"#f23d70";opacity:.15
+            Rectangle {required property int index;width:2;height:2;x:parent.width*(.24+index*.27);y:parent.height*(.16+index*.08);color:Theme.signalRed;opacity:.15
                 SequentialAnimation on opacity {loops:Animation.Infinite;running:visible
                     NumberAnimation {to:.4;duration:1800+index*450}
                     NumberAnimation {to:.08;duration:2400+index*450}

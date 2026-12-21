@@ -31,7 +31,20 @@ Singleton {
  readonly property string artSource:playback.track?.art||player?.trackArtUrl||""
  property double statusAt:Date.now()
  property double positionClock:Date.now()
- readonly property real positionMs:YouTubeDesk.ownsAudio?YouTubeDesk.position:Math.max(0,Math.min(playback.track?.duration||Infinity,(playback.progress||0)+(playing?Math.max(0,positionClock-statusAt):0)))
+ readonly property bool playerClockReady: !!player && player.positionSupported
+     && !playback.localReleased && !playback.loading && title !== "Spotify"
+     && player.trackTitle === title
+     && (!playback.track?.duration || !player.length
+         || Math.abs(player.length * 1000 - playback.track.duration) < 2500)
+ readonly property real positionMs: {
+     if (YouTubeDesk.ownsAudio) return YouTubeDesk.position;
+     const now = positionClock;
+     const native = playerClockReady ? player.position * 1000 : NaN;
+     const elapsed = actualPlaying && !playback.loading ? Math.max(0, now - statusAt) : 0;
+     const position = Number.isFinite(native) && native >= 0
+         ? native : (Number(playback.progress) || 0) + elapsed;
+     return Math.max(0, Math.min(playback.track?.duration || Infinity, position));
+ }
  property string albumArt:"";property bool artExpanded:false;property string activeArtSource:""
  property var spotifyState:({ready:false,track:{},volume:70,shuffle:false,repeat:"off"})
  readonly property var playback:YouTubeDesk.ownsAudio?YouTubeDesk.snapshot:spotifyState
@@ -168,15 +181,15 @@ Singleton {
  readonly property string lyricsKey:JSON.stringify([playback.track?.uri||'',title,artist,album])
  readonly property real lyricPosition:positionMs
  property int lyricOffset:0
- readonly property int lyricIndex:{let index=-1;const position=lyricPosition+lyricOffset;for(let i=0;i<(lyricsData.lines||[]).length;i++){if(lyricsData.lines[i].time>position)break;index=i;}return index;}
+ readonly property int lyricIndex:{if(!lyricsData.synced || trackLoading)return -1;let index=-1;const position=lyricPosition+lyricOffset;for(let i=0;i<(lyricsData.lines||[]).length;i++){if(lyricsData.lines[i].time>position)break;index=i;}return index;}
  function lyricTrack(){return {title:title,artist:artist,album:album,duration:playback.track?.duration||player?.length*1000||0};}
  function adjustLyrics(delta){lyricOffset=Math.max(-60000,Math.min(60000,lyricOffset+delta));action('lyric-offset',[JSON.stringify(lyricTrack()),String(lyricOffset)]);}
  function loadLyrics(refresh){if(!wantsLyrics||lyricsFetch.running||title==='Spotify')return;activeLyricsKey=lyricsKey;lyricsLoading=true;lyricsError='';lyricsFetch.command=['@HOME@/.local/bin/sensei-spotify','synced-lyrics',JSON.stringify(lyricTrack())].concat(refresh?['refresh']:[]);lyricsFetch.running=true;}
- onLyricsOpenChanged:if(lyricsOpen){lyricsData={lines:[],plain:'',synced:false};lyricsDelay.restart();}
+ onLyricsOpenChanged:if(lyricsOpen&&!hasLyrics)lyricsDelay.restart()
  onLyricsKeyChanged:{videoData={rows:[]};videosOpen=false;lyricsData={lines:[],plain:'',synced:false};lyricOffset=0;publishLyric();if(wantsLyrics)lyricsDelay.restart();}
  Timer {id:lyricsDelay;interval:250;onTriggered:root.loadLyrics()}
  Process {id:lyricsFetch;stdout:StdioCollector {onStreamFinished:{if(root.activeLyricsKey!==root.lyricsKey)return;try{const d=JSON.parse(text);root.lyricsError=d.error||'';if(!d.error){root.lyricsData=d;root.lyricOffset=d.offset||0;}}catch(e){root.lyricsError='Sensei, lyrics could not be loaded.';}}}onExited:{root.lyricsLoading=false;if(root.wantsLyrics&&root.activeLyricsKey!==root.lyricsKey)lyricsDelay.restart();}}
- Timer {interval:root.lyricsVisible?120:1000;repeat:true;running:root.lyricsData.synced&&root.playing&&(root.lyricsVisible||root.wantsLyrics);triggeredOnStart:true;onTriggered:root.positionClock=Date.now()}
+ Timer {interval:root.lyricsVisible?75:1000;repeat:true;running:root.lyricsData.synced&&root.actualPlaying&&(root.lyricsVisible||root.wantsLyrics);triggeredOnStart:true;onTriggered:root.positionClock=Date.now()}
  function artworkUrl(value){const url=String(value||'');if(/^spotify:image:[a-f0-9]{40}$/i.test(url))return 'https://i.scdn.co/image/'+url.slice(14);return /^(https:\/\/|file:\/\/)/.test(url)?url:'';}
  function fmt(ms){let s=Math.floor(Math.max(0,ms)/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,'0');}
  function dispatch(name,args){if(name==='status'){if(!statusProc.running)statusProc.running=true;return;}if(name==='queue'){requestQueue();return;}let job=[name].concat(args||[]);if(fetch.running){let key=JSON.stringify(job);let q=requests.filter(j=>JSON.stringify(j)!==key);q.push(job);requests=q.slice(-8);return;}op=name;opArgs=args||[];activeQuery=name==='search'?String((args||[])[0]||''):query;loading=true;fetch.command=["@HOME@/.local/bin/sensei-spotify"].concat(job);fetch.running=true;}
@@ -207,7 +220,7 @@ Singleton {
  onQueryChanged:if(page===4){if(query.trim().length<3){searchDelay.stop();searchResults={tracks:[],albums:[],artists:[],playlists:[]};}else searchDelay.restart();}
  function loadArt(){if(YouTubeDesk.ownsAudio){albumArt=artSource;return;}if(!artSource||art.running)return;activeArtSource=artSource;art.command=["@HOME@/.local/bin/sensei-spotify-transport","art",artSource];art.running=true;}
  onArtSourceChanged:{if(artSource)loadArt();}
- Connections {target:root.player;ignoreUnknownSignals:true;function onVolumeChanged(){root.dispatch("status");}function onTrackTitleChanged(){root.dispatch('status');}function onIsPlayingChanged(){if(root.pendingPlaying===(root.actualPlaying?1:0))root.pendingPlaying=-1;root.dispatch('status');}}
+ Connections {target:root.player;ignoreUnknownSignals:true;function onVolumeChanged(){root.dispatch("status");}function onPositionChanged(){root.positionClock=Date.now();}function onTrackTitleChanged(){root.dispatch('status');}function onIsPlayingChanged(){if(root.pendingPlaying===(root.actualPlaying?1:0))root.pendingPlaying=-1;root.dispatch('status');}}
  Connections {target:ShellState;function onDropdownChanged(){if(ShellState.dropdown==='spotify'){root.dispatch('status');if(!root.contextItem.id)root.refresh(false);else if(!root.contextRows.length)root.dispatch('context',[root.contextItem.kind,root.contextItem.id]);if(root.lyricsOpen)lyricsDelay.restart();}else if(!root.fullscreen){root.videosOpen=false;if(root.videoMode==='inline')root.videoSource='';}}}
  Timer {id:queueRefresh;interval:180;onTriggered:{interval=180;root.requestQueue();}}
  Process {id:queueProc;command:["@HOME@/.local/bin/sensei-spotify","queue"]
@@ -236,7 +249,13 @@ Singleton {
  Timer {interval:5000;repeat:true;running:root.musicVisible&&root.playback.localReleased===true;onTriggered:root.dispatch('status')}
  Timer {interval:15000;repeat:true;running:root.musicVisible&&(root.fullscreen||root.page===0||root.page===1)&&root.playing;onTriggered:{root.dispatch('queue');if(root.fullscreen)root.dispatch('devices');}}
  Timer {interval:5000;repeat:true;running:root.musicVisible&&root.cataloguePending;onTriggered:{if(++root.catalogueAttempts>20){root.cataloguePending=false;root.warning='Track names are taking longer than expected. Saved rows remain available; refresh when ready.';return;}if(root.contextItem.id)root.dispatch('context',[root.contextItem.kind,root.contextItem.id]);else if(root.page===0)root.dispatch('home');else if(root.page===3)root.dispatch('library',[root.libraryKind]);}}
- Timer {interval:15000;repeat:true;running:root.musicVisible&&root.playback.backend==='headless';onTriggered:root.dispatch('status')}
+ Timer {
+     interval: root.lyricsVisible && root.actualPlaying && !root.playerClockReady ? 2500 : 15000
+     repeat: true
+     running: root.musicVisible && (root.playback.backend === "headless" ||
+         (root.lyricsVisible && root.actualPlaying && !root.playerClockReady))
+     onTriggered: root.dispatch("status")
+ }
  Timer {interval:3000;repeat:true;running:root.authorizationPending;onTriggered:root.dispatch('account')}
  Timer {interval:60000;repeat:true;running:!root.player;triggeredOnStart:true;onTriggered:root.dispatch('account')}
 }

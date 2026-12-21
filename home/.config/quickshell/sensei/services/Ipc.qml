@@ -81,7 +81,7 @@ Scope {
         function browse(kind: string, id: string): void { SpotifyDesk.browse({kind:kind,id:id});ShellState.openDropdown("spotify"); }
         function open(): void { ShellState.openDropdown("spotify"); }
         function page(index: string): string { SpotifyDesk.page=Math.max(0,Math.min(8,Number(index)||0));ShellState.openDropdown("spotify");return String(SpotifyDesk.page); }
-        function state(): string { return JSON.stringify({source:SpotifyDesk.playback.backend,position:SpotifyDesk.positionMs,videoPosition:SpotifyDesk.videoPlayer.position,videoMediaStatus:SpotifyDesk.videoPlayer.mediaStatus,videoSeekable:SpotifyDesk.videoPlayer.seekable,videoLinked:SpotifyDesk.videoAudioLinked,nativeVideo:YouTubeDesk.nativeVideo,captionLines:YouTubeDesk.transcript.length,youtubeQueue:YouTubeDesk.queue.length,youtubeError:YouTubeDesk.error,fullscreen:SpotifyDesk.fullscreen,fullscreenOutput:SpotifyDesk.fullscreenOutput,playing:SpotifyDesk.playing,trackLoading:SpotifyDesk.trackLoading,title:SpotifyDesk.title,artist:SpotifyDesk.artist,art:SpotifyDesk.albumArt,page:SpotifyDesk.page,loading:SpotifyDesk.loading,error:SpotifyDesk.error||SpotifyDesk.statusError,contextId:SpotifyDesk.contextItem.id||"",contextRows:SpotifyDesk.contextRows.length,queue:SpotifyDesk.queueRows.length,playlists:SpotifyDesk.playlistRows.length,library:SpotifyDesk.libraryRows.length,rows:SpotifyDesk.visibleRows.length,total:SpotifyDesk.totalRows,query:SpotifyDesk.query,artExpanded:SpotifyDesk.artExpanded,volume:SpotifyDesk.volume,pendingVolume:SpotifyDesk.pendingVolume,lyricsOpen:SpotifyDesk.lyricsOpen,lyricsLoading:SpotifyDesk.lyricsLoading,lyricsSynced:!!SpotifyDesk.lyricsData.synced,lyricLines:(SpotifyDesk.lyricsData.lines||[]).length,lyricIndex:SpotifyDesk.lyricIndex,lyricPosition:SpotifyDesk.lyricPosition,lyricsError:SpotifyDesk.lyricsError,lyricProvider:SpotifyDesk.lyricsData.provider||"",lyricOffset:SpotifyDesk.lyricOffset,videosOpen:SpotifyDesk.videosOpen,videoSourceActive:SpotifyDesk.videoSource!=="",videoPreviewError:SpotifyDesk.videoPreviewError,videoCandidates:(SpotifyDesk.videoData.rows||[]).length,videosLoading:SpotifyDesk.videosLoading,spectrumLive:Cava.live,spectrumBands:Cava.levels.length,player:SpotifyDesk.player?.dbusName||""}); }
+        function state(): string { return JSON.stringify({source:SpotifyDesk.playback.backend,position:SpotifyDesk.positionMs,lyricClock:SpotifyDesk.playerClockReady?"mpris":"status",videoPosition:SpotifyDesk.videoPlayer.position,videoMediaStatus:SpotifyDesk.videoPlayer.mediaStatus,videoSeekable:SpotifyDesk.videoPlayer.seekable,videoLinked:SpotifyDesk.videoAudioLinked,nativeVideo:YouTubeDesk.nativeVideo,captionLines:YouTubeDesk.transcript.length,youtubeQueue:YouTubeDesk.queue.length,youtubeError:YouTubeDesk.error,fullscreen:SpotifyDesk.fullscreen,fullscreenOutput:SpotifyDesk.fullscreenOutput,playing:SpotifyDesk.playing,trackLoading:SpotifyDesk.trackLoading,title:SpotifyDesk.title,artist:SpotifyDesk.artist,art:SpotifyDesk.albumArt,page:SpotifyDesk.page,loading:SpotifyDesk.loading,error:SpotifyDesk.error||SpotifyDesk.statusError,contextId:SpotifyDesk.contextItem.id||"",contextRows:SpotifyDesk.contextRows.length,queue:SpotifyDesk.queueRows.length,playlists:SpotifyDesk.playlistRows.length,library:SpotifyDesk.libraryRows.length,rows:SpotifyDesk.visibleRows.length,total:SpotifyDesk.totalRows,query:SpotifyDesk.query,artExpanded:SpotifyDesk.artExpanded,volume:SpotifyDesk.volume,pendingVolume:SpotifyDesk.pendingVolume,lyricsOpen:SpotifyDesk.lyricsOpen,lyricsLoading:SpotifyDesk.lyricsLoading,lyricsSynced:!!SpotifyDesk.lyricsData.synced,lyricLines:(SpotifyDesk.lyricsData.lines||[]).length,lyricIndex:SpotifyDesk.lyricIndex,lyricPosition:SpotifyDesk.lyricPosition,lyricsError:SpotifyDesk.lyricsError,lyricProvider:SpotifyDesk.lyricsData.provider||"",lyricOffset:SpotifyDesk.lyricOffset,videosOpen:SpotifyDesk.videosOpen,videoSourceActive:SpotifyDesk.videoSource!=="",videoPreviewError:SpotifyDesk.videoPreviewError,videoCandidates:(SpotifyDesk.videoData.rows||[]).length,videosLoading:SpotifyDesk.videosLoading,spectrumLive:Cava.live,spectrumBands:Cava.levels.length,player:SpotifyDesk.player?.dbusName||""}); }
         function action(name: string): void { SpotifyDesk.action(name); }
         function volume(value: int): void { SpotifyDesk.action("volume", [String(value)]); }
         function youtube(query:string):void {SpotifyDesk.page=7;ShellState.openDropdown('spotify');}
@@ -569,7 +569,6 @@ Scope {
         function choose(output: string): void { WallpaperChooser.open(output); }
         function display(output: string, path: string, mode: string): string {
             if(!Quickshell.screens.some(screen=>screen.name===output))return "Unknown display";
-            if(output!==MachineProfile.primaryOutput&&MachineProfile.role(output)!=="screenpad")return "External displays follow the primary wallpaper; choose "+MachineProfile.primaryOutput;
             Wallpapers.setDisplay(output,path,Math.max(0,Math.min(6,parseInt(mode)||0)));
             return output;
         }
@@ -587,13 +586,16 @@ Scope {
         // The next wallpaper in the active profile's rotation, now rather than
         // when the timer comes round.
         function next(): string {
-            Wallpapers.advance(Theme.activeProfile);
-            return Wallpapers.displayedPath;
+            return Wallpapers.nextWallpaper();
         }
 
         // The file the main display shows: its own choice, else the profile's.
         function current(): string {
-            return Wallpapers.displays[MachineProfile.primaryOutput]?.file || Wallpapers.displayedPath;
+            return effective(MachineProfile.primaryOutput);
+        }
+
+        function effective(output: string): string {
+            return decodeURIComponent(String(Wallpapers.displaySource(output)).replace(/^file:\/\//, ""));
         }
 
         function folder(path: string): string {
