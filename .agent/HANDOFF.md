@@ -415,3 +415,26 @@ then the native analyzer reported per-file parse timeouts. Retain the last
 published index until a candidate passes. The protected SDK archive passed
 its SHA-256 and Zstandard integrity checks. The live source is still missing
 and is enrolled by inode, so the archive was preserved without re-enrollment.
+
+## Den performance audit — 2026-12-21
+
+The first slow Arete sample had about 1 GiB available, 19 GiB logical swap
+use, and roughly 7.5 GiB physical zram occupancy. The active robotics test,
+Prodex, browser processes, live tmux history and graph indexing all contributed
+different kinds of pressure. Homie was mostly idle with about 12 GiB available.
+Use `sensei-status pressure` for on-demand PSI, available memory, swap use and
+the actual compressed resident cost. Unknown readings stay unreported.
+
+A native isolated tmux fixture fed the same 36,000 lines to both settings.
+History allocation fell from 32.3 to 10.8 MiB. Arete's installed tmux 3.8a also
+enforced the live 12,000-line limit on an existing large pane, contrary to the
+documented behavior we expected. Its retained history went from 622.6 MB to
+80.0 MB without stopping its process. Do not lower a live limit further or
+clear history without first preserving the remaining scrollback as needed.
+`Alt+W` now uses the existing host-specific Chrome launcher.
+
+Scheduled Mongla indexing now shares the desktop slice with idle CPU weight
+and lower process priority. A retry finished the analyzer but correctly
+refused to publish after the source changed. Keep the last consistent index,
+and use the existing timer for later attempts. The backup's missing live SDK
+and the long-running latency acceptance remain open.

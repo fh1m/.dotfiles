@@ -132,3 +132,22 @@ def test_discovery_advertised_unpaired_device_is_not_a_working_link():
     with patch.object(status.subprocess,'run',side_effect=[kde_peers('peer'),kde_properties(paired=False),result()]):
         value=status.discovery()
     assert value['state']=='no_paired_devices' and value['paired']==value['reachablePaired']==0
+
+
+def test_pressure_reports_actual_stalls_and_compressed_swap_cost(tmp_path):
+    proc = tmp_path / 'proc'
+    psi = proc / 'pressure'
+    psi.mkdir(parents=True)
+    (proc / 'meminfo').write_text(
+        'MemAvailable: 1024 kB\nMemTotal: 8192 kB\nSwapTotal: 1000 kB\nSwapFree: 200 kB\n'
+    )
+    (psi / 'memory').write_text('some avg10=2.10 avg60=4.2\nfull avg10=1.10 avg60=2.4\n')
+    device = tmp_path / 'sys_block' / 'zram0'
+    device.mkdir(parents=True)
+    (device / 'mm_stat').write_text('1000 350 400 0 0 0\n')
+    sample = status.pressure(proc, device.parent)
+    assert sample['availableBytes'] == 1024 * 1024
+    assert sample['swapUsedBytes'] == 800 * 1024
+    assert sample['stallPercent10s'] == {'cpu': {}, 'memory': {'some': 2.10, 'full': 1.10}, 'io': {}}
+    assert sample['zram'] == [{'device': 'zram0', 'dataBytes': 1000, 'compressedBytes': 350, 'residentBytes': 400}]
+    assert status.pressure(tmp_path / 'missing', tmp_path / 'missing')['swapUsedBytes'] is None

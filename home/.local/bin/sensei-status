@@ -115,7 +115,54 @@ def discovery():
             'devices':devices,'resolverTimeouts1h':timeouts,'timeoutCountLimited':timeouts is not None and timeouts>=500,
             'guidance':guidance}
 
+def pressure(proc=Path('/proc'), sys_block=Path('/sys/block')):
+    """Measure host stalls and the physical memory occupied by compressed swap."""
+    def read(path):
+        try:
+            return path.read_text()
+        except OSError:
+            return ''
+
+    meminfo = {
+        key: int(value) * 1024
+        for key, value in re.findall(
+            r'^(MemAvailable|MemTotal|SwapTotal|SwapFree):[ \t]+(\d+) kB$',
+            read(proc / 'meminfo'), re.MULTILINE,
+        )
+    }
+    swap_used = None
+    if 'SwapTotal' in meminfo and 'SwapFree' in meminfo:
+        swap_used = meminfo['SwapTotal'] - meminfo['SwapFree']
+
+    stalls = {}
+    for resource in ('cpu', 'memory', 'io'):
+        stalls[resource] = {
+            state: float(value)
+            for state, value in re.findall(
+                r'^(some|full) avg10=(\d+\.\d+) ',
+                read(proc / 'pressure' / resource), re.MULTILINE,
+            )
+        }
+
+    devices = []
+    for device in sorted(sys_block.glob('zram[0-9]*')):
+        stats = read(device / 'mm_stat').split()
+        if len(stats) >= 3 and all(value.isdecimal() for value in stats[:3]):
+            data, compressed, resident = map(int, stats[:3])
+            devices.append({
+                'device': device.name, 'dataBytes': data,
+                'compressedBytes': compressed, 'residentBytes': resident,
+            })
+    return {
+        'availableBytes': meminfo.get('MemAvailable'),
+        'totalBytes': meminfo.get('MemTotal'),
+        'swapUsedBytes': swap_used,
+        'stallPercent10s': stalls,
+        'zram': devices,
+    }
+
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('query',choices=['failed','updates','route','firewall','storage','discovery']);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('query',choices=['failed','updates','route','firewall','storage','discovery','pressure']);a=p.parse_args()
     print(json.dumps(globals()[a.query]()))
 if __name__=='__main__':main()

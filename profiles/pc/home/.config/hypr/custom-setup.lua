@@ -79,7 +79,7 @@ hl.env("ELECTRON_OZONE_PLATFORM_HINT", "wayland")
 
 hl.bind(mod .. " + RETURN", hl.dsp.exec_cmd(terminal))
 hl.bind("ALT + RETURN", hl.dsp.exec_cmd("@HOME@/.local/bin/sensei-terminal"))
-hl.bind("ALT + W", hl.dsp.exec_cmd("google-chrome-stable"))
+hl.bind("ALT + W", hl.dsp.exec_cmd("@HOME@/.local/bin/sensei-chrome launch"))
 hl.bind("ALT + F", hl.dsp.exec_cmd("nautilus"))
 hl.bind(mod .. " + W", hl.dsp.exec_cmd("qs -c sensei ipc call picker toggle"))
 hl.bind(mod .. " + A", hl.dsp.exec_cmd("qs -c sensei ipc call switcher overview"))
