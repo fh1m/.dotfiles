@@ -525,3 +525,26 @@ PIDs. Arete main PSS ranged from 117 to 192 MiB and Homie's from 481 to
 about 46 MiB PSS in a point sample. Its current THP policy is `always`
 and Arete's is `madvise`. These samples show a configuration difference
 and do not attribute allocator ownership or prove long-session stability.
+
+At 64 minutes the observed main, cursor and compositor PIDs were unchanged
+on both desktops. Main Quickshell's median CPU was 6.96% of one core on Arete
+and 3.43% on Homie. Its sampled PSS ranges remained 117–192 and 481–535 MiB,
+respectively. Arete's main process still had about 323 MiB in swap. The
+24-hour survival and long-session latency gates remain open.
+
+Homie's remaining four Work errors were tombstones for a deleted SDK
+directory whose ignored rootfs and 7,262,060,608-byte image were preserved
+by Syncthing. After checking the exact tree, open handles and mount layout,
+the retained tree was moved atomically outside the sync root on Homie.
+Its recovery manifest is private under `den-sdk-recovery.*`; its directory,
+rootfs and image inodes were unchanged. A fresh native Work fixture then
+verified Arete → Homie, Homie → Arete and deletion on both machines. The
+other folders' backlog still needs the catch-up receipt. Keep the
+protected Arete SDK enrollment unchanged until its intended source is known.
+
+Den → Sync status checks both desktops from Arete on demand and preserves
+an explicit local scan. Connected does not imply converged or above
+reserve. The native offscreen QML fixture passed backlog, reserve and
+scan-to-status refresh checks. Install this QML normally without restarting
+the active shells during the observation. The backup changes at
+`12a7591` passed 779 tests and 65 subtests on Homie, with 61 skips.
