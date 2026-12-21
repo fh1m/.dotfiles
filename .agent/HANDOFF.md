@@ -385,3 +385,13 @@ is absent. Keep existing backup history and the reader's safety checks. Recover
 the original path or verify the relocated SDK before changing enrollment.
 The installed Qt/Mesa compatibility guard rejected a stale Mesa build after
 the library upgrade. It did not load the rejected build.
+
+Homie initially failed both native visible-frame recovery probes with the
+installed stock Qt because its private Qt manifest had drifted. Arete's
+reviewed Qt 6.12.1 build matched all five Homie system-library hashes. The
+transferred build passed both render-loop probes on Homie before restart.
+Homie's previous prefix is `~/.local/opt/sensei-qt-wayland.before-den-polish-1797837768`.
+Arete also passed both visible-frame probes. The Mesa allocator fixture is
+pinned to 26.2.4 and skipped on the installed newer driver, so these results
+cover visible-frame recovery only. Arete's Mongla repo-map timer reports
+snapshot storage pressure and preserves old snapshots.
