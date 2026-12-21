@@ -162,7 +162,34 @@ def pressure(proc=Path('/proc'), sys_block=Path('/sys/block')):
     }
 
 
+def index_ready(snapshot=None):
+    snapshot = pressure() if snapshot is None else snapshot
+    available = snapshot.get('availableBytes')
+    full_stall = snapshot.get('stallPercent10s', {}).get('memory', {}).get('full')
+    # The native graph worker peaked at 1.2 GiB on this Den. Hold a margin
+    # for foreground windows and avoid starting on a host already stalling.
+    if available is None or full_stall is None:
+        reason = 'pressure-unavailable'
+    elif available < 2 * 1024**3:
+        reason = 'insufficient-memory-headroom'
+    elif full_stall >= 1:
+        reason = 'foreground-memory-stalls'
+    else:
+        reason = 'ready'
+    return {'ready': reason == 'ready', 'reason': reason,
+            'availableBytes': available, 'memoryFullStallPercent10s': full_stall}
+
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('query',choices=['failed','updates','route','firewall','storage','discovery','pressure']);a=p.parse_args()
-    print(json.dumps(globals()[a.query]()))
-if __name__=='__main__':main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('query', choices=[
+        'failed', 'updates', 'route', 'firewall', 'storage', 'discovery', 'pressure', 'index-ready',
+    ])
+    query = parser.parse_args().query
+    result = globals()[query.replace('-', '_')]()
+    print(json.dumps(result))
+    return 1 if query == 'index-ready' and not result['ready'] else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

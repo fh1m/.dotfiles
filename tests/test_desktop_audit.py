@@ -151,3 +151,12 @@ def test_pressure_reports_actual_stalls_and_compressed_swap_cost(tmp_path):
     assert sample['stallPercent10s'] == {'cpu': {}, 'memory': {'some': 2.10, 'full': 1.10}, 'io': {}}
     assert sample['zram'] == [{'device': 'zram0', 'dataBytes': 1000, 'compressedBytes': 350, 'residentBytes': 400}]
     assert status.pressure(tmp_path / 'missing', tmp_path / 'missing')['swapUsedBytes'] is None
+
+
+def test_indexing_waits_for_memory_headroom_and_stall_recovery():
+    enough = {'availableBytes': 3 * 1024**3, 'stallPercent10s': {'memory': {'full': 0.4}}}
+    assert status.index_ready(enough)['ready']
+    assert status.index_ready(dict(enough, availableBytes=1024**3))['reason'] == 'insufficient-memory-headroom'
+    stalled = dict(enough, stallPercent10s={'memory': {'full': 1.2}})
+    assert status.index_ready(stalled)['reason'] == 'foreground-memory-stalls'
+    assert status.index_ready({})['reason'] == 'pressure-unavailable'
