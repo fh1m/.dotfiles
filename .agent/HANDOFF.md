@@ -438,3 +438,20 @@ and lower process priority. A retry finished the analyzer but correctly
 refused to publish after the source changed. Keep the last consistent index,
 and use the existing timer for later attempts. The backup's missing live SDK
 and the long-running latency acceptance remain open.
+
+The current Mesa 26.3.2 package passed the roleless Wayland allocation probe
+against the stock EGL library. The reviewed 26.3.2 fixture observed four
+injected allocation failures, EGL_BAD_ALLOC and successful subsequent swaps.
+Both Qt render-loop recovery probes passed on Arete. Keep #3 open until the
+long-running multi-display acceptance completes.
+
+Private 24-hour cohorts run on Arete and Homie as
+`den-desktop-soak-20261221.service`. The profiling script records process
+identity, CPU, PSS, swap and descriptors. Do not combine samples across
+process restarts when evaluating retention. Spock did not answer its saved
+Tailscale endpoint or either documented LAN address during this pass.
+
+The PC installer now uses the shared display helper and retains the new cursor
+theme. On-demand native Claude quota refresh returned a new provider
+measurement on Arete. The badge ages readings locally without making provider
+requests, removes expired progress bars and rejects malformed peer timestamps.

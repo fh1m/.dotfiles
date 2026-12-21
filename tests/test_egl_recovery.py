@@ -72,8 +72,9 @@ def test_failed_mesa_reservation_can_allocate_again(native):
     root, libdir = native['root'], native['libdir']
     dynamic = subprocess.check_output(['readelf', '-d', str(libdir / 'libEGL_mesa.so.0')], text=True)
     names = re.findall(r'Shared library: \[(libgallium-[^\]\n]+)\]', dynamic)
-    if len(names) != 1 or not re.fullmatch(r'libgallium-26\.2\.4(?:-[A-Za-z0-9._]+)?\.so', names[0]):
-        pytest.skip('The reviewed internal DRI allocation fixture targets Mesa 26.2.4 only')
+    if len(names) != 1 or not re.fullmatch(
+            r'libgallium-(?:26\.2\.4|26\.3\.2)(?:-[A-Za-z0-9._]+)?\.so', names[0]):
+        pytest.skip('The DRI allocation fixture is reviewed for Mesa 26.2.4 and 26.3.2')
     driver = libdir / names[0]
     flags = shlex.split(subprocess.check_output(['pkg-config', '--cflags', '--libs',
                                                'egl', 'wayland-egl', 'wayland-client'], text=True))

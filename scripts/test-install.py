@@ -117,6 +117,15 @@ with tempfile.TemporaryDirectory(prefix='dotfiles-test-') as directory:
     assert (fresh/'.config/hypr/zenbook-controls.json').is_file()
     screenpad = json.loads((fresh/'.config/sensei/wallpapers.json').read_text())['displays']['DP-2']
     assert Path(screenpad['file']).is_file() and Path(screenpad['file']).name == 'night-dive-screenpad.jpg'
+with tempfile.TemporaryDirectory(prefix='dotfiles-pc-test-') as directory:
+    desktop = Path(directory)
+    m.install(desktop, True, 'pc')
+    helper = '.local/bin/sensei-displays'
+    assert (desktop / helper).read_bytes() == (ROOT / 'home' / helper).read_bytes()
+    config = (desktop / '.config/hypr/custom-setup.lua').read_text()
+    assert 'hyprctl setcursor Sensei-Pool 24' in config
+    assert 'Sensei-Signal' not in config
+    assert str(desktop / '.local/bin/sensei-chrome') + ' launch' in config
 print('PASS: dry run, home rendering, backup, generic monitors, helper links, idempotence, seed-only state, no caches')
 # --apply needs an explicit hardware choice; the CLI refuses an implicit one.
 import subprocess, sys
