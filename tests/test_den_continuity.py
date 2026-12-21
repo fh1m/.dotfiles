@@ -54,6 +54,20 @@ class Continuity(unittest.TestCase):
         with patch.object(m,'remote',return_value='{"free":1073741824}'):
             with self.assertRaisesRegex(ValueError,'reserve reached'):
                 m.backup_reserve({'repository':'sftp:homie:/disk/repo','remoteTarget':'/disk/repo','requiredMount':'/disk','remoteMinimumFreeGiB':20})
+    def test_remote_backup_reserve_has_an_independent_ssh_socket(self):
+        import subprocess
+        cfg={'repository':'sftp:homie:/disk/repo','remoteTarget':'/disk/repo','requiredMount':'/disk'}
+        with patch.object(m,'host',return_value='arete'),patch.object(m,'_peer_alias',return_value='homie'), \
+             patch.object(m,'run',return_value=subprocess.CompletedProcess([],0,'{"free":32212254720}','')) as call:
+            self.assertEqual(m.backup_reserve(cfg),32212254720)
+        command=call.call_args.args[0]
+        self.assertEqual(command[command.index('-S')+1],str(m.PRIVATE/'reserve-%C'))
+    def test_remote_reserve_timeout_is_a_failed_safety_check(self):
+        import subprocess
+        cfg={'repository':'sftp:homie:/disk/repo','remoteTarget':'/disk/repo','requiredMount':'/disk'}
+        with patch.object(m,'remote',side_effect=subprocess.TimeoutExpired('ssh',10)):
+            with self.assertRaisesRegex(ValueError,'reserve check timed out'):
+                m.backup_reserve(cfg)
     def test_motion_control_rejects_ambiguous_input(self):
         m.companion('motion','off');self.assertTrue(m.companion('status')['reducedMotion'])
         with self.assertRaises(ValueError):m.companion('motion','maybe')

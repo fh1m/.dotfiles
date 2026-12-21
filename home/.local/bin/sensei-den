@@ -112,12 +112,14 @@ def _peer_alias(fresh=False,prefer_private=False):
 
 
 
-def remote(args,timeout=10,private=False,fresh=False):
+def remote(args,timeout=10,private=False,fresh=False,control_path=None):
     if host()!='arete':raise ValueError('Run cross-host administration from Arete')
     alias=_peer_alias(fresh=fresh,prefer_private=private)
     if not alias:raise ValueError('Homie unavailable; no authenticated route')
     # A failed command may already have acted. Invalidate discovery, never replay it.
-    r=run(['ssh','-4']+(['-S','none'] if fresh else [])+['-n','-F',str(PRIVATE/'client.conf'),alias,shlex.join([str(x) for x in args])],timeout=timeout)
+    socket_path='none' if fresh else control_path
+    r=run(['ssh','-4']+(['-S',str(socket_path)] if socket_path else [])
+          +['-n','-F',str(PRIVATE/'client.conf'),alias,shlex.join([str(x) for x in args])],timeout=timeout)
     if r.returncode:
         write(STATE/'peer-route.json',{'at':0,'available':False,'failedAt':time.time()})
         raise ValueError('Homie command failed or disconnected; inspect its receipt before retrying')
@@ -394,7 +396,12 @@ def backup_reserve(cfg):
         code=('import os,json;from pathlib import Path;p=Path('+repr(target)+');'
               'assert os.path.ismount('+repr(cfg['requiredMount'])+'),"Backup disk is not mounted";'
               's=os.statvfs(p);print(json.dumps({"free":s.f_bavail*s.f_frsize}))')
-        free=json.loads(remote(['python3','-c',code],timeout=10))['free']
+        # Reserve reads must not queue behind the bulk SFTP channel.
+        try:
+            free=json.loads(remote(['python3','-c',code],timeout=10,
+                                   control_path=PRIVATE/'reserve-%C'))['free']
+        except subprocess.TimeoutExpired as error:
+            raise ValueError('Backup target reserve check timed out; existing snapshots preserved') from error
         floor=cfg.get('remoteMinimumFreeGiB',20)
     else:
         if cfg.get('requiredMount') and not os.path.ismount(cfg['requiredMount']):

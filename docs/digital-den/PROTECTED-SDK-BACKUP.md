@@ -46,6 +46,10 @@ selection and peer-copy freshness continue to use the `digital-den` tag.
 Retention groups both tags separately. An enrollment mismatch, permission
 failure or interrupted export stops backup preparation.
 
+For an off-device backup, free-space checks use an SSH connection separate
+from the SFTP transfer. A missing mount, an exhausted reserve or an
+unanswered check stops the job and preserves existing snapshots.
+
 ## Install deliberately
 
 Run the reviewed installer from the repository as the desktop user. Set
