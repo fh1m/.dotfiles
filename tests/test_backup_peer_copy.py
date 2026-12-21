@@ -60,6 +60,30 @@ def test_offline_copy_does_not_keep_a_stale_success(tmp_path):
     assert restored.stdout == "independent reasoning remains intact"
 
 
+def test_missing_sdk_keeps_user_data_recoverable_without_replacing_full_checkpoint(tmp_path):
+    module, cfg, source, env = fixture_backup(tmp_path)
+    sdk = tmp_path / 'sdk' / 'rootfs'
+    cfg['protectedRootfs'] = {'source': str(sdk)}
+    (module.CONFIG / 'backup.json').write_text(json.dumps(cfg))
+    archive = module.STATE / 'backup-exports' / 'rootfs.tar.zst'
+    archive.parent.mkdir(parents=True)
+    archive.write_bytes(b'previous archive')
+    source.write_text('new work after the SDK disappeared')
+
+    receipt = module.backup('run')
+    assert receipt['ok'] is False
+    assert receipt['userDataOk'] is True
+    assert receipt['state'] == 'protected-source-missing'
+    assert receipt['missingRequired'] == 1
+    assert module.backup('status')['last'] == receipt
+    for tag, expected in [('digital-den', 'independent reasoning remains intact'),
+                          ('digital-den-user-data', 'new work after the SDK disappeared')]:
+        restored = subprocess.run([RESTIC, 'dump', '--tag', tag, 'latest', str(source)],
+                                  env=env, capture_output=True, text=True, check=True, timeout=30)
+        assert restored.stdout == expected
+    assert archive.read_bytes() == b'previous archive'
+
+
 def test_source_checkpoint_advancing_during_copy_is_not_reported_current(tmp_path):
     module, cfg, source, env = fixture_backup(tmp_path)
     original = module.guarded_backup

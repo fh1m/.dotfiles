@@ -17,6 +17,10 @@ HELPER = '/usr/local/libexec/den-rootfs-export'
 GIB = 1024 ** 3
 
 
+class ProtectedSourceMissing(ValueError):
+    """The configured SDK rootfs is absent, so a full checkpoint is unavailable."""
+
+
 def inspect_source():
     result = subprocess.run(['/usr/bin/sudo', '-n', HELPER, 'inspect'],
                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
@@ -40,10 +44,16 @@ def prepare(spec, state):
 
 
 def _prepare(spec, folder):
+    configured = Path(spec['source'])
     try:
-        source = str(Path(spec['source']).resolve(strict=True))
+        source = str(configured.resolve(strict=True))
     except FileNotFoundError as error:
-        raise ValueError('Enrolled protected rootfs source is missing; existing export preserved') from error
+        if (configured.is_absolute() and configured.name == 'rootfs'
+                and '..' not in configured.parts
+                and configured.resolve() == configured
+                and not any(character in str(configured) for character in '*?[]')):
+            raise ProtectedSourceMissing('Enrolled protected rootfs source is missing; existing export preserved') from error
+        raise ValueError('Invalid or unresolved protected rootfs path; existing export preserved') from error
     if any(character in source for character in '*?[]'):
         raise ValueError('Protected source cannot contain backup-pattern metacharacters')
     before = inspect_source()

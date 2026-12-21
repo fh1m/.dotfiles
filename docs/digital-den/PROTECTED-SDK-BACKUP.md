@@ -38,7 +38,13 @@ source and archive identities reuse the cache instead of recompressing daily.
 Only after preparation succeeds does the ordinary backup exclude the unreadable
 live tree and include its complete archive. Both are represented by one regular
 Restic snapshot, so existing retention and peer-copy semantics still apply.
-Failed preparation is a failed backup, never permission to drop the source.
+An absent SDK at its configured canonical path still fails the full backup.
+The daily job saves the ordinary configured sources under a separate
+`digital-den-user-data` tag and reports `protected-source-missing`.
+`userDataOk` records whether that checkpoint completed. Full checkpoint
+selection and peer-copy freshness continue to use the `digital-den` tag.
+Retention groups both tags separately. An enrollment mismatch, permission
+failure or interrupted export stops backup preparation.
 
 ## Install deliberately
 

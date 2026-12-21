@@ -110,3 +110,11 @@ def test_wrong_enrollment_cannot_authorize_an_exclusion(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         backup.prepare({'source': str(source)}, tmp_path / 'state')
     assert not (tmp_path / 'state/backup-exports/rootfs.tar.zst').exists()
+
+
+def test_dangling_source_parent_does_not_authorize_a_partial_checkpoint(tmp_path):
+    linked = tmp_path / 'sdk'
+    linked.symlink_to(tmp_path / 'missing', target_is_directory=True)
+    with pytest.raises(ValueError) as error:
+        backup.prepare({'source': str(linked / 'rootfs')}, tmp_path / 'state')
+    assert not isinstance(error.value, backup.ProtectedSourceMissing)

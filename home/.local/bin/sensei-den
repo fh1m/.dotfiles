@@ -498,17 +498,22 @@ def _backup(action):
             raise ValueError('Required backup sources unavailable ('+str(len(missing))+'); inspect private configuration before retrying')
         if not paths:raise ValueError('No backup sources exist')
         protected=None
+        sdk_missing=False
         if cfg.get('protectedRootfs'):
             sys.path.insert(0,str(HOME/'.local/share/sensei'))
-            from protected_backup import prepare
+            from protected_backup import ProtectedSourceMissing,prepare
             try:protected=prepare(cfg['protectedRootfs'],STATE)
+            except ProtectedSourceMissing:
+                sdk_missing=True
             except (OSError,ValueError,subprocess.SubprocessError):
                 write(STATE/'backup-status.json',{'finished':time.time(),'ok':False,'state':'protected-preparation-failed'})
                 raise
-            paths.append(protected['archive'])
-        command=[*base,'backup','--json','--tag','digital-den']
+            if protected:paths.append(protected['archive'])
+        tag='digital-den-user-data' if sdk_missing else 'digital-den'
+        command=[*base,'backup','--json','--tag',tag]
         for p in cfg.get('exclude',[]):command+=['--exclude',p]
         if protected:command+=['--exclude',protected['source']]
+        if sdk_missing:command+=['--exclude',cfg['protectedRootfs']['source']]
         try:r=guarded_backup([*command,*paths],cfg,env)
         except (OSError,ValueError,subprocess.SubprocessError):
             write(STATE/'backup-status.json',{'finished':datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -516,7 +521,10 @@ def _backup(action):
             run(['notify-send','-a','Digital Den','Backup needs attention','Existing snapshots remain available'],timeout=3)
             raise
         # Exit 3 is an incomplete backup, never a successful checkpoint.
-        result={'finished':datetime.datetime.now(datetime.timezone.utc).isoformat(),'ok':r.returncode==0,'exitCode':r.returncode,'covered':len(paths),'missingRequired':0}
+        result={'finished':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            'ok':r.returncode==0 and not sdk_missing,'exitCode':r.returncode,
+            'covered':len(paths),'missingRequired':int(sdk_missing)}
+        if sdk_missing:result.update(state='protected-source-missing',userDataOk=r.returncode==0,snapshotTag=tag)
         if protected:result['protectedRootfs']={'fingerprint':protected['fingerprint'],'sha256':protected['sha256'],'archiveReused':protected['reused']}
         summaries=[]
         for line in r.stdout.splitlines():
@@ -529,13 +537,15 @@ def _backup(action):
         return result
     if action in ('retain','retain-preview'):
         # Preview and apply share exactly the same tagged retention policy.
-        command=[*base,'forget','--tag','digital-den','--keep-daily','7',
+        command=[*base,'forget','--tag','digital-den','--tag','digital-den-user-data',
+                 '--group-by','host,paths,tags','--keep-daily','7',
                  '--keep-weekly','4','--keep-monthly','3']
         preview=action=='retain-preview'
         command+=['--dry-run','--json'] if preview else ['--prune']
         r=run(command,timeout=7200,env=env)
         if r.returncode:raise ValueError('Retention did not complete; inspect private Restic diagnostics')
-        result={'ok':True,'preview':preview,'policy':'7 daily / 4 weekly / 3 monthly; digital-den snapshots only'}
+        result={'ok':True,'preview':preview,
+                'policy':'7 daily / 4 weekly / 3 monthly; full and user-data checkpoints grouped separately'}
         if preview:result['snapshots']=json.loads(r.stdout)
         return result
     if action=='check':
