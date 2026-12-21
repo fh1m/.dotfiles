@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-sys.path.insert(0,str(Path.home()/".local/share/sensei"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "share/sensei"))
 try:
     from den_layout import role_for, roles as display_roles
 except ImportError:
