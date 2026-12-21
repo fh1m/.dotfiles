@@ -395,3 +395,23 @@ Arete also passed both visible-frame probes. The Mesa allocator fixture is
 pinned to 26.2.4 and skipped on the installed newer driver, so these results
 cover visible-frame recovery only. Arete's Mongla repo-map timer reports
 snapshot storage pressure and preserves old snapshots.
+
+## ScreenPad rehearsal and pointer
+
+The ScreenPad now crossfades through the same four SAUVC pool shots as the
+rest of the Den. Its filmstrip highlights the current phase, with a visual
+progress mark, moving course trace and synchronized depth cursor. The picture
+is illustrative mission rehearsal. The companion samples one atlas tile
+directly in its shader so the phone pose cannot reveal an entire sprite sheet.
+
+The replacement Xcursor theme uses the new Sensei-Pool name to invalidate
+Hyprland's old pink cursor cache. Session, Hyprland, GTK, default Xcursor and
+manual input recovery all name the new theme. An application that has already
+uploaded its own cursor buffers may keep those until it opens a fresh process.
+
+Older Mongla graph snapshots were moved to a private backup directory with
+the previous active index preserved. The rebuild passed the storage check,
+then the native analyzer reported per-file parse timeouts. Retain the last
+published index until a candidate passes. The protected SDK archive passed
+its SHA-256 and Zstandard integrity checks. The live source is still missing
+and is enrolled by inode, so the archive was preserved without re-enrollment.

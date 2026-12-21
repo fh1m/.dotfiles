@@ -1,27 +1,106 @@
 import QtQuick
 import QtQuick.Shapes
+import qs.components
 import "MissionClock.js" as Clock
 
 // A view of the illustrated run, rendered from its world-space waypoints.
 Item {
     id: root
     required property var mission
+    required property url poolPlate
     required property var run
     required property bool portable
     required property bool animate
 
     readonly property var inks: ["#42b8ed", "#62f3e0", "#ffad78", "#8cebb0"]
     readonly property color signal: inks[run.index] ?? inks[1]
+    readonly property var scenes: ["mangroves", "survey", "dock", "surface"]
+    readonly property int stageIndex: portable || !animate ? 1 : run.index
+    function sceneSource(index) {
+        return String(poolPlate).replace(/screenpad\.jpg$/, scenes[index] + ".jpg");
+    }
     readonly property var pose: Clock.sample(mission[run.name]?.path, run.phase)
     readonly property real mapWidth: width * .63
     readonly property real depthLeft: width * .73
     readonly property real depthWidth: width * .23
 
     function mapX(meters) { return width * .045 + mapWidth * ((meters + 9) / 18); }
-    function mapY(meters) { return height * (.20 + .61 * ((meters - .1) / 5.1)); }
-    function depthY(meters) { return height * (.24 + .47 * (1 - meters / 2.13)); }
+    function mapY(meters) { return height * (.37 + .46 * ((meters - .1) / 5.1)); }
+    function depthY(meters) { return height * (.39 + .36 * (1 - meters / 2.13)); }
 
     Rectangle { anchors.fill: parent; color: "#070f17" }
+
+    Wallpaper {
+        anchors.fill: parent
+        source: root.sceneSource(root.stageIndex)
+        decodeInBackground: true
+        fadeDuration: 900
+        dim: .56
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: "#bb08131b" }
+            GradientStop { position: .35; color: "#9c09151e" }
+            GradientStop { position: .63; color: "#8909141d" }
+            GradientStop { position: .83; color: "#3209141d" }
+            GradientStop { position: 1; color: "#1509141d" }
+        }
+    }
+
+    Rectangle {
+        x: root.width * .707
+        y: root.height * .34
+        width: root.width * .267
+        height: root.height * .54
+        radius: 4
+        color: "#be08131d"
+        border.color: "#58638b9c"
+    }
+
+    Row {
+        x: root.width * .045
+        y: root.height * .045
+        width: root.width * .929
+        height: root.height * .235
+        spacing: 8
+
+        Repeater {
+            model: root.scenes.length
+            Item {
+                required property int index
+                readonly property bool current: index === root.stageIndex
+                width: (parent.width - parent.spacing * (root.scenes.length - 1)) / root.scenes.length
+                height: parent.height
+                Rectangle { anchors.fill: parent; color: "#0b1c26" }
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    source: root.sceneSource(index)
+                    sourceSize: Qt.size(Math.ceil(width * 2), 0)
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    opacity: parent.current ? 1 : .67
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    color: "transparent"
+                    border.width: parent.current ? 2 : 1
+                    border.color: parent.current ? root.signal : "#6581a1af"
+                }
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    height: 3
+                    width: parent.width * (parent.current ? root.run.progress : 1)
+                    visible: parent.current || (!root.portable && index < root.stageIndex)
+                    color: parent.current ? root.signal : "#899cc6cb"
+                }
+            }
+        }
+    }
 
     Canvas {
         id: charts
@@ -102,6 +181,9 @@ Item {
                 line(root.depthLeft,y,root.depthLeft+root.depthWidth,y,"#263b4a",1);
             }
         }
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        Component.onCompleted: requestPaint()
         Connections {
             target: root
             function onMissionChanged() { charts.requestPaint(); }
@@ -110,9 +192,9 @@ Item {
     }
 
     Rectangle {
-        x: root.width * .705
-        y: root.height*.16; width: 1; height: root.height*.70
-        color: "#1b2f3c"
+        x: root.width * .696
+        y: root.height*.34; width: 1; height: root.height*.54
+        color: "#5c80a5b7"
     }
 
     Repeater {
@@ -170,6 +252,15 @@ Item {
         color: root.signal
         border.width: 1
         border.color: "#f0fffa"
+    }
+
+    Rectangle {
+        x: root.depthLeft + root.depthWidth * root.run.cycle
+        y: root.height * .38
+        width: 1
+        height: root.height * .39
+        color: root.signal
+        opacity: .35
     }
 
     Row {

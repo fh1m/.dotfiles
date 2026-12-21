@@ -37,7 +37,7 @@ def recover(manual=True):
     monitors=json.loads(hypr('monitors','-j'));m=display_roles(monitors).get('main',monitors[0]);x=round(m['x']+m['width']/m['scale']/2);y=round(m['y']+m['height']/m['scale']/2)
     hypr('dispatch','hl.dsp.focus({monitor='+json.dumps(m['name'])+'})')
     hypr('dispatch',f'hl.dsp.cursor.move({{x={x},y={y}}})')
-    hypr('setcursor','Sensei-Signal','24')
+    hypr('setcursor','Sensei-Pool','24')
     pulse()  # Recovery deliberately leaves sharing stopped; never recapture after escape.
 
 def daemon():

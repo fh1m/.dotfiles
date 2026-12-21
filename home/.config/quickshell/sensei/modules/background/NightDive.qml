@@ -59,6 +59,7 @@ Item {
         active: root.stage === "trace"
         sourceComponent: MissionTrace {
             mission: root.mission
+            poolPlate: root.sourceName
             run: root.run
             portable: root.portable
             animate: root.animate

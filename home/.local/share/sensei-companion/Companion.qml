@@ -444,15 +444,33 @@ Item {
             readonly property real renderScale:Math.min(width/frameRect.width,height/frameRect.height)
             // Clip the scaled frame itself, not the square pet surface: tall
             // frames otherwise expose the adjacent characters at either side.
-            Item {id:frameViewport;anchors.centerIn:parent;width:character.frameRect.width*character.renderScale;height:character.frameRect.height*character.renderScale;clip:true
-                layer.enabled: root.allowed
-                layer.effect: ShaderEffect {
-                    property color accent: root.accent
-                    fragmentShader: Qt.resolvedUrl("palette-accent.qsb")
+            Item {
+                id: frameViewport
+                anchors.centerIn: parent
+                width: character.frameRect.width * character.renderScale
+                height: character.frameRect.height * character.renderScale
+                clip: true
+                Image {
+                    id: atlas
+                    source: character.atlasSource
+                    visible: false
+                    cache: true
+                    asynchronous: true
+                    smooth: true
                 }
-                Image {id:atlas;source:character.atlasSource;cache:true;asynchronous:true;retainWhileLoading:true;smooth:true
-                    width:implicitWidth*character.renderScale;height:implicitHeight*character.renderScale
-                    x:-character.frameRect.x*character.renderScale;y:-character.frameRect.y*character.renderScale
+                ShaderEffect {
+                    anchors.fill: parent
+                    visible: root.allowed && atlas.status === Image.Ready
+                    property var source: atlas
+                    property color accent: root.accent
+                    property vector4d frameUv: {
+                        const frame = character.frameRect;
+                        const w = Math.max(1, atlas.implicitWidth);
+                        const h = Math.max(1, atlas.implicitHeight);
+                        return Qt.vector4d((frame.x + .5) / w, (frame.y + .5) / h,
+                            Math.max(0, frame.width - 1) / w, Math.max(0, frame.height - 1) / h);
+                    }
+                    fragmentShader: Qt.resolvedUrl("palette-frame.qsb")
                 }
             }
             SequentialAnimation on rotation {running:root.allowed&&!root.reduced&&root.activity==='dance';loops:Animation.Infinite;NumberAnimation {from:-3;to:3;duration:420;easing.type:Easing.InOutSine}NumberAnimation {from:3;to:-3;duration:420;easing.type:Easing.InOutSine}onStopped:character.rotation=0}
