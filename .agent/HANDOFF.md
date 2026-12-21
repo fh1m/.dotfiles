@@ -459,10 +459,10 @@ measurement on Arete. The badge ages readings locally without making provider
 requests, removes expired progress bars and rejects malformed peer timestamps.
 
 
-Automatic indexing now defers if available memory is below 2 GiB or
+Automatic indexing now defers if available memory is below 3 GiB or
 whole-system memory stalls reach 1% over ten seconds. This protects active
 work while the existing timer remains available to try later. The analyzer
-peaked at 1.2 GiB with 613 MiB swap during a retry; it refused to publish
+peaked at 1.6 GiB with 1 GiB swap during a retry; it refused to publish
 when concurrent changes invalidated the captured source.
 
 A fresh, pinned SSH connection to Homie previously failed during multicast

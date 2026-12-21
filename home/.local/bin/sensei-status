@@ -166,11 +166,11 @@ def index_ready(snapshot=None):
     snapshot = pressure() if snapshot is None else snapshot
     available = snapshot.get('availableBytes')
     full_stall = snapshot.get('stallPercent10s', {}).get('memory', {}).get('full')
-    # The native graph worker peaked at 1.2 GiB on this Den. Hold a margin
-    # for foreground windows and avoid starting on a host already stalling.
+    # The graph worker reached 1.6 GiB resident plus 1 GiB of swap. Start
+    # only with room for that workload while foreground work is responsive.
     if available is None or full_stall is None:
         reason = 'pressure-unavailable'
-    elif available < 2 * 1024**3:
+    elif available < 3 * 1024**3:
         reason = 'insufficient-memory-headroom'
     elif full_stall >= 1:
         reason = 'foreground-memory-stalls'
