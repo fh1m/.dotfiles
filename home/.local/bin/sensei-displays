@@ -18,6 +18,13 @@ except ImportError:
 
 STATE = Path(os.environ.get('XDG_CACHE_HOME', Path.home()/'.cache'))/'sensei-displays'
 DRM = Path('/sys/class/drm')
+try:
+    MACHINE = json.loads((Path.home()/'.config/sensei/machine.json').read_text())
+except (OSError, ValueError):
+    MACHINE = {}
+if not isinstance(MACHINE, dict):
+    MACHINE = {}
+PRIMARY = MACHINE.get('primaryOutput', 'eDP-1')
 CONTRACT = json.loads((Path(__file__).resolve().parents[1]/'share/sensei/workspaces.json').read_text())
 if CONTRACT.get('schema')!=1 or len(CONTRACT.get('subjects',[]))!=7 or CONTRACT.get('utility')!=90:
     raise ValueError('Unsupported workspace contract; existing workspaces preserved')
@@ -32,7 +39,14 @@ def run(command, timeout=15):
 
 
 def monitors():
-    rows=json.loads(run(['hyprctl','monitors','-j']));globals()['_role_monitors']=rows;return rows
+    global PRIMARY
+    rows = json.loads(run(['hyprctl', 'monitors', '-j']))
+    globals()['_role_monitors'] = rows
+    if MACHINE.get('profile') == 'pc' and rows:
+        primary = main_display(rows)
+        if primary:
+            PRIMARY = primary['name']
+    return rows
 def known_workspaces():
     records=json.loads(run(['hyprctl','workspaces','-j']))
     # New Hyprland reports special workspaces without numeric IDs.
@@ -78,8 +92,13 @@ def workspace_slots(outputs=None):
 
 
 def bar_edge(output):
-    if role_for and role_for(output,globals().get('_role_monitors') or [])=='upper':return 'top'
-    return 'top' if output=='SENSEI-UPPER-TEST' or workspace_slots().get(output,1)>1 else 'bottom'
+    desktop = MACHINE.get('profile') == 'pc'
+    if desktop and output == PRIMARY:
+        return 'top'
+    role = role_for(output, globals().get('_role_monitors') or []) if role_for else None
+    if role in ('upper', 'lower'):
+        return 'top' if role == 'upper' else 'bottom'
+    return 'top' if output == 'SENSEI-UPPER-TEST' or workspace_slots().get(output, 1) > 1 else 'bottom'
 
 def selector(name):
     if not re.fullmatch(r'[A-Za-z0-9_-]+',name):raise ValueError('Invalid output name')
@@ -171,17 +190,25 @@ def configure(outputs):
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'share/sensei'))
         from display_layout import profile_matches
         if profile_matches(outputs):return
-    selected=sorted((m for m in outputs if external(m['name'])),key=lambda m:((role_for(m['name'],outputs)!='lower') if role_for else m['name']!='HDMI-A-1',m['name']))
-    lower=None
+    desktop = MACHINE.get('profile') == 'pc'
+    aligned = 'upper' if desktop else 'lower'
+    fallback = 'DP-1' if desktop else 'HDMI-A-1'
+    selected = sorted((m for m in outputs if external(m['name'])),
+                      key=lambda m: (role_for(m['name'], outputs) != aligned if role_for
+                                     else m['name'] != fallback, m['name']))
+    previous = None
     for monitor in selected:
         mode,width,height,rate=optimal_mode(monitor)
         scale=2 if width>=3200 and height>=1800 else 1
         rotated=monitor.get('transform',0)%2
         logical_width=round((height if rotated else width)/scale)
         logical_height=round((width if rotated else height)/scale)
-        if lower is None:x,y=-logical_width,0
-        else:x,y=lower[0]+round((lower[2]-logical_width)/2),lower[1]-logical_height
-        lower=(x,y,logical_width,logical_height)
+        if previous is None:
+            x, y = -logical_width, 0
+        else:
+            x = previous[0] + round((previous[2] - logical_width) / 2)
+            y = previous[1] + previous[3] if desktop else previous[1] - logical_height
+        previous = (x, y, logical_width, logical_height)
         mode_changed=(width!=monitor['width'] or height!=monitor['height'] or abs(rate-monitor.get('refreshRate',rate))>.1)
         if mode_changed or monitor.get('scale',1)!=scale or monitor.get('x')!=x or monitor.get('y')!=y:
             run(['hyprctl','eval','hl.monitor({output='+selector(monitor['name'])+',mode='+json.dumps(mode)+',position="'+str(x)+'x'+str(y)+'",scale='+str(scale)+'})'])
@@ -267,7 +294,9 @@ def physical(number,output,slots=None):
 
 
 def main_display(outputs):
-    return display_roles(outputs).get('main') if role_for else next((m for m in outputs if not external(m['name'])), next(iter(outputs),None))
+    if role_for:
+        return display_roles(outputs, profile=MACHINE.get('profile')).get('main')
+    return next((m for m in outputs if m['name'] == PRIMARY), next(iter(outputs), None))
 
 
 def workspace(number,output=None,only=False):
@@ -305,6 +334,9 @@ def workspace(number,output=None,only=False):
 def reconcile():
     outputs=monitors();main=main_display(outputs)
     if not main:return
+    # A standalone desktop keeps its conventional workspace and focus.
+    if MACHINE.get('profile') == 'pc' and not any(external(m['name']) for m in outputs):
+        return
     slots=workspace_slots(outputs)
     attached={slots[m['name']] for m in outputs if external(m['name'])}
     records=known_workspaces()

@@ -3,12 +3,15 @@ from pathlib import Path
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 def module():
- loader=importlib.machinery.SourceFileLoader("homie_displays",str(ROOT/"profiles/pc/home/.local/bin/sensei-displays"));spec=importlib.util.spec_from_loader(loader.name,loader);m=importlib.util.module_from_spec(spec);loader.exec_module(m);m.MACHINE={"profile":"pc","primaryOutput":"DP-3"};m.PRIMARY="DP-3";return m
+ loader=importlib.machinery.SourceFileLoader("homie_displays",str(ROOT/"home/.local/bin/sensei-displays"));spec=importlib.util.spec_from_loader(loader.name,loader);m=importlib.util.module_from_spec(spec);loader.exec_module(m);m.MACHINE={"profile":"pc","primaryOutput":"DP-3"};m.PRIMARY="DP-3";return m
 class HomieProfile(unittest.TestCase):
  def test_misc_is_not_reconciled_to_terminal(self):
   m=module()
-  with patch.object(m,"dispatch") as dispatch,patch.object(m,"monitors") as monitors:
-   m.reconcile();dispatch.assert_not_called();monitors.assert_not_called()
+  rows=[{'id':1,'name':'DP-3','focused':True,'activeWorkspace':{'id':7}}]
+  m._role_monitors=rows
+  with patch.object(m,"dispatch") as dispatch,patch.object(m,"monitors",return_value=rows):
+   m.reconcile()
+  dispatch.assert_not_called()
  def test_primary_connector_keeps_conventional_workspace_ids(self):
   m=module()
   for n in range(1,8):self.assertEqual(m.physical(n,"DP-3"),n)
@@ -43,17 +46,13 @@ class HomieProfile(unittest.TestCase):
   call.assert_not_called()
 
  def test_failed_cached_ddc_bus_is_rediscovered_before_readback(self):
-  for relative in ('home/.local/bin/sensei-displays','profiles/pc/home/.local/bin/sensei-displays'):
-   with self.subTest(relative=relative):
-    loader=importlib.machinery.SourceFileLoader('display_fixture',str(ROOT/relative))
-    spec=importlib.util.spec_from_loader(loader.name,loader)
-    m=importlib.util.module_from_spec(spec);loader.exec_module(m)
-    physical={'HDMI-A-1':{'id':'monitor','label':'Fixture monitor'}}
-    previous={'displays':[{'output':'HDMI-A-1','id':'monitor','bus':12,'ready':False}]}
-    def readback(bus):
-     if bus!=1:raise ValueError('Stale DDC bus')
-     return {'level':63,'raw':63,'maximum':100}
-    with patch.object(m,'read_state',return_value=previous),patch.object(m,'connected',return_value=physical),patch.object(m,'monitors',return_value=[]),patch.object(m,'workspace_slots',return_value={}),patch.object(m,'run',return_value='Display 1\n I2C bus: /dev/i2c-1\n DRM connector: card1-HDMI-A-1\n'),patch.object(m,'brightness',side_effect=readback),patch.object(m,'write_state'),patch.object(m,'bar_edge',return_value='bottom'):
-     row=m.sync(layout=False,notify=False)['displays'][0]
-     self.assertTrue(row['ready'])
-     self.assertEqual(row['level'],63)
+  m=module()
+  physical={'HDMI-A-1':{'id':'monitor','label':'Fixture monitor'}}
+  previous={'displays':[{'output':'HDMI-A-1','id':'monitor','bus':12,'ready':False}]}
+  def readback(bus):
+   if bus!=1:raise ValueError('Stale DDC bus')
+   return {'level':63,'raw':63,'maximum':100}
+  with patch.object(m,'read_state',return_value=previous),patch.object(m,'connected',return_value=physical),patch.object(m,'monitors',return_value=[]),patch.object(m,'workspace_slots',return_value={}),patch.object(m,'run',return_value='Display 1\n I2C bus: /dev/i2c-1\n DRM connector: card1-HDMI-A-1\n'),patch.object(m,'brightness',side_effect=readback),patch.object(m,'write_state'),patch.object(m,'bar_edge',return_value='bottom'):
+   row=m.sync(layout=False,notify=False)['displays'][0]
+   self.assertTrue(row['ready'])
+   self.assertEqual(row['level'],63)
