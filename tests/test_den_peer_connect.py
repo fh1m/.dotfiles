@@ -1,6 +1,8 @@
 import importlib.machinery
 import importlib.util
 import ipaddress
+import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -40,3 +42,27 @@ def test_ambiguous_peer_names_do_not_select_an_arbitrary_node():
     assert peer.peer_node({'Peer': {'a': row, 'b': dict(row)}}, 'homie') is None
     named = dict(row, DNSName='homie.private.example.')
     assert peer.peer_node({'Peer': {'a': named, 'b': dict(row, DNSName='homie-1.private.example.')}}, 'homie') == named
+
+
+def test_mdns_timeout_falls_back_to_recent_verified_address(tmp_path, monkeypatch):
+    networks = [ipaddress.ip_network('192.168.9.0/24')]
+    store = tmp_path / '.local/state/sensei-den'
+    store.mkdir(parents=True)
+    hint = store / 'peer-address.json'
+    valid = {'hostname': 'homie.local', 'verifiedAt': 1000, 'addresses': ['192.168.9.12']}
+    hint.write_text(json.dumps(valid))
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setattr(peer.time, 'time', lambda: 1300)
+
+    def run(command, **kwargs):
+        assert command[0] == 'getent'
+        raise subprocess.TimeoutExpired(command, kwargs['timeout'])
+
+    monkeypatch.setattr(peer.subprocess, 'run', run)
+    assert peer.discover('homie', networks) == '192.168.9.12'
+    for changes in (
+        {'hostname': 'other.local'}, {'verifiedAt': 700}, {'verifiedAt': 1301},
+        {'addresses': ['192.168.8.12']}, {'addresses': ['192.168.9.12', '192.168.9.13']},
+    ):
+        hint.write_text(json.dumps(dict(valid, **changes)))
+        assert peer.last_verified_lan('homie', networks, hint, 1300) is None

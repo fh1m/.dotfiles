@@ -429,8 +429,10 @@ A native isolated tmux fixture fed the same 36,000 lines to both settings.
 History allocation fell from 32.3 to 10.8 MiB. Arete's installed tmux 3.8a also
 enforced the live 12,000-line limit on an existing large pane, contrary to the
 documented behavior we expected. Its retained history went from 622.6 MB to
-80.0 MB without stopping its process. Do not lower a live limit further or
-clear history without first preserving the remaining scrollback as needed.
+80.0 MB without stopping its process. The user asked to preserve ongoing
+work and its scrollback. The original 200,000-line limit was restored in
+source and in the active sessions on both hosts. Arete's OMP journal remains
+attached to its live agent process; it is separate from console scrollback.
 `Alt+W` now uses the existing host-specific Chrome launcher.
 
 Scheduled Mongla indexing now shares the desktop slice with idle CPU weight
@@ -455,3 +457,16 @@ The PC installer now uses the shared display helper and retains the new cursor
 theme. On-demand native Claude quota refresh returned a new provider
 measurement on Arete. The badge ages readings locally without making provider
 requests, removes expired progress bars and rejects malformed peer timestamps.
+
+
+Automatic indexing now defers if available memory is below 2 GiB or
+whole-system memory stalls reach 1% over ten seconds. This protects active
+work while the existing timer remains available to try later. The analyzer
+peaked at 1.2 GiB with 613 MiB swap during a retry; it refused to publish
+when concurrent changes invalidated the captured source.
+
+A fresh, pinned SSH connection to Homie previously failed during multicast
+name resolution while direct authenticated LAN access still worked. The
+proxy now checks the current connected subnet and may use the recently
+verified address when local name resolution misses. Both live watchers
+reported together after verification. Input sharing remains user-paused.

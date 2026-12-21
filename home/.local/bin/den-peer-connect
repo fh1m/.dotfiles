@@ -12,6 +12,8 @@ import re
 import shutil
 import subprocess
 import sys
+import time
+from pathlib import Path
 from urllib.parse import urlencode
 
 
@@ -45,18 +47,61 @@ def direct_endpoint(node, ping, name, networks):
     return str(address) if any(address in network for network in networks) else None
 
 
+def last_verified_lan(name, networks, hint, now):
+    """Use only a recent, single endpoint on a currently connected LAN."""
+    try:
+        receipt = json.loads(hint.read_text())
+        if receipt.get('hostname') != name + '.local':
+            return None
+        stamp, addresses = receipt['verifiedAt'], receipt['addresses']
+        if type(stamp) not in (int, float) or not 0 <= now - stamp < 600:
+            return None
+        if not isinstance(addresses, list) or len(addresses) != 1:
+            return None
+        address = ipaddress.IPv4Address(addresses[0])
+        if (address.is_private and not address.is_loopback and not address.is_link_local
+                and not address.is_unspecified and any(address in net for net in networks)):
+            return str(address)
+    except (OSError, ValueError, TypeError, AttributeError, KeyError):
+        pass
+    return None
+
+
+def resolve_mdns(name, networks):
+    try:
+        result = subprocess.run(['getent', 'ahostsv4', name + '.local'],
+                                capture_output=True, text=True, timeout=.65)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    for line in result.stdout.splitlines():
+        try:
+            address = ipaddress.IPv4Address(line.split()[0])
+            if not address.is_loopback and not address.is_link_local and any(address in net for net in networks):
+                return str(address)
+        except (ValueError, IndexError):
+            continue
+    return None
+
+
 def local_api(path, method='GET'):
     result = subprocess.run(['curl', '--silent', '--show-error', '--fail',
-                             '--max-time', '2', '--max-filesize', '2097152',
+                             '--max-time', '1', '--max-filesize', '2097152',
                              '--unix-socket', '/var/run/tailscale/tailscaled.sock',
                              '-X', method, 'http://local-tailscaled.sock/localapi/v0/' + path],
-                            capture_output=True, text=True, timeout=3)
+                            capture_output=True, text=True, timeout=1.2)
     if result.returncode:
         raise OSError('Native peer discovery unavailable')
     return json.loads(result.stdout)
 
 
 def discover(name, networks):
+    resolved = resolve_mdns(name, networks)
+    if resolved:
+        return resolved
+    hint = Path.home() / '.local/state/sensei-den/peer-address.json'
+    previous = last_verified_lan(name, networks, hint, time.time())
+    if previous:
+        return previous
     try:
         status = local_api('status')
         node = peer_node(status, name)
@@ -72,16 +117,6 @@ def discover(name, networks):
                     return selected
     except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError):
         pass
-    # Avahi remains the fallback when the VPN/control plane is unavailable.
-    result = subprocess.run(['getent', 'ahostsv4', name + '.local'],
-                            capture_output=True, text=True, timeout=2)
-    for line in result.stdout.splitlines():
-        try:
-            address = ipaddress.IPv4Address(line.split()[0])
-            if not address.is_loopback and not address.is_link_local and any(address in n for n in networks):
-                return str(address)
-        except (ValueError, IndexError):
-            continue
     raise OSError('No directly connected peer address; no command was sent')
 
 
