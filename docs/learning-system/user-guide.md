@@ -11,6 +11,6 @@ Native self-service walkthrough:
 3. Work in the source page; preserve notes/questions and reading position.
    ![Source working page](assets/self-service/documentation-workspace.png)
 4. Close and reopen: the owned activity is restored.
-   ![Restart recovery](assets/self-service/restart.png)
+   [See a native restart recovery example from a practice session](assets/dijkstra/exact-question-after-restart.png).
 
 These captures use disposable, agent-labelled data. They do not demonstrate owner learning or all specialist round trips.
