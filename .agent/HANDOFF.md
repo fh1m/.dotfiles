@@ -470,3 +470,26 @@ name resolution while direct authenticated LAN access still worked. The
 proxy now checks the current connected subnet and may use the recently
 verified address when local name resolution misses. Both live watchers
 reported together after verification. Input sharing remains user-paused.
+
+The complete Homie regression run at `bf01bb7` passed 770 tests and 65
+subtests, with 61 skips. The install smoke test passed. Source parse,
+repository symlink and image container checks covered the tracked files
+in those formats. The first 32 minutes of monitoring observed no main
+Quickshell restart on either host. Keep the entire 24-hour observation
+before judging memory retention.
+
+Homie's Syncthing was connected but could not receive files because root
+free space was below its 20 GiB floor. Four unused model weights were
+moved to the Storage drive with verified hashes and symlinks at their
+original paths. Neither model directory is included in Homie's backup
+scope. The relocation manifest is on Homie's Storage drive at
+`.sensei-models/migration.jsonl`. Root free space rose from about 14 to
+34 GiB. After a scoped Syncthing restart, pending files began transferring
+with zero reported pull errors.
+
+On Arete, `den-sync-catchup-20261221.service` waits for the Homie backlog
+to drain and then runs an owned Documents fixture in both directions.
+Before catch-up completed, a Documents fixture timed out and was cleaned up.
+The catch-up log and round-trip receipt are private in the active
+`den-resource-audit.*` state directory. Check those receipts before
+reporting full convergence. Transfers are using the direct LAN connection.
