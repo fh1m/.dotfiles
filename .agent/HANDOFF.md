@@ -493,3 +493,35 @@ Before catch-up completed, a Documents fixture timed out and was cleaned up.
 The catch-up log and round-trip receipt are private in the active
 `den-resource-audit.*` state directory. Check those receipts before
 reporting full convergence. Transfers are using the direct LAN connection.
+
+Arete's canonical Jetson SDK path is still absent, and the previous verified
+archive is retained. The daily job now records a separate
+`digital-den-user-data` checkpoint in that case. It preserves the full-backup
+failure status and full snapshot tag. Disposable Restic tests restored the old
+full version and the new user-data version independently. Other protected
+source preparation failures continue to stop the job.
+
+Homie's backup volume was below its own 20 GiB reserve. A 9,924,348,800-byte
+inactive model download fragment was copied to Storage, read back by checksum,
+and relocated. Its recovery receipt is in
+`.sensei-models/incomplete-downloads/migration.json` on Storage. Datasets
+returned to about 27 GiB available. The reserve was unchanged.
+
+During a real backup, a reserve check on the interactive SSH socket timed
+out at ten seconds with nearly 2 MB of pending writes. A new connection per
+check also failed. The dedicated reserve connection completed its first 48
+checks during the same backup workload, with the slowest taking 2.506 seconds.
+The setup and installed configuration now also isolate bulk SFTP from
+interactive SSH. A read-only Restic query on the dedicated backup connection
+found the existing full checkpoint. A read-only restore of `sync.json` from
+that checkpoint matched the current local file byte for byte. The live
+user-data backup runs as
+`den-backup-reserve-isolated-20261221.service`; verify its final Restic
+receipt before reporting a fresh checkpoint.
+
+The first 51 minutes of the desktop observation retained the same main shell
+PIDs. Arete main PSS ranged from 117 to 192 MiB and Homie's from 481 to
+535 MiB. Homie's largest current main-shell anonymous mapping measured
+about 46 MiB PSS in a point sample. Its current THP policy is `always`
+and Arete's is `madvise`. These samples show a configuration difference
+and do not attribute allocator ownership or prove long-session stability.
