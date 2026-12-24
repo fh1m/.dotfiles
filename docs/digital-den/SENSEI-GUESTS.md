@@ -1,7 +1,7 @@
 # Visitors to Sensei
 
 Zondo is the host, not an impersonation of fh1m. Ten illustrated guests come from
-fh1m's own [shoulders section](https://fh1m.github.io/mongla_ws/).
+fh1m's own [shoulders section](https://compasless.github.io/arati_ws/).
 
 Open **identity badge → Sensei guests** (beside Nerd Talk), or **Engineering → Zondo → Guests** to invite someone. On the visit card:
 **‹ / Next** navigate, **Ⅱ** pauses, **Another guest** changes visitor, **×** ends.

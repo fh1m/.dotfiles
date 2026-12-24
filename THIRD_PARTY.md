@@ -20,7 +20,7 @@ Desktop screenshots show fh1m’s actual setup. Wallpaper references: [main](htt
 
 **Night Dive** is an original Blender-rendered interpretation of a SAUVC practice pool. It adapts the gate, navigation flare, drums, target mat, localization flares, and surfacing square from the [SAUVC 2027 rulebook](https://sauvc.org/rulebook/). The vehicle poses use the earlier Mongla CAD with a finish inspired by [Team Compasless’s pool footage](https://fh1m.me/notes/mongla-water-tests/). The build ships rendered plates, alpha mattes, and illustration motion data for the ScreenPad’s route and depth view. The private source model and reference video stay outside this repository. [Asset packer](scripts/render-mongla-night-dive.py)
 
-**Mongla in Blue** is original, non-generative artwork for the Den. The vehicle was rasterized from the local STEP assembly with OpenCascade and OpenGL, then composed with drawn chart graphics and typography. The palette follows the project’s nautical charts. The published assets are finished JPEGs. Historical captures may show earlier artworks. [Mongla project](https://fh1m.github.io/mongla_ws/)
+**Mongla in Blue** is original, non-generative artwork for the Den. The vehicle was rasterized from the local STEP assembly with OpenCascade and OpenGL, then composed with drawn chart graphics and typography. The palette follows the project’s nautical charts. The published assets are finished JPEGs. Historical captures may show earlier artworks. [Mongla project](https://compasless.github.io/arati_ws/)
 
 The custom setup, experiments and documentation were developed by fh1m with coding assistance. Hardware findings are observations on Arete and Homie, not upstream promises. Original source notices are retained rather than replaced.
 
