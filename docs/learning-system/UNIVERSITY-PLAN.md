@@ -37,7 +37,7 @@ restore proof. Completion never implies competence.
 
 ## Execution ledger
 
-Started from main a05a871, clean. Private Arete baseline includes a SQLite backup
+Started from main 592b02c, clean. Private Arete baseline includes a SQLite backup
 of the calendar rather than copying its live WAL files. Previous planning research
 covered 30+ UIU queries and 20 management-tool queries; preserve citations and
 limitations with imported source versions.
@@ -91,7 +91,7 @@ dual-host record continuation, conflict resolution and restore proof. No milesto
 is marked complete merely because its code or UI exists.
 
 
-Deployment checkpoint: foundation commit 780da47 pushed to main and scoped files
+Deployment checkpoint: foundation commit d855b9a pushed to main and scoped files
 installed on both hosts. Notion client package 7.40.0-2 confirmed on both. Existing
 four canonical replicas registered on Homie, active replica selected and academic
 owner pinned. Existing ignore rules preserved and extended. Nine accepted UIU

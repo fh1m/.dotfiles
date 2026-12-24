@@ -3,7 +3,7 @@
 ## Authority and boundaries
 
 The current repair audit is `docs/digital-den/AUDIT-2026-11-27.md`.
-PR #58 is merged at `3c04ce4546344a6b7db85ae5e5136cbb73dd1bea`.
+PR #58 is merged at `d51f5b438862a29c19bae6a2ac75ba82d269ff9b`.
 It preserves unrelated uncommitted Noesis/Hermes/Spock work; do not reset,
 blanket-stage or silently publish that work. The local development branch is
 still `feat/zondo-hermes-den`; repair publication used
@@ -209,7 +209,7 @@ deployment without main-shell restarts. The original ABI safeguards remain.
 
 ## Post-merge companion/session follow-up
 
-PR #65 merged at `3bd55db`; #68 at `35cf5aa`; #70 at `11bf9cc`.
+PR #65 merged at `75dcf82`; #68 at `7289d8d`; #70 at `2cec54b`.
 Issues #61/#66/#67/#69 are closed. The effects follow-up (#71) remains separate
 from original unstaged Noesis/Notion work.
 
@@ -471,7 +471,7 @@ proxy now checks the current connected subnet and may use the recently
 verified address when local name resolution misses. Both live watchers
 reported together after verification. Input sharing remains user-paused.
 
-The complete Homie regression run at `bf01bb7` passed 770 tests and 65
+The complete Homie regression run at `7fe0ac6` passed 770 tests and 65
 subtests, with 61 skips. The install smoke test passed. Source parse,
 repository symlink and image container checks covered the tracked files
 in those formats. The first 32 minutes of monitoring observed no main
@@ -547,4 +547,4 @@ an explicit local scan. Connected does not imply converged or above
 reserve. The native offscreen QML fixture passed backlog, reserve and
 scan-to-status refresh checks. Install this QML normally without restarting
 the active shells during the observation. The backup changes at
-`12a7591` passed 779 tests and 65 subtests on Homie, with 61 skips.
+`78f664c` passed 779 tests and 65 subtests on Homie, with 61 skips.

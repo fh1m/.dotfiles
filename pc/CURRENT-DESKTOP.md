@@ -1,6 +1,6 @@
 # Homie — current Sensei desktop
 
-The desktop is based on Claude's audited base `b3f5b55259db706e1198490b1851541a337b80e5`, with the completed launcher/firewall fixes from `07a3b89b5bef7e2e17bd7c31677d844b2a84a1ac`. Laptop configuration and repositories are read-only to this PC work. PC changes live on `feat/homie-current-desktop` in `~/.local/share/dotfiles-worktrees/homie-current`.
+The desktop is based on Claude's audited base `5b8a04472efaecfc4d01fadc225f9a037547bae2`, with the completed launcher/firewall fixes from `fa3c513e8919303fdbc0c39410e0a06e4c0d89a1`. Laptop configuration and repositories are read-only to this PC work. PC changes live on `feat/homie-current-desktop` in `~/.local/share/dotfiles-worktrees/homie-current`.
 
 ## Hardware and policy
 

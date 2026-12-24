@@ -1,7 +1,7 @@
 # Den implementation — 2026-10-16
 
 This records observed work, not a claim that every acceptance gate passed.
-Baseline: b49e7b0. Preserve the restored bars; workspace additions are indicators only.
+Baseline: 9bba6c3. Preserve the restored bars; workspace additions are indicators only.
 
 ## Deployed shared behavior
 
@@ -71,7 +71,7 @@ Nothing here removes private settings, experiments or credentials.
   Fullscreen, quiet and reduced-motion policies still apply. Companion refreshes
   do not restart native input. Cache-busting component URLs and in-place root
   deployment repair stale Quickshell component/file watches.
-- Remote synthetic IMU receipt `20261016T133416-942e5b` ran clean commit 555c74e.
+- Remote synthetic IMU receipt `20261016T133416-942e5b` ran clean commit d0aa62d.
   Metrics and SVG hashes recorded; verified fetch reproduced the bias error
   5.803e-6 rad/s. This is synthetic, not a physical sensor calibration.
 - Two-node NCCL completed 100 measured steps in 6.188/6.190 seconds, finite

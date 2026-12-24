@@ -46,7 +46,7 @@ Acoustic acceptance remains open: two finite test recordings yielded blank trans
 
 ## Native story and live checks / 17 October, evening
 
-- Both hosts passed the 366-test suite at f355044. Arete subsequently passed 368 tests including native GIF dimensions, frame count, concurrent rendering and cache reuse. Final exact-revision deployment follows this checkpoint.
+- Both hosts passed the 366-test suite at 9fc6e66. Arete subsequently passed 368 tests including native GIF dimensions, frame count, concurrent rendering and cache reuse. Final exact-revision deployment follows this checkpoint.
 - Native input remained separate from UI reloads. Four edge routes passed twice, emergency pause/resume passed, and Super+Right from Upper reached Homie with a verified downward return. One earlier exact-coordinate side-return assertion failed; later bounded reruns passed, so this is not a claim that every future crossing is infallible.
 - Atuin, lnav, nmap and on-demand nvitop are installed on both hosts. Whisper.cpp and a checksum-verified base model are available on demand. No online speech service or automatic typing was added.
 - Real ScreenPad modes, bounded network diagnostics, camera source labels, games and a separate Den tab are implemented. Actual hardware/voice acceptance is distinct from code coverage.

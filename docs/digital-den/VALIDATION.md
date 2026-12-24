@@ -110,7 +110,7 @@ Shared sound controls now include route diagnostics and playback-monitor signal 
 
 ### Deployment and desktop acceptance
 
-Both hosts deployed shared main `321d06f`. Native input and cursor services remain active; Arete’s clipboard bridge and Homie storage mount are active. Homie passed all eleven read-only desktop checks and 444 repository tests (one optional test skipped); Arete passed all 444.
+Both hosts deployed shared main `92d5584`. Native input and cursor services remain active; Arete’s clipboard bridge and Homie storage mount are active. Homie passed all eleven read-only desktop checks and 444 repository tests (one optional test skipped); Arete passed all 444.
 
 Real pointer clicks verified sound buttons both folded and expanded on each host, plus the ScreenPad, Upper, Lower and Homie bottom display controls: all eight cases used the clicked output/edge/centre and stayed within the output. Cursor/fold preferences were restored. Short displays now scroll oversized ordinary panels instead of clipping unreachable actions.
 

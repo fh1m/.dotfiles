@@ -4,9 +4,9 @@
 
 | Former branch | Audited tip | Treatment |
 |---|---|---|
-| main | 47c402a local, 43a14e0 remote | Local safety commits retained |
+| main | e783334 local, db40049 remote | Local safety commits retained |
 | pc | e3f96b2 | Merged installation/recovery/storage history; current installer retained |
-| feat/homie-current-desktop | 64f3bda | Merged runtime; hard-coded desktop policy moved into profiles/pc |
+| feat/homie-current-desktop | 9a4b388 | Merged runtime; hard-coded desktop policy moved into profiles/pc |
 | feat/first-principles-learning-system | 53b1ba3 | History merged; 540 learning/reader/renderer files integrated explicitly |
 | legacy-wrayth | a863163 | Already an ancestor of main |
 
@@ -14,7 +14,7 @@ Annotated archive tags preserve these old tips. All branch tips must be ancestor
 
 The learning branch's older desktop settings were not reapplied over the newer daily driver. Its history remains available; the supported current learning backend, templates, UI, readers, tests and renderer patches are now on main. PC overrides are explicit, rather than replacing shared laptop policy.
 
-Fifty-six pre-existing desktop edits were reviewed, backed up and committed separately as f350f22. One private staged PhoneBridge modification in the old learning worktree is excluded from public commits and retained in a private archive. No subject vault content was imported.
+Fifty-six pre-existing desktop edits were reviewed, backed up and committed separately as 015b1ae. One private staged PhoneBridge modification in the old learning worktree is excluded from public commits and retained in a private archive. No subject vault content was imported.
 
 GitHub audit found one open PC-to-main PR (#1) and no issues. Its install-safety check passed. Its firmware/cold-boot acceptance warnings remain valid after the merge; merging source does not prove unattended boot works.
 

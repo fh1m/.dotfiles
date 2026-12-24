@@ -72,7 +72,7 @@ Machine-local current-document state is ignored. User-authored content stays pri
 
 ## Deployment receipt
 
-Committed as `2ddb2a5` and pushed to main. Scoped deployment completed on Arete and
+Committed as `4ef892b` and pushed to main. Scoped deployment completed on Arete and
 Homie with per-machine rollback manifests under `~/.local/state/noesis-deployments/`.
 Both drawing watchers are active. Arete doctor has no warnings. The Qt 6.12 native
 runtime built successfully and was checked on Homie before activation; no desktop

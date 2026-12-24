@@ -55,7 +55,7 @@ A real five-second MCAP capture in auv-ros2, UID 1000, domain 101, localhost-onl
 
 Confirmed-profile generated Lua byte-compiles successfully without executing monitor calls. A real same-geometry four-output transaction automatically rolled back after its independent watchdog; source configuration and input PID remained unchanged. Camera panel was visually inspected on ScreenPad with preview off; all selectors and actions are reachable in its bounded scroll view.
 
-Source milestones: d04e549 backend/actions/evidence; 669a241 desktop instruments, linked agenda and display editor. Homie deployment, final resource sample and desktop journey checks remain the release gate. No reboot, physical board disconnect, vehicle control or microphone listening was performed.
+Source milestones: 3aacd30 backend/actions/evidence; 70e5b39 desktop instruments, linked agenda and display editor. Homie deployment, final resource sample and desktop journey checks remain the release gate. No reboot, physical board disconnect, vehicle control or microphone listening was performed.
 
 ## Release acceptance / 17 October
 

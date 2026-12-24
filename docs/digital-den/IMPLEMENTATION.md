@@ -1,6 +1,6 @@
 # Den continuity implementation
 
-Approved 2026-10-15. Starting revision: 0241cb7. Both machines clean on main.
+Approved 2026-10-15. Starting revision: 9cfac84. Both machines clean on main.
 
 ## Contract
 
@@ -62,7 +62,7 @@ were transferred selectively, without replacing valid existing agent accounts.
 
 ## Final deployment audit
 
-Both hosts deployed 7a649da with zero remaining installer changes. Presence
+Both hosts deployed 8abe0d5 with zero remaining installer changes. Presence
 watchers and daily backup timers enabled on both. Fresh backup services exited
 successfully and independent restore fixtures matched on both machines. Manual
 pause survived a watcher cycle; away released capture and auto resumed. All four

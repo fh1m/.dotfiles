@@ -107,7 +107,7 @@ intermittent display-freeze investigation. No reliable reproduction was obtained
 
 ## Homie deployment acceptance
 
-Homie reconnected during this pass and fast-forwarded main to d2e2a81. Shared
+Homie reconnected during this pass and fast-forwarded main to 92cb6a2. Shared
 music, lyrics and dropdown files were deployed with private backups at
 `~/.local/state/den-repairs/smoothness-20261023-214751/`. Its renderer settings
 were not changed. All 78 focused tests also passed on Homie.

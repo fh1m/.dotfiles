@@ -37,7 +37,7 @@ Roof placement is curated for the existing building wallpaper, with aspect and w
 
 ## Cross-host deployment / remaining boundary
 
-Shared revision `7478a8d` deployed on both hosts. A desktop-shell-only restart was necessary to discover newly added singleton types; native input was not restarted. Both main shells report Configuration Loaded. Homie correctly reports its 1 Gb/s wired link; Arete reports its 100 Mb/s link. The full shared suite passed 308 tests. Arete's live music test passed again after the restart.
+Shared revision `2e1b9b1` deployed on both hosts. A desktop-shell-only restart was necessary to discover newly added singleton types; native input was not restarted. Both main shells report Configuration Loaded. Homie correctly reports its 1 Gb/s wired link; Arete reports its 100 Mb/s link. The full shared suite passed 308 tests. Arete's live music test passed again after the restart.
 
 Homie's optional `nwg-displays` installation is blocked by sudo rejecting the previously supplied password; the user has been asked to install that package locally. Its existing monitor routing is preserved. Audio-loopback subjective listening, actual shutdown, and physical display unplugging were not performed as destructive/disruptive acceptance tests.
 
