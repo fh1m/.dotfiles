@@ -1,5 +1,5 @@
 # Linux CI; evdev requires Linux input headers (provided by Ubuntu runners).
-pytest==9.0.2
+pytest==9.0.3
 Pillow==12.0.0
 evdev==1.9.2
 python-dateutil==2.9.0.post0
